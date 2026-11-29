@@ -72,33 +72,17 @@ service cloud.firestore {
       );
     }
 
-    // 3. Entity Validation Blueprints
-    function isValidSiteSettings(data) {
+    // 3. Entity Validation Blueprints (partitioned siteSettings stay well below the 1,000-expression limit)
+    function isValidSiteSettingsMain(data) {
       return data.keys().hasAll([
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
-          'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement', 'updatedAt'
+          'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
+          'googlePlaceId', 'footerNote', 'updatedAt'
         ])
         && data.keys().hasOnly([
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
           'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
-          'googlePlaceId',
-          'heroEyebrow', 'heroHeadline', 'heroSubcopy',
-          'heroPrimaryCta', 'heroSecondaryCta',
-          'homeCardTitles', 'homeCardDescriptions', 'homeCardCtas',
-          'studioKicker', 'studioHeadline',
-          'pricingEyebrow', 'pricingHeadline', 'pricingIntro',
-          'standupHourlyItems', 'mobilityHourlyItems', 'estimateRules',
-          'reviewsEyebrow', 'reviewsHeadline', 'reviewsIntro',
-          'reviewsWidgetKicker', 'reviewsWidgetHeading', 'supportedBrands',
-          'bookingHeadline', 'bookingIntro', 'bookingSubmitLabel', 'bookingNoUpfrontNote',
-          'operatingDays', 'bookingTimeSlots', 'blackoutDates', 'blackoutNotice',
-          'policyEffectiveDate', 'warrantyHighlightNote',
-          'warrantyCoveredItems', 'warrantyExcludedItems',
-          'warrantyPartsNote', 'warrantyBatteriesNote',
-          'termsScopeNote', 'privacyIntroNote',
-          'aiCustomInstructions',
-          'footerNote',
-          'updatedAt'
+          'googlePlaceId', 'footerNote', 'updatedAt'
         ])
         && isNonEmptyString(data.businessName, 2, 80)
         && isNonEmptyString(data.tagline, 4, 180)
@@ -109,51 +93,107 @@ service cloud.firestore {
         && isNonEmptyString(data.dispatchPolicyNote, 4, 240)
         && data.warrantyDays is number && data.warrantyDays >= 0 && data.warrantyDays <= 365
         && isOptionalString(data.announcement, 240)
-        && (!('googlePlaceId' in data) || (
-          data.googlePlaceId is string
-          && data.googlePlaceId.size() <= 128
-          && data.googlePlaceId.matches('^[a-zA-Z0-9_\\-]*$')
-        ))
-        && (!('heroEyebrow' in data) || isOptionalString(data.heroEyebrow, 80))
-        && (!('heroHeadline' in data) || isOptionalString(data.heroHeadline, 160))
-        && (!('heroSubcopy' in data) || isOptionalString(data.heroSubcopy, 360))
-        && (!('heroPrimaryCta' in data) || isOptionalString(data.heroPrimaryCta, 50))
-        && (!('heroSecondaryCta' in data) || isOptionalString(data.heroSecondaryCta, 50))
-        && (!('homeCardTitles' in data) || isOptionalStringList(data.homeCardTitles, 4, 60))
-        && (!('homeCardDescriptions' in data) || isOptionalStringList(data.homeCardDescriptions, 4, 200))
-        && (!('homeCardCtas' in data) || isOptionalStringList(data.homeCardCtas, 4, 40))
-        && (!('studioKicker' in data) || isOptionalString(data.studioKicker, 80))
-        && (!('studioHeadline' in data) || isOptionalString(data.studioHeadline, 160))
-        && (!('pricingEyebrow' in data) || isOptionalString(data.pricingEyebrow, 100))
-        && (!('pricingHeadline' in data) || isOptionalString(data.pricingHeadline, 140))
-        && (!('pricingIntro' in data) || isOptionalString(data.pricingIntro, 360))
-        && (!('standupHourlyItems' in data) || isOptionalStringList(data.standupHourlyItems, 16, 160))
-        && (!('mobilityHourlyItems' in data) || isOptionalStringList(data.mobilityHourlyItems, 16, 160))
-        && (!('estimateRules' in data) || isOptionalStringList(data.estimateRules, 16, 240))
-        && (!('reviewsEyebrow' in data) || isOptionalString(data.reviewsEyebrow, 100))
-        && (!('reviewsHeadline' in data) || isOptionalString(data.reviewsHeadline, 140))
-        && (!('reviewsIntro' in data) || isOptionalString(data.reviewsIntro, 360))
-        && (!('reviewsWidgetKicker' in data) || isOptionalString(data.reviewsWidgetKicker, 80))
-        && (!('reviewsWidgetHeading' in data) || isOptionalString(data.reviewsWidgetHeading, 120))
-        && (!('supportedBrands' in data) || isOptionalStringList(data.supportedBrands, 30, 60))
-        && (!('bookingHeadline' in data) || isOptionalString(data.bookingHeadline, 140))
-        && (!('bookingIntro' in data) || isOptionalString(data.bookingIntro, 360))
-        && (!('bookingSubmitLabel' in data) || isOptionalString(data.bookingSubmitLabel, 60))
-        && (!('bookingNoUpfrontNote' in data) || isOptionalString(data.bookingNoUpfrontNote, 240))
-        && (!('operatingDays' in data) || isOptionalStringList(data.operatingDays, 7, 12))
-        && (!('bookingTimeSlots' in data) || isOptionalStringList(data.bookingTimeSlots, 12, 40))
-        && (!('blackoutDates' in data) || isOptionalStringList(data.blackoutDates, 90, 10))
-        && (!('blackoutNotice' in data) || isOptionalString(data.blackoutNotice, 200))
-        && (!('policyEffectiveDate' in data) || isOptionalString(data.policyEffectiveDate, 60))
-        && (!('warrantyHighlightNote' in data) || isOptionalString(data.warrantyHighlightNote, 600))
-        && (!('warrantyCoveredItems' in data) || isOptionalStringList(data.warrantyCoveredItems, 12, 180))
-        && (!('warrantyExcludedItems' in data) || isOptionalStringList(data.warrantyExcludedItems, 12, 180))
-        && (!('warrantyPartsNote' in data) || isOptionalString(data.warrantyPartsNote, 600))
-        && (!('warrantyBatteriesNote' in data) || isOptionalString(data.warrantyBatteriesNote, 600))
-        && (!('termsScopeNote' in data) || isOptionalString(data.termsScopeNote, 600))
-        && (!('privacyIntroNote' in data) || isOptionalString(data.privacyIntroNote, 600))
-        && (!('aiCustomInstructions' in data) || isOptionalString(data.aiCustomInstructions, 1500))
-        && (!('footerNote' in data) || isOptionalString(data.footerNote, 240))
+        && data.googlePlaceId is string
+        && data.googlePlaceId.size() <= 128
+        && data.googlePlaceId.matches('^[a-zA-Z0-9_\\-]*$')
+        && isOptionalString(data.footerNote, 240)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSiteSettingsAvailability(data) {
+      return data.keys().hasAll([
+          'bookingHeadline', 'bookingIntro', 'bookingSubmitLabel', 'bookingNoUpfrontNote',
+          'operatingDays', 'bookingTimeSlots', 'blackoutDates', 'blackoutNotice',
+          'aiCustomInstructions', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'bookingHeadline', 'bookingIntro', 'bookingSubmitLabel', 'bookingNoUpfrontNote',
+          'operatingDays', 'bookingTimeSlots', 'blackoutDates', 'blackoutNotice',
+          'aiCustomInstructions', 'updatedAt'
+        ])
+        && isOptionalString(data.bookingHeadline, 140)
+        && isOptionalString(data.bookingIntro, 360)
+        && isOptionalString(data.bookingSubmitLabel, 60)
+        && isOptionalString(data.bookingNoUpfrontNote, 240)
+        && isOptionalStringList(data.operatingDays, 7, 12)
+        && isOptionalStringList(data.bookingTimeSlots, 12, 40)
+        && isOptionalStringList(data.blackoutDates, 90, 10)
+        && isOptionalString(data.blackoutNotice, 200)
+        && isOptionalString(data.aiCustomInstructions, 1500)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSiteSettingsHomePricing(data) {
+      return data.keys().hasAll([
+          'heroEyebrow', 'heroHeadline', 'heroSubcopy',
+          'heroPrimaryCta', 'heroSecondaryCta',
+          'homeCardTitles', 'homeCardDescriptions', 'homeCardCtas',
+          'studioKicker', 'studioHeadline',
+          'pricingEyebrow', 'pricingHeadline', 'pricingIntro',
+          'standupHourlyItems', 'mobilityHourlyItems', 'estimateRules',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'heroEyebrow', 'heroHeadline', 'heroSubcopy',
+          'heroPrimaryCta', 'heroSecondaryCta',
+          'homeCardTitles', 'homeCardDescriptions', 'homeCardCtas',
+          'studioKicker', 'studioHeadline',
+          'pricingEyebrow', 'pricingHeadline', 'pricingIntro',
+          'standupHourlyItems', 'mobilityHourlyItems', 'estimateRules',
+          'updatedAt'
+        ])
+        && isOptionalString(data.heroEyebrow, 80)
+        && isOptionalString(data.heroHeadline, 160)
+        && isOptionalString(data.heroSubcopy, 360)
+        && isOptionalString(data.heroPrimaryCta, 50)
+        && isOptionalString(data.heroSecondaryCta, 50)
+        && isOptionalStringList(data.homeCardTitles, 4, 60)
+        && isOptionalStringList(data.homeCardDescriptions, 4, 200)
+        && isOptionalStringList(data.homeCardCtas, 4, 40)
+        && isOptionalString(data.studioKicker, 80)
+        && isOptionalString(data.studioHeadline, 160)
+        && isOptionalString(data.pricingEyebrow, 100)
+        && isOptionalString(data.pricingHeadline, 140)
+        && isOptionalString(data.pricingIntro, 360)
+        && isOptionalStringList(data.standupHourlyItems, 16, 160)
+        && isOptionalStringList(data.mobilityHourlyItems, 16, 160)
+        && isOptionalStringList(data.estimateRules, 16, 240)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSiteSettingsReviewsPolicies(data) {
+      return data.keys().hasAll([
+          'reviewsEyebrow', 'reviewsHeadline', 'reviewsIntro',
+          'reviewsWidgetKicker', 'reviewsWidgetHeading', 'supportedBrands',
+          'policyEffectiveDate', 'warrantyHighlightNote',
+          'warrantyCoveredItems', 'warrantyExcludedItems',
+          'warrantyPartsNote', 'warrantyBatteriesNote',
+          'termsScopeNote', 'privacyIntroNote',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'reviewsEyebrow', 'reviewsHeadline', 'reviewsIntro',
+          'reviewsWidgetKicker', 'reviewsWidgetHeading', 'supportedBrands',
+          'policyEffectiveDate', 'warrantyHighlightNote',
+          'warrantyCoveredItems', 'warrantyExcludedItems',
+          'warrantyPartsNote', 'warrantyBatteriesNote',
+          'termsScopeNote', 'privacyIntroNote',
+          'updatedAt'
+        ])
+        && isOptionalString(data.reviewsEyebrow, 100)
+        && isOptionalString(data.reviewsHeadline, 140)
+        && isOptionalString(data.reviewsIntro, 360)
+        && isOptionalString(data.reviewsWidgetKicker, 80)
+        && isOptionalString(data.reviewsWidgetHeading, 120)
+        && isOptionalStringList(data.supportedBrands, 30, 60)
+        && isOptionalString(data.policyEffectiveDate, 60)
+        && isOptionalString(data.warrantyHighlightNote, 600)
+        && isOptionalStringList(data.warrantyCoveredItems, 12, 180)
+        && isOptionalStringList(data.warrantyExcludedItems, 12, 180)
+        && isOptionalString(data.warrantyPartsNote, 600)
+        && isOptionalString(data.warrantyBatteriesNote, 600)
+        && isOptionalString(data.termsScopeNote, 600)
+        && isOptionalString(data.privacyIntroNote, 600)
         && data.updatedAt == request.time;
     }
 
@@ -318,31 +358,67 @@ service cloud.firestore {
     }
 
     // 4. Collection Rules (Auth -> Static Validation -> Relational Check)
-    match /siteSettings/{settingId} {
-      allow get: if isValidId(settingId);
+    match /siteSettings/main {
+      allow get: if true;
       allow list: if false;
-      allow create: if isVerifiedUser() && isValidId(settingId) && isValidSiteSettings(incoming()) && isAdmin();
-      allow update: if isVerifiedUser() && isValidId(settingId) && isValidSiteSettings(incoming()) && isAdmin()
-        && incoming().diff(existing()).affectedKeys().hasOnly([
+      allow create: if isVerifiedUser() && isValidSiteSettingsMain(incoming()) && isAdmin();
+      // Uses changedKeys + addedKeys allowlists so legacy migrated copy keys can be cleanly removed on first write
+      allow update: if isVerifiedUser() && isValidSiteSettingsMain(incoming()) && isAdmin()
+        && incoming().diff(existing()).changedKeys().hasOnly([
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
           'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
-          'googlePlaceId',
+          'googlePlaceId', 'footerNote', 'updatedAt'
+        ])
+        && incoming().diff(existing()).addedKeys().hasOnly([
+          'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
+          'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
+          'googlePlaceId', 'footerNote', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /siteSettings/availability {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isVerifiedUser() && isValidSiteSettingsAvailability(incoming()) && isAdmin();
+      allow update: if isVerifiedUser() && isValidSiteSettingsAvailability(incoming()) && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'bookingHeadline', 'bookingIntro', 'bookingSubmitLabel', 'bookingNoUpfrontNote',
+          'operatingDays', 'bookingTimeSlots', 'blackoutDates', 'blackoutNotice',
+          'aiCustomInstructions', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /siteSettings/homePricing {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isVerifiedUser() && isValidSiteSettingsHomePricing(incoming()) && isAdmin();
+      allow update: if isVerifiedUser() && isValidSiteSettingsHomePricing(incoming()) && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
           'heroEyebrow', 'heroHeadline', 'heroSubcopy',
           'heroPrimaryCta', 'heroSecondaryCta',
           'homeCardTitles', 'homeCardDescriptions', 'homeCardCtas',
           'studioKicker', 'studioHeadline',
           'pricingEyebrow', 'pricingHeadline', 'pricingIntro',
           'standupHourlyItems', 'mobilityHourlyItems', 'estimateRules',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /siteSettings/reviewsPolicies {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isVerifiedUser() && isValidSiteSettingsReviewsPolicies(incoming()) && isAdmin();
+      allow update: if isVerifiedUser() && isValidSiteSettingsReviewsPolicies(incoming()) && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
           'reviewsEyebrow', 'reviewsHeadline', 'reviewsIntro',
           'reviewsWidgetKicker', 'reviewsWidgetHeading', 'supportedBrands',
-          'bookingHeadline', 'bookingIntro', 'bookingSubmitLabel', 'bookingNoUpfrontNote',
-          'operatingDays', 'bookingTimeSlots', 'blackoutDates', 'blackoutNotice',
           'policyEffectiveDate', 'warrantyHighlightNote',
           'warrantyCoveredItems', 'warrantyExcludedItems',
           'warrantyPartsNote', 'warrantyBatteriesNote',
           'termsScopeNote', 'privacyIntroNote',
-          'aiCustomInstructions',
-          'footerNote',
           'updatedAt'
         ]);
       allow delete: if false;

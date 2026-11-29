@@ -1,8 +1,8 @@
 {
   "entities": {
-    "SiteSettings": {
-      "title": "SiteSettings",
-      "description": "Editable global business settings, contact details, labor rate, dispatch policy, and full-site page copy for Rain City Scooter.",
+    "SiteSettingsMain": {
+      "title": "SiteSettingsMain",
+      "description": "Core global business settings, contact details, labor rate, dispatch policy, announcement, and Google Place ID for Rain City Scooter.",
       "type": "object",
       "properties": {
         "businessName": { "type": "string", "minLength": 2, "maxLength": 80 },
@@ -15,6 +15,58 @@
         "warrantyDays": { "type": "number" },
         "announcement": { "type": "string", "maxLength": 240 },
         "googlePlaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "footerNote": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "businessName",
+        "tagline",
+        "phoneDisplay",
+        "email",
+        "hoursShort",
+        "hourlyRate",
+        "dispatchPolicyNote",
+        "warrantyDays",
+        "announcement",
+        "googlePlaceId",
+        "footerNote",
+        "updatedAt"
+      ]
+    },
+    "SiteSettingsAvailability": {
+      "title": "SiteSettingsAvailability",
+      "description": "Editable booking copy, weekly operating days, arrival time slots, blackout dates, and AI assistant instructions.",
+      "type": "object",
+      "properties": {
+        "bookingHeadline": { "type": "string", "maxLength": 140 },
+        "bookingIntro": { "type": "string", "maxLength": 360 },
+        "bookingSubmitLabel": { "type": "string", "maxLength": 60 },
+        "bookingNoUpfrontNote": { "type": "string", "maxLength": 240 },
+        "operatingDays": { "type": "array" },
+        "bookingTimeSlots": { "type": "array" },
+        "blackoutDates": { "type": "array" },
+        "blackoutNotice": { "type": "string", "maxLength": 200 },
+        "aiCustomInstructions": { "type": "string", "maxLength": 1500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "bookingHeadline",
+        "bookingIntro",
+        "bookingSubmitLabel",
+        "bookingNoUpfrontNote",
+        "operatingDays",
+        "bookingTimeSlots",
+        "blackoutDates",
+        "blackoutNotice",
+        "aiCustomInstructions",
+        "updatedAt"
+      ]
+    },
+    "SiteSettingsHomePricing": {
+      "title": "SiteSettingsHomePricing",
+      "description": "Editable Home page hero/cards/studio copy and Pricing page copy and itemized labor lists.",
+      "type": "object",
+      "properties": {
         "heroEyebrow": { "type": "string", "maxLength": 80 },
         "heroHeadline": { "type": "string", "maxLength": 160 },
         "heroSubcopy": { "type": "string", "maxLength": 360 },
@@ -31,20 +83,39 @@
         "standupHourlyItems": { "type": "array" },
         "mobilityHourlyItems": { "type": "array" },
         "estimateRules": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "heroEyebrow",
+        "heroHeadline",
+        "heroSubcopy",
+        "heroPrimaryCta",
+        "heroSecondaryCta",
+        "homeCardTitles",
+        "homeCardDescriptions",
+        "homeCardCtas",
+        "studioKicker",
+        "studioHeadline",
+        "pricingEyebrow",
+        "pricingHeadline",
+        "pricingIntro",
+        "standupHourlyItems",
+        "mobilityHourlyItems",
+        "estimateRules",
+        "updatedAt"
+      ]
+    },
+    "SiteSettingsReviewsPolicies": {
+      "title": "SiteSettingsReviewsPolicies",
+      "description": "Editable Reviews & Brands page copy plus Warranty, Terms, and Privacy policy copy.",
+      "type": "object",
+      "properties": {
         "reviewsEyebrow": { "type": "string", "maxLength": 100 },
         "reviewsHeadline": { "type": "string", "maxLength": 140 },
         "reviewsIntro": { "type": "string", "maxLength": 360 },
         "reviewsWidgetKicker": { "type": "string", "maxLength": 80 },
         "reviewsWidgetHeading": { "type": "string", "maxLength": 120 },
         "supportedBrands": { "type": "array" },
-        "bookingHeadline": { "type": "string", "maxLength": 140 },
-        "bookingIntro": { "type": "string", "maxLength": 360 },
-        "bookingSubmitLabel": { "type": "string", "maxLength": 60 },
-        "bookingNoUpfrontNote": { "type": "string", "maxLength": 240 },
-        "operatingDays": { "type": "array" },
-        "bookingTimeSlots": { "type": "array" },
-        "blackoutDates": { "type": "array" },
-        "blackoutNotice": { "type": "string", "maxLength": 200 },
         "policyEffectiveDate": { "type": "string", "maxLength": 60 },
         "warrantyHighlightNote": { "type": "string", "maxLength": 600 },
         "warrantyCoveredItems": { "type": "array" },
@@ -53,20 +124,23 @@
         "warrantyBatteriesNote": { "type": "string", "maxLength": 600 },
         "termsScopeNote": { "type": "string", "maxLength": 600 },
         "privacyIntroNote": { "type": "string", "maxLength": 600 },
-        "aiCustomInstructions": { "type": "string", "maxLength": 1500 },
-        "footerNote": { "type": "string", "maxLength": 240 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
-        "businessName",
-        "tagline",
-        "phoneDisplay",
-        "email",
-        "hoursShort",
-        "hourlyRate",
-        "dispatchPolicyNote",
-        "warrantyDays",
-        "announcement",
+        "reviewsEyebrow",
+        "reviewsHeadline",
+        "reviewsIntro",
+        "reviewsWidgetKicker",
+        "reviewsWidgetHeading",
+        "supportedBrands",
+        "policyEffectiveDate",
+        "warrantyHighlightNote",
+        "warrantyCoveredItems",
+        "warrantyExcludedItems",
+        "warrantyPartsNote",
+        "warrantyBatteriesNote",
+        "termsScopeNote",
+        "privacyIntroNote",
         "updatedAt"
       ]
     },
@@ -250,9 +324,21 @@
     }
   },
   "firestore": {
-    "/siteSettings/{settingId}": {
-      "schema": { "$ref": "#/entities/SiteSettings" },
-      "description": "Publicly readable, admin-writable global site settings (document ID: main)."
+    "/siteSettings/main": {
+      "schema": { "$ref": "#/entities/SiteSettingsMain" },
+      "description": "Publicly readable, verified-admin-writable core global business settings."
+    },
+    "/siteSettings/availability": {
+      "schema": { "$ref": "#/entities/SiteSettingsAvailability" },
+      "description": "Publicly readable, verified-admin-writable booking schedule, operating days, arrival slots, blackout dates, and AI assistant instructions."
+    },
+    "/siteSettings/homePricing": {
+      "schema": { "$ref": "#/entities/SiteSettingsHomePricing" },
+      "description": "Publicly readable, verified-admin-writable Home and Pricing page copy and lists."
+    },
+    "/siteSettings/reviewsPolicies": {
+      "schema": { "$ref": "#/entities/SiteSettingsReviewsPolicies" },
+      "description": "Publicly readable, verified-admin-writable Reviews, Brands, Warranty, Terms, and Privacy copy."
     },
     "/services/{serviceId}": {
       "schema": { "$ref": "#/entities/ServicePackage" },

@@ -35,15 +35,16 @@ import {
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
   isValidDateKey,
-  normalizeBlackoutDates,
-  normalizeOperatingDays,
 } from '../utils/bookingDates';
 import { normalizeBookingStatusValue } from '../utils/bookingStatus';
 import { isValidSnippetPlacement } from '../utils/codeSnippets';
-
-function trimStr(value: string, maxLen: number): string {
-  return value.trim().slice(0, maxLen);
-}
+import {
+  mergeSiteSettingsDocs,
+  partitionSiteSettingsForFirestore,
+  SITE_SETTINGS_DOC_IDS,
+  trimStr,
+  type SiteSettingsDocId,
+} from '../utils/siteSettingsStorage';
 
 function toIsoString(val: unknown): string {
   if (val instanceof Timestamp) {
@@ -55,353 +56,62 @@ function toIsoString(val: unknown): string {
   return new Date().toISOString();
 }
 
-function readOptionalString(val: unknown, fallback: string): string {
-  return typeof val === 'string' ? val : fallback;
-}
-
-function readOptionalNonEmptyString(val: unknown, fallback: string): string {
-  return typeof val === 'string' && val.trim().length > 0 ? val : fallback;
-}
-
-function sanitizeStringList(
-  val: unknown,
-  maxItems: number,
-  maxItemLen: number,
-  fallback: string[],
-  allowEmpty = false,
-): string[] {
-  if (!Array.isArray(val)) return fallback;
-  const cleaned = val
-    .map((item) => trimStr(String(item ?? ''), maxItemLen))
-    .filter(Boolean)
-    .slice(0, maxItems);
-  if (cleaned.length === 0 && !allowEmpty) return fallback;
-  return cleaned;
-}
-
-function sanitizeFixedLengthList(
-  val: unknown,
-  length: number,
-  maxItemLen: number,
-  fallback: string[],
-): string[] {
-  const source = Array.isArray(val) ? val : [];
-  return Array.from({ length }, (_, idx) => {
-    const candidate = trimStr(String(source[idx] ?? ''), maxItemLen);
-    return candidate || fallback[idx] || '';
-  });
-}
-
 export function subscribeSiteSettings(
   onData: (settings: SiteSettings) => void,
 ): Unsubscribe {
-  return onSnapshot(
-    doc(db, 'siteSettings', 'main'),
-    (snap) => {
-      if (!snap.exists()) {
-        onData(DEFAULT_SITE_SETTINGS);
-        return;
-      }
-      const d = snap.data();
-      onData({
-        businessName: readOptionalNonEmptyString(d.businessName, DEFAULT_SITE_SETTINGS.businessName),
-        tagline: readOptionalNonEmptyString(d.tagline, DEFAULT_SITE_SETTINGS.tagline),
-        phoneDisplay: readOptionalNonEmptyString(d.phoneDisplay, DEFAULT_SITE_SETTINGS.phoneDisplay),
-        email: readOptionalNonEmptyString(d.email, DEFAULT_SITE_SETTINGS.email),
-        hoursShort: readOptionalNonEmptyString(d.hoursShort, DEFAULT_SITE_SETTINGS.hoursShort),
-        hourlyRate: typeof d.hourlyRate === 'number' ? d.hourlyRate : DEFAULT_SITE_SETTINGS.hourlyRate,
-        dispatchPolicyNote: readOptionalNonEmptyString(
-          d.dispatchPolicyNote,
-          DEFAULT_SITE_SETTINGS.dispatchPolicyNote,
-        ),
-        warrantyDays: typeof d.warrantyDays === 'number' ? d.warrantyDays : DEFAULT_SITE_SETTINGS.warrantyDays,
-        announcement: readOptionalString(d.announcement, ''),
-        googlePlaceId: readOptionalString(d.googlePlaceId, ''),
-        heroEyebrow: readOptionalNonEmptyString(d.heroEyebrow, DEFAULT_SITE_SETTINGS.heroEyebrow),
-        heroHeadline: readOptionalNonEmptyString(d.heroHeadline, DEFAULT_SITE_SETTINGS.heroHeadline),
-        heroSubcopy: readOptionalNonEmptyString(d.heroSubcopy, DEFAULT_SITE_SETTINGS.heroSubcopy),
-        heroPrimaryCta: readOptionalNonEmptyString(d.heroPrimaryCta, DEFAULT_SITE_SETTINGS.heroPrimaryCta),
-        heroSecondaryCta: readOptionalNonEmptyString(
-          d.heroSecondaryCta,
-          DEFAULT_SITE_SETTINGS.heroSecondaryCta,
-        ),
-        homeCardTitles: sanitizeFixedLengthList(
-          d.homeCardTitles,
-          4,
-          60,
-          DEFAULT_SITE_SETTINGS.homeCardTitles,
-        ),
-        homeCardDescriptions: sanitizeFixedLengthList(
-          d.homeCardDescriptions,
-          4,
-          200,
-          DEFAULT_SITE_SETTINGS.homeCardDescriptions,
-        ),
-        homeCardCtas: sanitizeFixedLengthList(
-          d.homeCardCtas,
-          4,
-          40,
-          DEFAULT_SITE_SETTINGS.homeCardCtas,
-        ),
-        studioKicker: readOptionalNonEmptyString(d.studioKicker, DEFAULT_SITE_SETTINGS.studioKicker),
-        studioHeadline: readOptionalNonEmptyString(d.studioHeadline, DEFAULT_SITE_SETTINGS.studioHeadline),
-        pricingEyebrow: readOptionalNonEmptyString(d.pricingEyebrow, DEFAULT_SITE_SETTINGS.pricingEyebrow),
-        pricingHeadline: readOptionalNonEmptyString(d.pricingHeadline, DEFAULT_SITE_SETTINGS.pricingHeadline),
-        pricingIntro: readOptionalNonEmptyString(d.pricingIntro, DEFAULT_SITE_SETTINGS.pricingIntro),
-        standupHourlyItems: sanitizeStringList(
-          d.standupHourlyItems,
-          16,
-          160,
-          DEFAULT_SITE_SETTINGS.standupHourlyItems,
-        ),
-        mobilityHourlyItems: sanitizeStringList(
-          d.mobilityHourlyItems,
-          16,
-          160,
-          DEFAULT_SITE_SETTINGS.mobilityHourlyItems,
-        ),
-        estimateRules: sanitizeStringList(
-          d.estimateRules,
-          16,
-          240,
-          DEFAULT_SITE_SETTINGS.estimateRules,
-        ),
-        reviewsEyebrow: readOptionalNonEmptyString(d.reviewsEyebrow, DEFAULT_SITE_SETTINGS.reviewsEyebrow),
-        reviewsHeadline: readOptionalNonEmptyString(d.reviewsHeadline, DEFAULT_SITE_SETTINGS.reviewsHeadline),
-        reviewsIntro: readOptionalNonEmptyString(d.reviewsIntro, DEFAULT_SITE_SETTINGS.reviewsIntro),
-        reviewsWidgetKicker: readOptionalNonEmptyString(
-          d.reviewsWidgetKicker,
-          DEFAULT_SITE_SETTINGS.reviewsWidgetKicker,
-        ),
-        reviewsWidgetHeading: readOptionalNonEmptyString(
-          d.reviewsWidgetHeading,
-          DEFAULT_SITE_SETTINGS.reviewsWidgetHeading,
-        ),
-        supportedBrands: sanitizeStringList(
-          d.supportedBrands,
-          30,
-          60,
-          DEFAULT_SITE_SETTINGS.supportedBrands,
-        ),
-        bookingHeadline: readOptionalNonEmptyString(d.bookingHeadline, DEFAULT_SITE_SETTINGS.bookingHeadline),
-        bookingIntro: readOptionalNonEmptyString(d.bookingIntro, DEFAULT_SITE_SETTINGS.bookingIntro),
-        bookingSubmitLabel: readOptionalNonEmptyString(
-          d.bookingSubmitLabel,
-          DEFAULT_SITE_SETTINGS.bookingSubmitLabel,
-        ),
-        bookingNoUpfrontNote: readOptionalNonEmptyString(
-          d.bookingNoUpfrontNote,
-          DEFAULT_SITE_SETTINGS.bookingNoUpfrontNote,
-        ),
-        operatingDays: Array.isArray(d.operatingDays)
-          ? normalizeOperatingDays(d.operatingDays.map(String))
-          : DEFAULT_SITE_SETTINGS.operatingDays,
-        bookingTimeSlots: sanitizeStringList(
-          d.bookingTimeSlots,
-          12,
-          40,
-          DEFAULT_SITE_SETTINGS.bookingTimeSlots,
-        ),
-        blackoutDates: normalizeBlackoutDates(
-          Array.isArray(d.blackoutDates) ? d.blackoutDates.map(String) : [],
-        ),
-        blackoutNotice: readOptionalNonEmptyString(
-          d.blackoutNotice,
-          DEFAULT_SITE_SETTINGS.blackoutNotice,
-        ),
-        policyEffectiveDate: readOptionalNonEmptyString(
-          d.policyEffectiveDate,
-          DEFAULT_SITE_SETTINGS.policyEffectiveDate,
-        ),
-        warrantyHighlightNote: readOptionalNonEmptyString(
-          d.warrantyHighlightNote,
-          DEFAULT_SITE_SETTINGS.warrantyHighlightNote,
-        ),
-        warrantyCoveredItems: sanitizeStringList(
-          d.warrantyCoveredItems,
-          12,
-          180,
-          DEFAULT_SITE_SETTINGS.warrantyCoveredItems,
-        ),
-        warrantyExcludedItems: sanitizeStringList(
-          d.warrantyExcludedItems,
-          12,
-          180,
-          DEFAULT_SITE_SETTINGS.warrantyExcludedItems,
-        ),
-        warrantyPartsNote: readOptionalNonEmptyString(
-          d.warrantyPartsNote,
-          DEFAULT_SITE_SETTINGS.warrantyPartsNote,
-        ),
-        warrantyBatteriesNote: readOptionalNonEmptyString(
-          d.warrantyBatteriesNote,
-          DEFAULT_SITE_SETTINGS.warrantyBatteriesNote,
-        ),
-        termsScopeNote: readOptionalNonEmptyString(d.termsScopeNote, DEFAULT_SITE_SETTINGS.termsScopeNote),
-        privacyIntroNote: readOptionalNonEmptyString(
-          d.privacyIntroNote,
-          DEFAULT_SITE_SETTINGS.privacyIntroNote,
-        ),
-        aiCustomInstructions: readOptionalString(d.aiCustomInstructions, ''),
-        footerNote: readOptionalString(d.footerNote, ''),
-      });
-    },
-    (error) => {
-      console.warn('SiteSettings listener fallback:', error.message);
-      onData(DEFAULT_SITE_SETTINGS);
-    },
+  const docState: Record<SiteSettingsDocId, Record<string, unknown> | null> = {
+    main: null,
+    availability: null,
+    homePricing: null,
+    reviewsPolicies: null,
+  };
+
+  const emitMerged = () => {
+    onData(mergeSiteSettingsDocs(docState));
+  };
+
+  const unsubscribers = SITE_SETTINGS_DOC_IDS.map((docId) =>
+    onSnapshot(
+      doc(db, 'siteSettings', docId),
+      (snap) => {
+        docState[docId] = snap.exists() ? (snap.data() as Record<string, unknown>) : null;
+        emitMerged();
+      },
+      (error) => {
+        console.warn(`SiteSettings (${docId}) listener fallback:`, error.message);
+        docState[docId] = null;
+        emitMerged();
+      },
+    ),
   );
+
+  return () => {
+    unsubscribers.forEach((unsub) => unsub());
+  };
 }
 
 export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
-  const path = 'siteSettings/main';
-  const cleanPlaceId = (settings.googlePlaceId || '')
-    .trim()
-    .replace(/[^a-zA-Z0-9_-]/g, '')
-    .slice(0, 128);
-  try {
-    await setDoc(doc(db, 'siteSettings', 'main'), {
-      businessName: trimStr(settings.businessName || DEFAULT_SITE_SETTINGS.businessName, 80),
-      tagline: trimStr(settings.tagline || DEFAULT_SITE_SETTINGS.tagline, 180),
-      phoneDisplay: trimStr(settings.phoneDisplay || DEFAULT_SITE_SETTINGS.phoneDisplay, 32),
-      email: trimStr(settings.email || DEFAULT_SITE_SETTINGS.email, 120),
-      hoursShort: trimStr(settings.hoursShort || DEFAULT_SITE_SETTINGS.hoursShort, 100),
-      hourlyRate: Math.max(0, Math.min(500, Number(settings.hourlyRate) || 45)),
-      dispatchPolicyNote: trimStr(
-        settings.dispatchPolicyNote || DEFAULT_SITE_SETTINGS.dispatchPolicyNote,
-        240,
-      ),
-      warrantyDays: Math.max(0, Math.min(365, Number(settings.warrantyDays) || 30)),
-      announcement: trimStr(settings.announcement || '', 240),
-      googlePlaceId: cleanPlaceId,
-      heroEyebrow: trimStr(settings.heroEyebrow || DEFAULT_SITE_SETTINGS.heroEyebrow, 80),
-      heroHeadline: trimStr(settings.heroHeadline || DEFAULT_SITE_SETTINGS.heroHeadline, 160),
-      heroSubcopy: trimStr(settings.heroSubcopy || DEFAULT_SITE_SETTINGS.heroSubcopy, 360),
-      heroPrimaryCta: trimStr(settings.heroPrimaryCta || DEFAULT_SITE_SETTINGS.heroPrimaryCta, 50),
-      heroSecondaryCta: trimStr(
-        settings.heroSecondaryCta || DEFAULT_SITE_SETTINGS.heroSecondaryCta,
-        50,
-      ),
-      homeCardTitles: sanitizeFixedLengthList(
-        settings.homeCardTitles,
-        4,
-        60,
-        DEFAULT_SITE_SETTINGS.homeCardTitles,
-      ),
-      homeCardDescriptions: sanitizeFixedLengthList(
-        settings.homeCardDescriptions,
-        4,
-        200,
-        DEFAULT_SITE_SETTINGS.homeCardDescriptions,
-      ),
-      homeCardCtas: sanitizeFixedLengthList(
-        settings.homeCardCtas,
-        4,
-        40,
-        DEFAULT_SITE_SETTINGS.homeCardCtas,
-      ),
-      studioKicker: trimStr(settings.studioKicker || DEFAULT_SITE_SETTINGS.studioKicker, 80),
-      studioHeadline: trimStr(settings.studioHeadline || DEFAULT_SITE_SETTINGS.studioHeadline, 160),
-      pricingEyebrow: trimStr(settings.pricingEyebrow || DEFAULT_SITE_SETTINGS.pricingEyebrow, 100),
-      pricingHeadline: trimStr(settings.pricingHeadline || DEFAULT_SITE_SETTINGS.pricingHeadline, 140),
-      pricingIntro: trimStr(settings.pricingIntro || DEFAULT_SITE_SETTINGS.pricingIntro, 360),
-      standupHourlyItems: sanitizeStringList(
-        settings.standupHourlyItems,
-        16,
-        160,
-        DEFAULT_SITE_SETTINGS.standupHourlyItems,
-      ),
-      mobilityHourlyItems: sanitizeStringList(
-        settings.mobilityHourlyItems,
-        16,
-        160,
-        DEFAULT_SITE_SETTINGS.mobilityHourlyItems,
-      ),
-      estimateRules: sanitizeStringList(
-        settings.estimateRules,
-        16,
-        240,
-        DEFAULT_SITE_SETTINGS.estimateRules,
-      ),
-      reviewsEyebrow: trimStr(settings.reviewsEyebrow || DEFAULT_SITE_SETTINGS.reviewsEyebrow, 100),
-      reviewsHeadline: trimStr(settings.reviewsHeadline || DEFAULT_SITE_SETTINGS.reviewsHeadline, 140),
-      reviewsIntro: trimStr(settings.reviewsIntro || DEFAULT_SITE_SETTINGS.reviewsIntro, 360),
-      reviewsWidgetKicker: trimStr(
-        settings.reviewsWidgetKicker || DEFAULT_SITE_SETTINGS.reviewsWidgetKicker,
-        80,
-      ),
-      reviewsWidgetHeading: trimStr(
-        settings.reviewsWidgetHeading || DEFAULT_SITE_SETTINGS.reviewsWidgetHeading,
-        120,
-      ),
-      supportedBrands: sanitizeStringList(
-        settings.supportedBrands,
-        30,
-        60,
-        DEFAULT_SITE_SETTINGS.supportedBrands,
-      ),
-      bookingHeadline: trimStr(settings.bookingHeadline || DEFAULT_SITE_SETTINGS.bookingHeadline, 140),
-      bookingIntro: trimStr(settings.bookingIntro || DEFAULT_SITE_SETTINGS.bookingIntro, 360),
-      bookingSubmitLabel: trimStr(
-        settings.bookingSubmitLabel || DEFAULT_SITE_SETTINGS.bookingSubmitLabel,
-        60,
-      ),
-      bookingNoUpfrontNote: trimStr(
-        settings.bookingNoUpfrontNote || DEFAULT_SITE_SETTINGS.bookingNoUpfrontNote,
-        240,
-      ),
-      operatingDays: normalizeOperatingDays(settings.operatingDays),
-      bookingTimeSlots: sanitizeStringList(
-        settings.bookingTimeSlots,
-        12,
-        40,
-        DEFAULT_SITE_SETTINGS.bookingTimeSlots,
-      ),
-      blackoutDates: normalizeBlackoutDates(settings.blackoutDates),
-      blackoutNotice: trimStr(
-        settings.blackoutNotice || DEFAULT_SITE_SETTINGS.blackoutNotice,
-        200,
-      ),
-      policyEffectiveDate: trimStr(
-        settings.policyEffectiveDate || DEFAULT_SITE_SETTINGS.policyEffectiveDate,
-        60,
-      ),
-      warrantyHighlightNote: trimStr(
-        settings.warrantyHighlightNote || DEFAULT_SITE_SETTINGS.warrantyHighlightNote,
-        600,
-      ),
-      warrantyCoveredItems: sanitizeStringList(
-        settings.warrantyCoveredItems,
-        12,
-        180,
-        DEFAULT_SITE_SETTINGS.warrantyCoveredItems,
-      ),
-      warrantyExcludedItems: sanitizeStringList(
-        settings.warrantyExcludedItems,
-        12,
-        180,
-        DEFAULT_SITE_SETTINGS.warrantyExcludedItems,
-      ),
-      warrantyPartsNote: trimStr(
-        settings.warrantyPartsNote || DEFAULT_SITE_SETTINGS.warrantyPartsNote,
-        600,
-      ),
-      warrantyBatteriesNote: trimStr(
-        settings.warrantyBatteriesNote || DEFAULT_SITE_SETTINGS.warrantyBatteriesNote,
-        600,
-      ),
-      termsScopeNote: trimStr(settings.termsScopeNote || DEFAULT_SITE_SETTINGS.termsScopeNote, 600),
-      privacyIntroNote: trimStr(
-        settings.privacyIntroNote || DEFAULT_SITE_SETTINGS.privacyIntroNote,
-        600,
-      ),
-      aiCustomInstructions: trimStr(settings.aiCustomInstructions || '', 1500),
-      footerNote: trimStr(settings.footerNote || '', 240),
-      updatedAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
-  }
+  const partitioned = partitionSiteSettingsForFirestore(settings);
+  const entries: { docId: SiteSettingsDocId; data: Record<string, unknown> }[] = [
+    { docId: 'main', data: { ...partitioned.main, updatedAt: serverTimestamp() } },
+    { docId: 'availability', data: { ...partitioned.availability, updatedAt: serverTimestamp() } },
+    { docId: 'homePricing', data: { ...partitioned.homePricing, updatedAt: serverTimestamp() } },
+    {
+      docId: 'reviewsPolicies',
+      data: { ...partitioned.reviewsPolicies, updatedAt: serverTimestamp() },
+    },
+  ];
+
+  await Promise.all(
+    entries.map(async ({ docId, data }) => {
+      const path = `siteSettings/${docId}`;
+      try {
+        await setDoc(doc(db, 'siteSettings', docId), data);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, path);
+      }
+    }),
+  );
 }
 
 export function subscribeServices(

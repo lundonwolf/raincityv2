@@ -88,6 +88,31 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.ok(rules.includes("'aiCustomInstructions'"));
   assert.ok(rules.includes("'homeCardTitles'"));
   assert.ok(rules.includes("'warrantyCoveredItems'"));
+
+  // 16. siteSettings is partitioned into 4 dedicated documents with strict schemas to stay well under Firestore's 1,000-expression limit
+  assert.match(rules, /match \/siteSettings\/main\b/);
+  assert.match(rules, /match \/siteSettings\/availability\b/);
+  assert.match(rules, /match \/siteSettings\/homePricing\b/);
+  assert.match(rules, /match \/siteSettings\/reviewsPolicies\b/);
+  assert.ok(rules.includes('function isValidSiteSettingsMain('));
+  assert.ok(rules.includes('function isValidSiteSettingsAvailability('));
+  assert.ok(rules.includes('function isValidSiteSettingsHomePricing('));
+  assert.ok(rules.includes('function isValidSiteSettingsReviewsPolicies('));
+
+  // Ensure no validator approaches Firestore's 1,000-expression runtime ceiling
+  for (const m of rules.matchAll(/function (isValid[A-Za-z0-9_]+)\([\s\S]*?^\s{4}\}/gm)) {
+    const body = m[0];
+    const ops = (body.match(/&&|\|\||==|<=|>=|<|>|\bin\b|\bis\b|!/g) || []).length;
+    const dots = (body.match(/\./g) || []).length;
+    const calls = (body.match(/[a-zA-Z0-9_]+\(/g) || []).length;
+    const lits = (body.match(/'[^']*'|\b\d+\b/g) || []).length;
+    const roughExpressions = ops + dots + calls * 10 + lits;
+    assert.ok(
+      roughExpressions < 650,
+      `Validator ${m[1]} has ~${roughExpressions} rough expressions, risking Firestore's 1,000-expression limit`,
+    );
+  }
 });
+
 
 
