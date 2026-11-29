@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Wrench } from 'lucide-react';
 
 interface SafeImageProps {
@@ -6,6 +6,7 @@ interface SafeImageProps {
   alt: string;
   className?: string;
   fallbackTitle?: string;
+  fallbackSrc?: string;
   loading?: 'lazy' | 'eager';
   fetchPriority?: 'high' | 'low' | 'auto';
 }
@@ -15,10 +16,17 @@ export function SafeImage({
   alt,
   className = '',
   fallbackTitle,
+  fallbackSrc,
   loading = 'lazy',
   fetchPriority,
 }: SafeImageProps) {
+  const [activeSrc, setActiveSrc] = useState(src);
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setActiveSrc(src);
+    setFailed(false);
+  }, [src]);
 
   if (failed) {
     return (
@@ -35,13 +43,19 @@ export function SafeImage({
 
   return (
     <img
-      src={src}
+      src={activeSrc}
       alt={alt}
       loading={loading}
       decoding="async"
       fetchPriority={fetchPriority}
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={() => {
+        if (fallbackSrc && activeSrc !== fallbackSrc) {
+          setActiveSrc(fallbackSrc);
+        } else {
+          setFailed(true);
+        }
+      }}
       className={className}
     />
   );

@@ -37,6 +37,7 @@ import {
   isValidDateKey,
 } from '../utils/bookingDates';
 import { normalizeBookingStatusValue } from '../utils/bookingStatus';
+import { isValidFirestoreDocId } from '../utils/bookingMessageHelpers';
 import { isValidSnippetPlacement } from '../utils/codeSnippets';
 import {
   DEFAULT_ROBOTS_TXT,
@@ -728,6 +729,18 @@ export async function sendBookingMessage(payload: {
     return messageId;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function deleteBookingMessage(bookingId: string, messageId: string): Promise<void> {
+  if (!isValidFirestoreDocId(bookingId) || !isValidFirestoreDocId(messageId)) {
+    throw new Error('Invalid booking or repair update ID.');
+  }
+  const path = `bookings/${bookingId}/messages/${messageId}`;
+  try {
+    await deleteDoc(doc(db, 'bookings', bookingId, 'messages', messageId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 

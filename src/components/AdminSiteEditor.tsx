@@ -1,17 +1,21 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   ArrowDown,
   ArrowUp,
   Ban,
   Bot,
   CalendarClock,
+  Check,
   Code2,
   ExternalLink,
   Eye,
+  Image as ImageIcon,
+  Link2,
   Plus,
   RotateCcw,
   Save,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import {
@@ -22,6 +26,7 @@ import {
   type OperatingDay,
   type SiteSettings,
 } from '../data/scooterData';
+import { auth } from '../lib/firebase';
 import type { AppRoute } from '../types/routes';
 import {
   expandDateRange,
@@ -32,6 +37,21 @@ import {
   normalizeBlackoutDates,
   normalizeOperatingDays,
 } from '../utils/bookingDates';
+import {
+  DEFAULT_HERO_IMAGE_ALT,
+  HERO_IMAGE_PRESETS,
+  MAX_HERO_IMAGE_ALT_LEN,
+  MAX_HERO_IMAGE_URL_LEN,
+  sanitizeHeroImageUrl,
+  validateClientImageFile,
+  validateHeroImageUrlInput,
+} from '../utils/heroImage';
+import {
+  DEFAULT_HERO_IMAGE_SRC,
+  HERO_PRESET_OPTIONS,
+  resolveHeroImageSrc,
+} from '../utils/heroImageAssets';
+import { SafeImage } from './SafeImage';
 
 export type SiteEditorSection =
   | 'global'
@@ -126,6 +146,14 @@ export function AdminSiteEditor({
   const [rangeEndDate, setRangeEndDate] = useState('');
   const [availabilityMessage, setAvailabilityMessage] = useState('');
 
+  // Landing page photo upload local controls
+  const heroFileInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadingHeroImage, setUploadingHeroImage] = useState(false);
+  const [heroImageFeedback, setHeroImageFeedback] = useState<{
+    tone: 'ok' | 'error';
+    message: string;
+  } | null>(null);
+
   const todayDateKey = getTodayPacificDateKey();
 
   useEffect(() => {
@@ -165,13 +193,97 @@ export function AdminSiteEditor({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const payload = buildPayload();
+    const urlCheck = validateHeroImageUrlInput(draft.heroImageUrl);
+    if (!urlCheck.valid) {
+      setSection('home');
+      setHeroImageFeedback({
+        tone: 'error',
+        message: urlCheck.error ?? 'Please enter a valid image URL.',
+      });
+      return;
+    }
     if (payload.bookingTimeSlots.length === 0) {
       setSection('availability');
       setAvailabilityMessage('Add at least one booking arrival time slot before publishing.');
       return;
     }
     setAvailabilityMessage('');
+    setHeroImageFeedback(null);
     await onSave(payload);
+  };
+
+  const handleHeroFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    const check = validateClientImageFile({ type: file.type, size: file.size });
+    if (!check.valid) {
+      setHeroImageFeedback({
+        tone: 'error',
+        message: check.error ?? 'Invalid image file.',
+      });
+      return;
+    }
+
+    setUploadingHeroImage(true);
+    setHeroImageFeedback(null);
+    try {
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) {
+        throw new Error('Sign in with your verified admin account to upload photos.');
+      }
+
+      const buffer = await file.arrayBuffer();
+      const response = await fetch('/api/admin/upload-hero-image', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+          'Content-Type': file.type || 'application/octet-stream',
+        },
+        body: buffer,
+      });
+
+      const data = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        url?: string;
+        error?: string;
+      };
+
+      if (!response.ok || !data.ok || !data.url) {
+        throw new Error(data.error || `Upload failed (${response.status}).`);
+      }
+
+      setDraft((prev) => ({
+        ...prev,
+        heroImageUrl: data.url ?? '',
+      }));
+      setHeroImageFeedback({
+        tone: 'ok',
+        message:
+          'Photo uploaded! Preview it below, then click "Publish All Site Changes" to make it live.',
+      });
+    } catch (err) {
+      setHeroImageFeedback({
+        tone: 'error',
+        message: err instanceof Error ? err.message : 'Could not upload photo.',
+      });
+    } finally {
+      setUploadingHeroImage(false);
+    }
+  };
+
+  const handleSelectHeroPreset = (presetId: string, presetAlt: string) => {
+    const isDefaultAlt =
+      !draft.heroImageAlt.trim() ||
+      draft.heroImageAlt === DEFAULT_HERO_IMAGE_ALT ||
+      HERO_IMAGE_PRESETS.some((p) => p.defaultAlt === draft.heroImageAlt);
+    setDraft((prev) => ({
+      ...prev,
+      heroImageUrl: presetId === 'preset:studio' ? '' : presetId,
+      heroImageAlt: isDefaultAlt ? presetAlt : prev.heroImageAlt,
+    }));
+    setHeroImageFeedback(null);
   };
 
   // Operating days helpers
@@ -326,6 +438,7 @@ export function AdminSiteEditor({
       return;
     }
     if (section === 'home') {
+      setHeroImageFeedback(null);
       setDraft((prev) => ({
         ...prev,
         heroEyebrow: DEFAULT_SITE_SETTINGS.heroEyebrow,
@@ -338,6 +451,8 @@ export function AdminSiteEditor({
         homeCardCtas: [...DEFAULT_SITE_SETTINGS.homeCardCtas],
         studioKicker: DEFAULT_SITE_SETTINGS.studioKicker,
         studioHeadline: DEFAULT_SITE_SETTINGS.studioHeadline,
+        heroImageUrl: DEFAULT_SITE_SETTINGS.heroImageUrl,
+        heroImageAlt: DEFAULT_SITE_SETTINGS.heroImageAlt,
       }));
       return;
     }
@@ -935,6 +1050,184 @@ export function AdminSiteEditor({
       {/* SECTION 3: HOME PAGE */}
       {section === 'home' && (
         <div className="space-y-5">
+          {/* Landing Page Hero Picture Manager */}
+          <div className="rounded-[16px] bg-white border border-black/10 p-5 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="font-mono text-[11px] font-semibold text-[#52525B] flex items-center gap-1.5">
+                  <ImageIcon className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+                  LANDING PAGE HERO PICTURE
+                </div>
+                <p className="text-xs text-[#52525B] mt-0.5">
+                  Upload a photo from your device (JPG, PNG, or WebP up to 5 MB), paste any image
+                  link, or pick a built-in photo below.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={heroFileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleHeroFileSelected}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploadingHeroImage}
+                  onClick={() => heroFileInputRef.current?.click()}
+                  className="min-h-[36px] px-3.5 py-1.5 rounded-[10px] bg-[#121214] hover:bg-[#27272A] disabled:opacity-60 text-[#F4F4F0] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                  {uploadingHeroImage ? 'Uploading...' : 'Upload Photo'}
+                </button>
+                {draft.heroImageUrl && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleSelectHeroPreset('preset:studio', DEFAULT_HERO_IMAGE_ALT)
+                    }
+                    className="min-h-[36px] px-3 py-1.5 rounded-[10px] border border-black/15 hover:bg-black/5 text-xs font-semibold text-[#52525B] cursor-pointer"
+                  >
+                    Use Default Photo
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {heroImageFeedback && (
+              <p
+                role={heroImageFeedback.tone === 'error' ? 'alert' : 'status'}
+                className={`rounded-[10px] px-3.5 py-2 text-xs font-medium border ${
+                  heroImageFeedback.tone === 'error'
+                    ? 'bg-[#E8452C]/10 border-[#E8452C]/35 text-[#991B1B]'
+                    : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                }`}
+              >
+                {heroImageFeedback.message}
+              </p>
+            )}
+
+            {/* Live 16:9 Preview matching HomePage */}
+            <div className="relative rounded-[16px] overflow-hidden border border-black/12 bg-[#111114] aspect-[16/9] max-h-[280px] w-full">
+              <SafeImage
+                src={resolveHeroImageSrc(draft.heroImageUrl)}
+                fallbackSrc={DEFAULT_HERO_IMAGE_SRC}
+                alt={draft.heroImageAlt || DEFAULT_SITE_SETTINGS.heroImageAlt}
+                fallbackTitle="Landing Page Preview"
+                loading="eager"
+                className="w-full h-full object-cover object-center"
+              />
+              <div
+                className="absolute inset-0 bg-gradient-to-t from-[#09090B]/85 via-[#09090B]/20 to-transparent"
+                aria-hidden="true"
+              />
+              <div className="absolute bottom-0 inset-x-0 p-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2 text-white">
+                <div className="space-y-0.5">
+                  <div className="font-mono text-[10px] text-[#D4D4D8]">
+                    {draft.studioKicker.toUpperCase()} · {draft.dispatchPolicyNote.toUpperCase()}
+                  </div>
+                  <p className="text-sm sm:text-base font-semibold leading-snug">
+                    {draft.studioHeadline}
+                  </p>
+                </div>
+                <span className="font-mono text-[10px] text-[#E4E4E7] shrink-0">
+                  LIVE PREVIEW
+                </span>
+              </div>
+            </div>
+
+            {/* Built-in Presets */}
+            <div className="space-y-2">
+              <div className="font-mono text-[10px] font-semibold text-[#52525B]">
+                QUICK BUILT-IN PHOTO PRESETS
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {HERO_PRESET_OPTIONS.map((preset) => {
+                  const cleanCurrent = sanitizeHeroImageUrl(draft.heroImageUrl);
+                  const isSelected =
+                    (preset.id === 'preset:studio' &&
+                      (cleanCurrent === '' || cleanCurrent === 'preset:studio')) ||
+                    cleanCurrent === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => handleSelectHeroPreset(preset.id, preset.defaultAlt)}
+                      className={`group rounded-[12px] overflow-hidden border text-left transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'border-[#E8452C] ring-2 ring-[#E8452C]/25 bg-[#FFF7F5]'
+                          : 'border-black/12 hover:border-black/30 bg-[#F8F8F5]'
+                      }`}
+                    >
+                      <div className="relative h-20 w-full bg-[#111114] overflow-hidden">
+                        <img
+                          src={preset.previewSrc}
+                          alt={preset.label}
+                          loading="lazy"
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform"
+                        />
+                        {isSelected && (
+                          <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#E8452C] text-white flex items-center justify-center">
+                            <Check className="w-3 h-3" aria-hidden="true" />
+                          </span>
+                        )}
+                      </div>
+                      <div className="px-2.5 py-2">
+                        <div className="text-xs font-semibold text-[#121214] leading-tight">
+                          {preset.label}
+                        </div>
+                        <div className="text-[11px] text-[#52525B] leading-tight mt-0.5">
+                          {preset.caption}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Custom URL & Alt Text */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
+              <div className="space-y-1">
+                <label
+                  htmlFor="edit-hero-image-url"
+                  className="text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <Link2 className="w-3.5 h-3.5 text-[#52525B]" aria-hidden="true" />
+                  Custom Image URL (Optional — leave blank for default)
+                </label>
+                <input
+                  id="edit-hero-image-url"
+                  type="text"
+                  maxLength={MAX_HERO_IMAGE_URL_LEN}
+                  value={draft.heroImageUrl}
+                  onChange={(e) => {
+                    setDraft({ ...draft, heroImageUrl: e.target.value });
+                    if (heroImageFeedback?.tone === 'error') {
+                      setHeroImageFeedback(null);
+                    }
+                  }}
+                  placeholder="https://example.com/my-scooter-photo.jpg or /uploads/..."
+                  className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F8F8F5] border border-black/15 text-xs font-mono"
+                />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="edit-hero-image-alt" className="text-xs font-semibold">
+                  Image Description (Alt Text for SEO &amp; Accessibility)
+                </label>
+                <input
+                  id="edit-hero-image-alt"
+                  type="text"
+                  maxLength={MAX_HERO_IMAGE_ALT_LEN}
+                  value={draft.heroImageAlt}
+                  onChange={(e) => setDraft({ ...draft, heroImageAlt: e.target.value })}
+                  placeholder="Describe what appears in your landing page photo"
+                  className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F8F8F5] border border-black/15 text-xs"
+                />
+              </div>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label htmlFor="edit-hero-eyebrow" className="text-xs font-semibold">

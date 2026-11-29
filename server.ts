@@ -15,6 +15,7 @@ import {
 import { resolveSafeOrigin, SlidingWindowRateLimiter } from './server/securityGuards';
 import { getLiveSeoRuntime, invalidateSeoRuntimeCache } from './server/seoRuntime';
 import { formatGeminiErrorMessage } from './src/utils/assistantUtils';
+import { detectImageMagicType, MAX_HERO_UPLOAD_BYTES } from './src/utils/heroImage';
 import { applyRouteSeoToHtml, buildSitemapXml } from './src/utils/seoMetadata';
 import {
   DEFAULT_ROBOTS_TXT,
@@ -31,6 +32,8 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 const ADMIN_ALLOWLIST = new Set(['lundonwolf@gmail.com']);
+const UPLOADS_DIR = path.resolve(__dirname, 'uploads');
+const SAFE_UPLOAD_FILENAME_REGEX = /^hero-[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/;
 
 interface FirebaseAppletConfig {
   apiKey?: string;
@@ -196,6 +199,93 @@ async function startServer() {
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ ok: true, mailProvider: 'mock-mail-service' });
   });
+
+  // Safe static serving for admin-uploaded landing page photos
+  app.get('/uploads/:filename', (req: Request, res: Response) => {
+    const filename = typeof req.params.filename === 'string' ? req.params.filename : '';
+    const match = SAFE_UPLOAD_FILENAME_REGEX.exec(filename);
+    if (!match) {
+      res.status(404).end();
+      return;
+    }
+    const targetPath = path.resolve(UPLOADS_DIR, filename);
+    if (!targetPath.startsWith(`${UPLOADS_DIR}${path.sep}`)) {
+      res.status(403).end();
+      return;
+    }
+    if (!fs.existsSync(targetPath)) {
+      res.status(404).end();
+      return;
+    }
+    const ext = match[1].toLowerCase();
+    const contentType =
+      ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.sendFile(targetPath);
+  });
+
+  // Protected Admin API: Upload a custom landing page photo (JPEG, PNG, or WebP up to 5 MB)
+  app.post(
+    '/api/admin/upload-hero-image',
+    express.raw({
+      type: ['image/jpeg', 'image/png', 'image/webp', 'application/octet-stream'],
+      limit: MAX_HERO_UPLOAD_BYTES,
+    }),
+    async (req: Request, res: Response) => {
+      const limit = adminApiRateLimiter.check(getRequestClientIp(req));
+      if (!limit.allowed) {
+        res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+        res.status(429).json({ ok: false, error: 'Too many requests. Please wait a moment.' });
+        return;
+      }
+
+      const adminUser = await verifyAdminIdToken(req.headers.authorization);
+      if (!adminUser) {
+        res.status(401).json({
+          ok: false,
+          error: 'Verified admin authentication is required to upload photos.',
+        });
+        return;
+      }
+
+      if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+        res.status(400).json({
+          ok: false,
+          error: 'Please upload a valid JPG, PNG, or WebP image (max 5 MB).',
+        });
+        return;
+      }
+
+      const detected = detectImageMagicType(new Uint8Array(req.body));
+      if (!detected) {
+        res.status(400).json({
+          ok: false,
+          error: 'Unsupported file format. Only genuine JPG, PNG, and WebP images are allowed.',
+        });
+        return;
+      }
+
+      try {
+        fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+        const filename = `hero-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${detected.ext}`;
+        const destPath = path.resolve(UPLOADS_DIR, filename);
+        fs.writeFileSync(destPath, req.body);
+        res.status(200).json({
+          ok: true,
+          url: `/uploads/${filename}`,
+          mimeType: detected.mime,
+          bytes: req.body.length,
+        });
+      } catch (err) {
+        console.error('Failed to save uploaded hero image:', err);
+        res.status(500).json({
+          ok: false,
+          error: 'Could not save the uploaded image on the server. Check uploads/ folder permissions.',
+        });
+      }
+    },
+  );
 
   // Dynamic robots.txt backed by admin-editable siteSettings/seo with safe default fallback + sitemap pointer
   app.get('/robots.txt', async (req: Request, res: Response) => {

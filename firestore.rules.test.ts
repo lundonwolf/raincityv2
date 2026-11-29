@@ -65,6 +65,7 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   // 12. Customer userAccounts and Master-Gate booking messages enforce strict ownership
   assert.match(rules, /match \/userAccounts\/\{uid\}[\s\S]*allow get: if isValidId\(uid\) && \(\(isVerifiedUser\(\) && request\.auth\.uid == uid\) \|\| isAdmin\(\)\);/);
   assert.match(rules, /match \/messages\/\{messageId\}[\s\S]*allow list: if isMessageOwner\(resource\.data\) \|\| isAdmin\(\);/);
+  assert.match(rules, /match \/messages\/\{messageId\}[\s\S]*allow delete: if isVerifiedUser\(\) && isValidId\(bookingId\) && isValidId\(messageId\) && isAdmin\(\);/);
   assert.ok(rules.includes("incoming().senderRole == 'customer'"));
   assert.ok(rules.includes("incoming().messageType == 'chat'"));
 
@@ -104,7 +105,9 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.ok(
     rules.includes("'headVerificationTags'") &&
       rules.includes("'robotsTxt'") &&
-      rules.includes("'adsTxt'"),
+      rules.includes("'adsTxt'") &&
+      rules.includes("'heroImageUrl'") &&
+      rules.includes("'heroImageAlt'"),
   );
 
   // Ensure no validator approaches Firestore's 1,000-expression runtime ceiling

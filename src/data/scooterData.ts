@@ -44,6 +44,8 @@ export interface SiteSettings {
   homeCardCtas: string[];
   studioKicker: string;
   studioHeadline: string;
+  heroImageUrl: string;
+  heroImageAlt: string;
   // Pricing page copy & lists
   pricingEyebrow: string;
   pricingHeadline: string;
@@ -298,6 +300,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   homeCardCtas: DEFAULT_HOME_CARD_CTAS,
   studioKicker: 'ONE LOCAL MECHANIC',
   studioHeadline: 'Built for Seattle rain, hills, and daily electric commuting.',
+  heroImageUrl: '',
+  heroImageAlt:
+    'Matte black commuter electric scooter inside a minimalist dark concrete studio overlooking rainy Seattle twilight',
   pricingEyebrow: 'Straightforward Labor Menu · Zero Travel Charges',
   pricingHeadline: 'Know the labor. Agree the scope.',
   pricingIntro:

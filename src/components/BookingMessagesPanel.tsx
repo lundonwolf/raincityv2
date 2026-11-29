@@ -1,8 +1,24 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { CheckCircle2, Loader2, MailCheck, MessageSquare, Send, Wrench } from 'lucide-react';
+import {
+  CheckCircle2,
+  Loader2,
+  MailCheck,
+  MessageSquare,
+  Send,
+  Trash2,
+  Wrench,
+} from 'lucide-react';
 import type { BookingMessageRecord, BookingRecord, BookingStatus } from '../data/scooterData';
-import { sendBookingMessage, subscribeBookingMessages } from '../services/firestoreService';
+import {
+  deleteBookingMessage,
+  sendBookingMessage,
+  subscribeBookingMessages,
+} from '../services/firestoreService';
 import { formatConfirmationTimestamp } from '../utils/bookingConfirmation';
+import {
+  canDeleteBookingMessage,
+  getBookingMessageDeleteAriaLabel,
+} from '../utils/bookingMessageHelpers';
 
 interface BookingMessagesPanelProps {
   booking: BookingRecord;
@@ -13,6 +29,7 @@ interface BookingMessagesPanelProps {
   businessName: string;
   surface?: 'dark' | 'light';
   onUpdateStatus?: (nextStatus: BookingStatus) => Promise<void>;
+  onMessageDeleted?: (message: BookingMessageRecord) => void;
 }
 
 const REPAIR_UPDATE_PRESETS: {
@@ -68,6 +85,7 @@ export function BookingMessagesPanel({
   businessName,
   surface = 'dark',
   onUpdateStatus,
+  onMessageDeleted,
 }: BookingMessagesPanelProps) {
   const [messages, setMessages] = useState<BookingMessageRecord[]>([]);
   const [composeMode, setComposeMode] = useState<'status_update' | 'chat'>(
@@ -76,10 +94,14 @@ export function BookingMessagesPanel({
   const [nextStatusChoice, setNextStatusChoice] = useState<BookingStatus | ''>('');
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     setError('');
+    setConfirmDeleteId(null);
+    setDeletingId(null);
     const unsub = subscribeBookingMessages(
       booking.id,
       viewerRole === 'admin'
@@ -135,8 +157,98 @@ export function BookingMessagesPanel({
     }
   };
 
+  const handleDeleteMessage = async (msg: BookingMessageRecord) => {
+    if (deletingId || !canDeleteBookingMessage(viewerRole, booking.id, msg.id)) return;
+    setDeletingId(msg.id);
+    setError('');
+    try {
+      await deleteBookingMessage(booking.id, msg.id);
+      setConfirmDeleteId(null);
+      onMessageDeleted?.(msg);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete repair update.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const isLight = surface === 'light';
   const isPostingUpdate = viewerRole === 'admin' && composeMode === 'status_update';
+
+  const renderDeleteControl = (
+    msg: BookingMessageRecord,
+    timeStr: string,
+    tone: 'neutral' | 'emerald' | 'onAccent',
+  ) => {
+    if (!canDeleteBookingMessage(viewerRole, booking.id, msg.id)) {
+      return null;
+    }
+
+    const isConfirming = confirmDeleteId === msg.id;
+    const isDeleting = deletingId === msg.id;
+
+    if (isConfirming) {
+      const cancelClasses =
+        tone === 'onAccent'
+          ? 'border-white/35 bg-white/15 hover:bg-white/25 text-white'
+          : isLight
+            ? 'border-black/15 bg-white hover:bg-black/5 text-[#27272A]'
+            : 'border-white/15 bg-white/5 hover:bg-white/10 text-[#E4E4E7]';
+      const confirmClasses =
+        tone === 'onAccent'
+          ? 'bg-white text-[#B91C1C] hover:bg-white/90'
+          : 'bg-[#DC2626] hover:bg-[#B91C1C] text-white';
+
+      return (
+        <span className="inline-flex items-center gap-1.5 font-sans">
+          <button
+            type="button"
+            disabled={isDeleting}
+            onClick={() => handleDeleteMessage(msg)}
+            className={`min-h-[26px] px-2 py-0.5 rounded-[7px] text-[11px] font-semibold inline-flex items-center gap-1 disabled:opacity-60 transition-colors cursor-pointer ${confirmClasses}`}
+          >
+            {isDeleting ? (
+              <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+            ) : (
+              <Trash2 className="w-3 h-3" aria-hidden="true" />
+            )}
+            {isDeleting ? 'Deleting...' : 'Confirm'}
+          </button>
+          <button
+            type="button"
+            disabled={isDeleting}
+            onClick={() => setConfirmDeleteId(null)}
+            className={`min-h-[26px] px-2 py-0.5 rounded-[7px] border text-[11px] font-semibold disabled:opacity-60 transition-colors cursor-pointer ${cancelClasses}`}
+          >
+            Cancel
+          </button>
+        </span>
+      );
+    }
+
+    const triggerClasses =
+      tone === 'onAccent'
+        ? 'text-white/85 hover:text-white hover:bg-white/15'
+        : tone === 'emerald'
+          ? isLight
+            ? 'text-emerald-800/80 hover:text-[#DC2626] hover:bg-red-50'
+            : 'text-emerald-200/80 hover:text-red-300 hover:bg-red-500/15'
+          : isLight
+            ? 'text-[#71717A] hover:text-[#DC2626] hover:bg-red-50'
+            : 'text-[#A1A1AA] hover:text-red-300 hover:bg-red-500/15';
+
+    return (
+      <button
+        type="button"
+        onClick={() => setConfirmDeleteId(msg.id)}
+        aria-label={getBookingMessageDeleteAriaLabel(msg, timeStr)}
+        className={`min-h-[26px] px-2 py-0.5 rounded-[7px] font-sans text-[11px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer ${triggerClasses}`}
+      >
+        <Trash2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+        <span>Delete</span>
+      </button>
+    );
+  };
 
   return (
     <div
@@ -200,12 +312,15 @@ export function BookingMessagesPanel({
                       : 'bg-emerald-950/35 border-emerald-500/30 text-emerald-100'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
                     <span className="inline-flex items-center gap-1.5 font-semibold">
                       <MailCheck className="w-3.5 h-3.5" aria-hidden="true" />
                       CONFIRMATION EMAIL SENT
                     </span>
-                    <span className="opacity-75">{timeStr}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="opacity-75 whitespace-nowrap">{timeStr}</span>
+                      {renderDeleteControl(msg, timeStr, 'emerald')}
+                    </div>
                   </div>
                   <p className="leading-relaxed whitespace-pre-line">{msg.body}</p>
                 </div>
@@ -222,12 +337,15 @@ export function BookingMessagesPanel({
                       : 'bg-[#17171D] border-[#E8452C]/30 text-[#F4F4F0]'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-[#E8452C]">
                       <Wrench className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       REPAIR UPDATE
                     </span>
-                    <span className="opacity-65 whitespace-nowrap">{timeStr}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="opacity-65 whitespace-nowrap">{timeStr}</span>
+                      {renderDeleteControl(msg, timeStr, 'neutral')}
+                    </div>
                   </div>
                   <p className="leading-relaxed whitespace-pre-line">{msg.body}</p>
                 </div>
@@ -249,11 +367,14 @@ export function BookingMessagesPanel({
                         : 'bg-[#1A1A22] text-[#F4F4F0] border border-white/10'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-4 font-mono text-[10px] opacity-80">
+                  <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-[10px] opacity-90">
                     <span className="font-semibold">
                       {msg.senderRole === 'admin' ? `${businessName} (Mechanic)` : msg.senderName}
                     </span>
-                    <span>{timeStr}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="whitespace-nowrap">{timeStr}</span>
+                      {renderDeleteControl(msg, timeStr, isOwnMessage ? 'onAccent' : 'neutral')}
+                    </div>
                   </div>
                   <p className="leading-relaxed whitespace-pre-line">{msg.body}</p>
                 </div>

@@ -5,6 +5,7 @@ import {
   type SiteSettings,
 } from '../data/scooterData';
 import { normalizeRoute, type AppRoute } from '../types/routes';
+import { sanitizeHeroImageUrl } from './heroImage';
 
 export interface RouteSeoMetadata {
   route: AppRoute;
@@ -17,6 +18,17 @@ export interface RouteSeoMetadata {
 }
 
 const DEFAULT_OG_IMAGE_PATH = '/og-rain-city-scooter.jpg';
+
+function resolveSeoImageUrl(heroImageUrl: string | undefined, cleanOrigin: string): string {
+  const clean = sanitizeHeroImageUrl(heroImageUrl ?? '');
+  if (clean.startsWith('https://') || clean.startsWith('http://')) {
+    return clean;
+  }
+  if (clean.startsWith('/uploads/')) {
+    return `${cleanOrigin}${clean}`;
+  }
+  return `${cleanOrigin}${DEFAULT_OG_IMAGE_PATH}`;
+}
 
 export const INDEXABLE_PUBLIC_ROUTES: {
   path: AppRoute;
@@ -185,7 +197,7 @@ export function buildLocalBusinessJsonLd(
     name: settings.businessName,
     description: settings.tagline,
     url: `${cleanOrigin}/`,
-    image: `${cleanOrigin}${DEFAULT_OG_IMAGE_PATH}`,
+    image: resolveSeoImageUrl(settings.heroImageUrl, cleanOrigin),
     telephone: e164Phone,
     email: settings.email,
     priceRange: '$$',
@@ -247,7 +259,7 @@ export function applyRouteSeoToHtml(
   const meta = getRouteSeoMetadata(pathname, settingsInput);
   const cleanOrigin = origin.replace(/\/+$/, '');
   const canonicalUrl = `${cleanOrigin}${meta.canonicalPath}`;
-  const ogImageUrl = `${cleanOrigin}${meta.ogImagePath}`;
+  const ogImageUrl = resolveSeoImageUrl(settingsInput?.heroImageUrl, cleanOrigin);
   const siteName =
     (settingsInput?.businessName ?? DEFAULT_SITE_SETTINGS.businessName).trim() || 'Rain City Scooter';
 

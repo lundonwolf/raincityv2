@@ -227,14 +227,16 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     config.projectId,
   )}/databases/${encodeURIComponent(config.databaseId)}/documents`;
 
-  const [seoDoc, mainDoc, availDoc, reviewsDoc, snippetsList, servicesList] = await Promise.all([
-    fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/seo`),
-    fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/main`),
-    fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/availability`),
-    fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/reviewsPolicies`),
-    fetchJsonWithTimeout<FirestoreRestListResponse>(`${baseUrl}/codeSnippets?pageSize=100`),
-    fetchJsonWithTimeout<FirestoreRestListResponse>(`${baseUrl}/services?pageSize=50`),
-  ]);
+  const [seoDoc, mainDoc, availDoc, homePricingDoc, reviewsDoc, snippetsList, servicesList] =
+    await Promise.all([
+      fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/seo`),
+      fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/main`),
+      fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/availability`),
+      fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/homePricing`),
+      fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/reviewsPolicies`),
+      fetchJsonWithTimeout<FirestoreRestListResponse>(`${baseUrl}/codeSnippets?pageSize=100`),
+      fetchJsonWithTimeout<FirestoreRestListResponse>(`${baseUrl}/services?pageSize=50`),
+    ]);
 
   const rawRobots = readStringField(seoDoc?.fields, 'robotsTxt');
   const cleanRobots = sanitizeRobotsTxt(rawRobots);
@@ -275,6 +277,7 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
   const siteSettings = mergeSiteSettingsDocs({
     main: decodeFirestoreFields(mainDoc?.fields),
     availability: decodeFirestoreFields(availDoc?.fields),
+    homePricing: decodeFirestoreFields(homePricingDoc?.fields),
     reviewsPolicies: decodeFirestoreFields(reviewsDoc?.fields),
   });
 

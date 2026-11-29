@@ -6,6 +6,7 @@ import {
   normalizeBlackoutDates,
   normalizeOperatingDays,
 } from './bookingDates';
+import { MAX_HERO_IMAGE_ALT_LEN, sanitizeHeroImageUrl } from './heroImage';
 
 export const SITE_SETTINGS_DOC_IDS = [
   'main',
@@ -53,6 +54,8 @@ export interface SiteSettingsHomePricingPayload {
   homeCardCtas: string[];
   studioKicker: string;
   studioHeadline: string;
+  heroImageUrl: string;
+  heroImageAlt: string;
   pricingEyebrow: string;
   pricingHeadline: string;
   pricingIntro: string;
@@ -310,6 +313,13 @@ export function partitionSiteSettingsForFirestore(
         160,
         DEFAULT_SITE_SETTINGS.studioHeadline,
       ),
+      heroImageUrl: sanitizeHeroImageUrl(settings.heroImageUrl),
+      heroImageAlt: trimRequiredStr(
+        settings.heroImageAlt,
+        1,
+        MAX_HERO_IMAGE_ALT_LEN,
+        DEFAULT_SITE_SETTINGS.heroImageAlt,
+      ),
       pricingEyebrow: trimRequiredStr(
         settings.pricingEyebrow,
         1,
@@ -519,6 +529,11 @@ export function mergeSiteSettingsDocs(docs: {
     studioHeadline: readOptionalNonEmptyString(
       pickField(hp, m, 'studioHeadline'),
       DEFAULT_SITE_SETTINGS.studioHeadline,
+    ),
+    heroImageUrl: sanitizeHeroImageUrl(pickField(hp, m, 'heroImageUrl')),
+    heroImageAlt: readOptionalNonEmptyString(
+      pickField(hp, m, 'heroImageAlt'),
+      DEFAULT_SITE_SETTINGS.heroImageAlt,
     ),
     pricingEyebrow: readOptionalNonEmptyString(
       pickField(hp, m, 'pricingEyebrow'),

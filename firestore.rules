@@ -128,7 +128,7 @@ service cloud.firestore {
           'heroEyebrow', 'heroHeadline', 'heroSubcopy',
           'heroPrimaryCta', 'heroSecondaryCta',
           'homeCardTitles', 'homeCardDescriptions', 'homeCardCtas',
-          'studioKicker', 'studioHeadline',
+          'studioKicker', 'studioHeadline', 'heroImageUrl', 'heroImageAlt',
           'pricingEyebrow', 'pricingHeadline', 'pricingIntro',
           'standupHourlyItems', 'mobilityHourlyItems', 'estimateRules',
           'updatedAt'
@@ -137,7 +137,7 @@ service cloud.firestore {
           'heroEyebrow', 'heroHeadline', 'heroSubcopy',
           'heroPrimaryCta', 'heroSecondaryCta',
           'homeCardTitles', 'homeCardDescriptions', 'homeCardCtas',
-          'studioKicker', 'studioHeadline',
+          'studioKicker', 'studioHeadline', 'heroImageUrl', 'heroImageAlt',
           'pricingEyebrow', 'pricingHeadline', 'pricingIntro',
           'standupHourlyItems', 'mobilityHourlyItems', 'estimateRules',
           'updatedAt'
@@ -152,6 +152,8 @@ service cloud.firestore {
         && isOptionalStringList(data.homeCardCtas, 4, 40)
         && isOptionalString(data.studioKicker, 80)
         && isOptionalString(data.studioHeadline, 160)
+        && isOptionalString(data.heroImageUrl, 500)
+        && isOptionalString(data.heroImageAlt, 200)
         && isOptionalString(data.pricingEyebrow, 100)
         && isOptionalString(data.pricingHeadline, 140)
         && isOptionalString(data.pricingIntro, 360)
@@ -408,7 +410,7 @@ service cloud.firestore {
           'heroEyebrow', 'heroHeadline', 'heroSubcopy',
           'heroPrimaryCta', 'heroSecondaryCta',
           'homeCardTitles', 'homeCardDescriptions', 'homeCardCtas',
-          'studioKicker', 'studioHeadline',
+          'studioKicker', 'studioHeadline', 'heroImageUrl', 'heroImageAlt',
           'pricingEyebrow', 'pricingHeadline', 'pricingIntro',
           'standupHourlyItems', 'mobilityHourlyItems', 'estimateRules',
           'updatedAt'

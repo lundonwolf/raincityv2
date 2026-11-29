@@ -1,12 +1,18 @@
 import type { MouseEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
-import heroScooterImg from '../assets/images/hero_scooter_cockpit_1795691529007.jpg';
-import type { CodeSnippetRecord, ScooterService, SiteSettings } from '../data/scooterData';
+import {
+  DEFAULT_SITE_SETTINGS,
+  type CodeSnippetRecord,
+  type ScooterService,
+  type SiteSettings,
+} from '../data/scooterData';
 import type { AppRoute } from '../types/routes';
 import { getEnabledSnippetsForPlacement } from '../utils/codeSnippets';
+import { DEFAULT_HERO_IMAGE_SRC, resolveHeroImageSrc } from '../utils/heroImageAssets';
 import { ClockWidget } from './ClockWidget';
 import { CockpitDeck } from './CockpitDeck';
 import { CodeSnippetMount } from './CodeSnippetMount';
+import { FAQ } from './FAQ';
 import { SafeImage } from './SafeImage';
 
 interface HomePageProps {
@@ -132,8 +138,9 @@ export function HomePage({
         {/* Full-Width 16:9 Architectural Hero Studio Backdrop */}
         <div className="relative rounded-[24px] overflow-hidden border border-white/10 bg-[#111114] aspect-[16/9] max-h-[480px] w-full">
           <SafeImage
-            src={heroScooterImg}
-            alt="Matte black commuter electric scooter inside a minimalist dark concrete studio overlooking rainy Seattle twilight"
+            src={resolveHeroImageSrc(settings.heroImageUrl)}
+            fallbackSrc={DEFAULT_HERO_IMAGE_SRC}
+            alt={settings.heroImageAlt || DEFAULT_SITE_SETTINGS.heroImageAlt}
             fallbackTitle="Rain City Scooter · Seattle Studio"
             loading="eager"
             fetchPriority="high"
@@ -220,6 +227,9 @@ export function HomePage({
             );
           })}
         </div>
+
+        {/* Customer Education FAQ (Repair Times, Pricing & Warranty) */}
+        <FAQ settings={settings} services={services} onNavigate={onNavigate} />
       </div>
     </section>
   );

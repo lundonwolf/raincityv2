@@ -85,6 +85,7 @@ import { AdminImportPanel } from './AdminImportPanel';
 import { AdminSiteEditor, type SiteEditorSection } from './AdminSiteEditor';
 import { BookingConfirmationModal } from './BookingConfirmationModal';
 import { BookingMessagesPanel } from './BookingMessagesPanel';
+import { getBookingMessageKindLabel } from '../utils/bookingMessageHelpers';
 
 interface AdminConsoleProps {
   services: ScooterService[];
@@ -711,6 +712,10 @@ export function AdminConsole({
     setDataError('');
     try {
       await saveSiteSettings(nextSettings);
+      void auth.currentUser
+        ?.getIdToken()
+        .then((token) => refreshServerSeoCache(token))
+        .catch(() => {});
       showToast('All website changes published live to Firestore.');
     } catch (err) {
       setDataError(err instanceof Error ? err.message : 'Failed to save site settings.');
@@ -1703,6 +1708,10 @@ export function AdminConsole({
                             showToast(
                               `Updated ${b.referenceId} status to ${STATUS_LABELS[nextStatus]}.`,
                             );
+                          }}
+                          onMessageDeleted={(deletedMsg) => {
+                            const kind = getBookingMessageKindLabel(deletedMsg.messageType);
+                            showToast(`Deleted ${kind} from ${b.referenceId}.`);
                           }}
                         />
                       )}
