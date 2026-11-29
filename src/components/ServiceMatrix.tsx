@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Check, Plus } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import scooterHubBrakeImg from '../assets/images/scooter_hub_brake_detail_1795691530712.jpg';
 import type {
   ScooterService,
   ServiceCategory,
@@ -270,9 +271,10 @@ export function ServiceMatrix({
                     {spanHeroWide && (
                       <div className="rounded-[14px] overflow-hidden border border-black/10 bg-[#09090B] min-h-[220px]">
                         <SafeImage
-                          src="/src/assets/images/scooter_hub_brake_detail_1795691530712.jpg"
+                          src={scooterHubBrakeImg}
                           alt="Electric scooter hub motor wheel, slotted hydraulic brake rotor, and tubeless tire"
                           fallbackTitle="Hub Motor & Brake Assembly"
+                          loading="lazy"
                           className="w-full h-full object-cover"
                         />
                       </div>

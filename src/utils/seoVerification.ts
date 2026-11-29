@@ -1,6 +1,7 @@
 export interface SeoVerificationSettings {
   headVerificationTags: string;
   robotsTxt: string;
+  adsTxt: string;
 }
 
 export const DEFAULT_ROBOTS_TXT = `User-agent: *
@@ -18,6 +19,7 @@ Allow: /`;
 export const DEFAULT_SEO_VERIFICATION_SETTINGS: SeoVerificationSettings = {
   headVerificationTags: '',
   robotsTxt: DEFAULT_ROBOTS_TXT,
+  adsTxt: '',
 };
 
 export const HEAD_VERIFICATION_PRESETS: {
@@ -72,8 +74,21 @@ Disallow: /`,
   },
 ];
 
+export const ADS_TXT_PRESETS: {
+  id: string;
+  label: string;
+  content: string;
+}[] = [
+  {
+    id: 'google-adsense',
+    label: 'Google AdSense Line',
+    content: 'google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0',
+  },
+];
+
 export const MAX_HEAD_VERIFICATION_LENGTH = 5000;
 export const MAX_ROBOTS_TXT_LENGTH = 4000;
+export const MAX_ADS_TXT_LENGTH = 4000;
 
 export function sanitizeRobotsTxt(raw: string): string {
   return raw
@@ -83,6 +98,90 @@ export function sanitizeRobotsTxt(raw: string): string {
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     .trim()
     .slice(0, MAX_ROBOTS_TXT_LENGTH);
+}
+
+export function sanitizeAdsTxt(raw: string): string {
+  return raw
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, MAX_ADS_TXT_LENGTH);
+}
+
+export interface AdsTxtValidationResult {
+  valid: boolean;
+  error?: string;
+  warnings: string[];
+}
+
+export function validateAdsTxt(raw: string): AdsTxtValidationResult {
+  const warnings: string[] = [];
+  if (raw.length > MAX_ADS_TXT_LENGTH) {
+    return {
+      valid: false,
+      error: `ads.txt must be ${MAX_ADS_TXT_LENGTH.toLocaleString()} characters or fewer.`,
+      warnings,
+    };
+  }
+
+  const normalized = sanitizeAdsTxt(raw);
+  if (!normalized) {
+    return { valid: true, warnings };
+  }
+
+  const lines = normalized.split('\n');
+  let sawCaPubPrefix = false;
+  let sawPlaceholderPub = false;
+  let sawMalformedLine = false;
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    // Strip inline comments
+    const codePart = line.split('#')[0].trim();
+    if (!codePart) continue;
+    // Allow variable lines such as CONTACT=... or SUBDOMAIN=...
+    if (/^(?:contact|subdomain|ownerdomain|managerdomain)\s*=/i.test(codePart)) {
+      continue;
+    }
+
+    const fields = codePart.split(',').map((part) => part.trim());
+    if (
+      fields.length < 3 ||
+      fields.length > 4 ||
+      !fields[0] ||
+      !fields[1] ||
+      !/^(?:DIRECT|RESELLER)$/i.test(fields[2])
+    ) {
+      sawMalformedLine = true;
+    }
+
+    if (/^ca-pub-/i.test(fields[1] ?? '')) {
+      sawCaPubPrefix = true;
+    }
+    if (/^pub-0{8,}$/i.test(fields[1] ?? '') || /pub-x{6,}/i.test(fields[1] ?? '')) {
+      sawPlaceholderPub = true;
+    }
+  }
+
+  if (sawCaPubPrefix) {
+    warnings.push(
+      'In ads.txt, use "pub-XXXXXXXXXXXXXXXX" (without the "ca-" prefix) for your Google AdSense Publisher ID.',
+    );
+  }
+  if (sawPlaceholderPub) {
+    warnings.push(
+      'Replace the placeholder Publisher ID (pub-0000000000000000) with your real Google AdSense Publisher ID.',
+    );
+  }
+  if (sawMalformedLine) {
+    warnings.push(
+      'One or more lines do not match standard ads.txt format: domain, publisher-id, DIRECT|RESELLER, certification-id.',
+    );
+  }
+
+  return { valid: true, warnings };
 }
 
 export interface RobotsValidationResult {

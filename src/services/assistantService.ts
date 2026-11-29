@@ -3,7 +3,6 @@ import type { AssistantChatModel, SanitizedChatTurn } from '../utils/assistantUt
 export interface StreamAssistantChatParams {
   messages: SanitizedChatTurn[];
   model: AssistantChatModel;
-  systemInstruction: string;
   signal?: AbortSignal;
   onDelta: (delta: string) => void;
 }
@@ -18,14 +17,13 @@ interface ChatSseFrame {
 export async function streamAssistantChat({
   messages,
   model,
-  systemInstruction,
   signal,
   onDelta,
 }: StreamAssistantChatParams): Promise<void> {
   const response = await fetch('/api/assistant/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages, model, systemInstruction }),
+    body: JSON.stringify({ messages, model }),
     signal,
   });
 

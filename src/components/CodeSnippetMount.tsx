@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import type { CodeSnippetRecord } from '../data/scooterData';
-import { isSafeSnippetUrl } from '../utils/codeSnippets';
+import { isBlockedSnippetAttr, isSafeSnippetUrl } from '../utils/codeSnippets';
 
 interface CodeSnippetMountProps {
   snippet: CodeSnippetRecord;
@@ -14,11 +14,9 @@ interface CodeSnippetMountProps {
 }
 
 function sanitizeClonedElement(el: Element): void {
-  const urlAttrs = ['href', 'src', 'action', 'formaction'];
-  for (const attr of urlAttrs) {
-    const val = el.getAttribute(attr);
-    if (val !== null && !isSafeSnippetUrl(val)) {
-      el.removeAttribute(attr);
+  for (const attr of Array.from(el.attributes)) {
+    if (isBlockedSnippetAttr(attr.name, attr.value)) {
+      el.removeAttribute(attr.name);
     }
   }
   for (const child of Array.from(el.children)) {

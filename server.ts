@@ -5,15 +5,17 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import type { Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import { createServer as createViteServer } from 'vite';
 import {
   attachLiveVoiceWebSocket,
   parseChatRequestBody,
   streamScooterChat,
 } from './server/geminiAssistant';
+import { resolveSafeOrigin, SlidingWindowRateLimiter } from './server/securityGuards';
 import { getLiveSeoRuntime, invalidateSeoRuntimeCache } from './server/seoRuntime';
 import { formatGeminiErrorMessage } from './src/utils/assistantUtils';
+import { applyRouteSeoToHtml, buildSitemapXml } from './src/utils/seoMetadata';
 import {
   DEFAULT_ROBOTS_TXT,
   injectHeadHtmlIntoTemplate,
@@ -51,6 +53,16 @@ interface MockMailDeliveryRecord {
 
 const mockMailOutbox: MockMailDeliveryRecord[] = [];
 const MAX_OUTBOX_ITEMS = 100;
+
+const chatRateLimiter = new SlidingWindowRateLimiter({
+  maxRequests: 20,
+  windowMs: 60_000,
+});
+
+const adminApiRateLimiter = new SlidingWindowRateLimiter({
+  maxRequests: 60,
+  windowMs: 60_000,
+});
 
 function readFirebaseApiKey(): string {
   try {
@@ -133,9 +145,51 @@ function cleanString(value: unknown, maxLen: number): string {
   return value.trim().slice(0, maxLen);
 }
 
+function getRequestClientIp(req: Request): string {
+  const xff = req.headers['x-forwarded-for'];
+  if (typeof xff === 'string' && xff.trim()) {
+    return xff.split(',')[0].trim();
+  }
+  if (Array.isArray(xff) && xff[0]) {
+    return xff[0].split(',')[0].trim();
+  }
+  return req.socket.remoteAddress ?? 'unknown';
+}
+
+function getSafeRequestOrigin(req: Request): string {
+  const hostHeader = Array.isArray(req.headers['x-forwarded-host'])
+    ? req.headers['x-forwarded-host'][0]
+    : req.headers['x-forwarded-host'] || req.headers.host;
+  const protoHeader = Array.isArray(req.headers['x-forwarded-proto'])
+    ? req.headers['x-forwarded-proto'][0]
+    : req.headers['x-forwarded-proto'];
+  return resolveSafeOrigin(hostHeader, protoHeader, process.env.APP_URL);
+}
+
+function formatRobotsWithSitemap(robotsTxt: string, origin: string): string {
+  const trimmed = (robotsTxt || DEFAULT_ROBOTS_TXT).trim();
+  if (/^\s*sitemap\s*:/im.test(trimmed)) {
+    return `${trimmed}\n`;
+  }
+  return `${trimmed}\n\nSitemap: ${origin.replace(/\/+$/, '')}/sitemap.xml\n`;
+}
+
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
+
+  // Baseline HTTP security headers (omit X-Frame-Options to remain compatible with preview iframes)
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader(
+      'Permissions-Policy',
+      'camera=(), geolocation=(), payment=(), usb=(), microphone=(self)',
+    );
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    next();
+  });
+
   app.use(express.json({ limit: '64kb' }));
 
   // Health check
@@ -143,24 +197,57 @@ async function startServer() {
     res.json({ ok: true, mailProvider: 'mock-mail-service' });
   });
 
-  // Dynamic robots.txt backed by admin-editable siteSettings/seo with safe default fallback
-  app.get('/robots.txt', async (_req: Request, res: Response) => {
+  // Dynamic robots.txt backed by admin-editable siteSettings/seo with safe default fallback + sitemap pointer
+  app.get('/robots.txt', async (req: Request, res: Response) => {
+    const origin = getSafeRequestOrigin(req);
     try {
       const seo = await getLiveSeoRuntime();
-      const body = seo.robotsTxt || DEFAULT_ROBOTS_TXT;
+      const body = formatRobotsWithSitemap(seo.robotsTxt || DEFAULT_ROBOTS_TXT, origin);
       res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-      res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Cache-Control', 'public, max-age=60');
-      res.status(200).send(`${body}\n`);
+      res.status(200).send(body);
     } catch {
       res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.status(200).send(`${DEFAULT_ROBOTS_TXT}\n`);
+      res.status(200).send(formatRobotsWithSitemap(DEFAULT_ROBOTS_TXT, origin));
     }
   });
 
-  // Protected Admin API: Immediately refresh server-side robots.txt and <head> verification cache
+  // Dynamic XML Sitemap listing all indexable public routes (excludes /admin and /account)
+  app.get('/sitemap.xml', (req: Request, res: Response) => {
+    const origin = getSafeRequestOrigin(req);
+    const xml = buildSitemapXml(origin);
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.status(200).send(xml);
+  });
+
+  // Dynamic ads.txt backed by admin-editable siteSettings/seo (returns 404 plain text until configured)
+  app.get('/ads.txt', async (_req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    try {
+      const seo = await getLiveSeoRuntime();
+      if (!seo.adsTxt) {
+        res.setHeader('Cache-Control', 'no-cache');
+        res.status(404).send('# ads.txt is not configured yet. Add your AdSense line in /admin -> Snippets & SEO.\n');
+        return;
+      }
+      res.setHeader('Cache-Control', 'public, max-age=60');
+      res.status(200).send(`${seo.adsTxt}\n`);
+    } catch {
+      res.setHeader('Cache-Control', 'no-cache');
+      res.status(404).send('# ads.txt is not configured yet.\n');
+    }
+  });
+
+  // Protected Admin API: Immediately refresh server-side robots.txt, ads.txt, settings, and <head> cache
   app.post('/api/seo-cache/refresh', async (req: Request, res: Response) => {
+    const limit = adminApiRateLimiter.check(getRequestClientIp(req));
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ ok: false, error: 'Too many requests. Please wait a moment.' });
+      return;
+    }
+
     const adminUser = await verifyAdminIdToken(req.headers.authorization);
     if (!adminUser) {
       res.status(401).json({ ok: false, error: 'Verified admin authentication required.' });
@@ -179,8 +266,18 @@ async function startServer() {
     });
   });
 
-  // Multi-turn Gemini Chatbot (Server-Sent Events streaming)
+  // Multi-turn Gemini Chatbot (Server-Sent Events streaming, rate-limited per IP)
   app.post('/api/assistant/chat', async (req: Request, res: Response) => {
+    const limit = chatRateLimiter.check(getRequestClientIp(req));
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({
+        ok: false,
+        error: 'You are sending messages too quickly. Please wait a few seconds and try again.',
+      });
+      return;
+    }
+
     const parsed = parseChatRequestBody(req.body);
     if (parsed.messages.length === 0) {
       res.status(400).json({ ok: false, error: 'Please enter a message to start chatting.' });
@@ -222,6 +319,13 @@ async function startServer() {
 
   // Protected Admin API: Trigger confirmation email via mock mail service
   app.post('/api/send-confirmation', async (req: Request, res: Response) => {
+    const limit = adminApiRateLimiter.check(getRequestClientIp(req));
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ ok: false, error: 'Too many requests. Please wait a moment.' });
+      return;
+    }
+
     const adminUser = await verifyAdminIdToken(req.headers.authorization);
     if (!adminUser) {
       res.status(401).json({
@@ -290,6 +394,13 @@ async function startServer() {
 
   // Protected Admin API: Inspect recent mock mail deliveries
   app.get('/api/mail-outbox', async (req: Request, res: Response) => {
+    const limit = adminApiRateLimiter.check(getRequestClientIp(req));
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ ok: false, error: 'Too many requests. Please wait a moment.' });
+      return;
+    }
+
     const adminUser = await verifyAdminIdToken(req.headers.authorization);
     if (!adminUser) {
       res.status(401).json({ ok: false, error: 'Verified admin authentication required.' });
@@ -323,8 +434,10 @@ async function startServer() {
         const templatePath = path.resolve(__dirname, 'index.html');
         let html = fs.readFileSync(templatePath, 'utf8');
         html = await vite.transformIndexHtml(req.originalUrl, html);
+        const origin = getSafeRequestOrigin(req);
+        const seo = await getLiveSeoRuntime();
+        html = applyRouteSeoToHtml(html, req.path, origin, seo.siteSettings, seo.services);
         if (!isAdminRequestPath(req.path)) {
-          const seo = await getLiveSeoRuntime();
           html = injectHeadHtmlIntoTemplate(html, seo.headFragments);
         }
         res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).send(html);
@@ -340,8 +453,10 @@ async function startServer() {
       const indexPath = path.join(distDir, 'index.html');
       try {
         let html = fs.readFileSync(indexPath, 'utf8');
+        const origin = getSafeRequestOrigin(req);
+        const seo = await getLiveSeoRuntime();
+        html = applyRouteSeoToHtml(html, req.path, origin, seo.siteSettings, seo.services);
         if (!isAdminRequestPath(req.path)) {
-          const seo = await getLiveSeoRuntime();
           html = injectHeadHtmlIntoTemplate(html, seo.headFragments);
         }
         res

@@ -2,10 +2,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  DEFAULT_SITE_SETTINGS,
+  SCOOTER_SERVICES,
+  type ScooterService,
+  type SiteSettings,
+} from '../src/data/scooterData';
+import {
   DEFAULT_ROBOTS_TXT,
+  sanitizeAdsTxt,
   sanitizeHeadHtmlForSsr,
   sanitizeRobotsTxt,
 } from '../src/utils/seoVerification';
+import { mergeSiteSettingsDocs } from '../src/utils/siteSettingsStorage';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -20,9 +28,13 @@ interface FirestoreRestValue {
   booleanValue?: boolean;
   integerValue?: string;
   doubleValue?: number;
+  arrayValue?: {
+    values?: FirestoreRestValue[];
+  };
 }
 
 interface FirestoreRestDocument {
+  name?: string;
   fields?: Record<string, FirestoreRestValue>;
 }
 
@@ -32,7 +44,10 @@ interface FirestoreRestListResponse {
 
 export interface LiveSeoRuntimeData {
   robotsTxt: string;
+  adsTxt: string;
   headFragments: string[];
+  siteSettings: SiteSettings;
+  services: ScooterService[];
   fetchedAtMs: number;
 }
 
@@ -57,6 +72,39 @@ function readFirestoreProjectConfig(): { projectId: string; databaseId: string }
   } catch {
     return null;
   }
+}
+
+function decodeFirestoreValue(val: FirestoreRestValue | undefined): unknown {
+  if (!val) return undefined;
+  if (typeof val.stringValue === 'string') return val.stringValue;
+  if (typeof val.booleanValue === 'boolean') return val.booleanValue;
+  if (typeof val.doubleValue === 'number' && Number.isFinite(val.doubleValue)) {
+    return val.doubleValue;
+  }
+  if (typeof val.integerValue === 'string') {
+    const parsed = Number(val.integerValue);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  if (val.arrayValue) {
+    return (val.arrayValue.values ?? [])
+      .map((item) => decodeFirestoreValue(item))
+      .filter((item) => item !== undefined);
+  }
+  return undefined;
+}
+
+function decodeFirestoreFields(
+  fields: Record<string, FirestoreRestValue> | undefined,
+): Record<string, unknown> | null {
+  if (!fields) return null;
+  const out: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(fields)) {
+    const decoded = decodeFirestoreValue(val);
+    if (decoded !== undefined) {
+      out[key] = decoded;
+    }
+  }
+  return out;
 }
 
 function readStringField(fields: Record<string, FirestoreRestValue> | undefined, key: string): string {
@@ -90,6 +138,60 @@ function readNumberField(
   return fallback;
 }
 
+function parseServiceDoc(doc: FirestoreRestDocument): ScooterService | null {
+  const f = doc.fields;
+  if (!f) return null;
+  const docId = doc.name ? doc.name.split('/').pop() ?? '' : '';
+  const id = readStringField(f, 'id') || docId;
+  const title = readStringField(f, 'title');
+  if (!id || !title) return null;
+
+  const rawCategory = readStringField(f, 'category');
+  const category: ScooterService['category'] =
+    rawCategory === 'packages' ||
+    rawCategory === 'standup' ||
+    rawCategory === 'electrical' ||
+    rawCategory === 'mobility'
+      ? rawCategory
+      : 'packages';
+
+  const rawPricingType = readStringField(f, 'pricingType');
+  const pricingType: ScooterService['pricingType'] =
+    rawPricingType === 'fixed' || rawPricingType === 'from' || rawPricingType === 'hourly'
+      ? rawPricingType
+      : 'fixed';
+
+  const rawMode = readStringField(f, 'mode');
+  const mode: ScooterService['mode'] =
+    rawMode === 'mobile' || rawMode === 'pickup' ? rawMode : 'mobile';
+
+  const rawTone = readStringField(f, 'featuredTone');
+  const featuredTone: ScooterService['featuredTone'] = rawTone === 'light' ? 'light' : 'dark';
+
+  const rawIncludes = decodeFirestoreValue(f.includes);
+  const includes = Array.isArray(rawIncludes)
+    ? rawIncludes.map((x) => String(x)).filter(Boolean)
+    : [];
+
+  return {
+    id,
+    index: readStringField(f, 'index') || '01',
+    title,
+    shortLabel: readStringField(f, 'shortLabel') || title,
+    category,
+    categoryLabel: readStringField(f, 'categoryLabel') || 'Service Package',
+    pricingType,
+    price: readNumberField(f, 'price', 0),
+    durationMinutes: readNumberField(f, 'durationMinutes', 45),
+    mode,
+    summary: readStringField(f, 'summary'),
+    includes,
+    featuredTone,
+    active: readBoolField(f, 'active', true),
+    sortOrder: readNumberField(f, 'sortOrder', 1),
+  };
+}
+
 async function fetchJsonWithTimeout<T>(url: string): Promise<T | null> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -111,7 +213,10 @@ async function fetchJsonWithTimeout<T>(url: string): Promise<T | null> {
 async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
   const fallback: LiveSeoRuntimeData = {
     robotsTxt: DEFAULT_ROBOTS_TXT,
+    adsTxt: '',
     headFragments: [],
+    siteSettings: DEFAULT_SITE_SETTINGS,
+    services: SCOOTER_SERVICES,
     fetchedAtMs: Date.now(),
   };
 
@@ -122,14 +227,19 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     config.projectId,
   )}/databases/${encodeURIComponent(config.databaseId)}/documents`;
 
-  const [seoDoc, snippetsList] = await Promise.all([
+  const [seoDoc, mainDoc, availDoc, reviewsDoc, snippetsList, servicesList] = await Promise.all([
     fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/seo`),
+    fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/main`),
+    fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/availability`),
+    fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/reviewsPolicies`),
     fetchJsonWithTimeout<FirestoreRestListResponse>(`${baseUrl}/codeSnippets?pageSize=100`),
+    fetchJsonWithTimeout<FirestoreRestListResponse>(`${baseUrl}/services?pageSize=50`),
   ]);
 
   const rawRobots = readStringField(seoDoc?.fields, 'robotsTxt');
   const cleanRobots = sanitizeRobotsTxt(rawRobots);
   const robotsTxt = cleanRobots.length > 0 ? cleanRobots : DEFAULT_ROBOTS_TXT;
+  const adsTxt = sanitizeAdsTxt(readStringField(seoDoc?.fields, 'adsTxt'));
 
   const headFragments: string[] = [];
 
@@ -162,9 +272,23 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     }
   }
 
+  const siteSettings = mergeSiteSettingsDocs({
+    main: decodeFirestoreFields(mainDoc?.fields),
+    availability: decodeFirestoreFields(availDoc?.fields),
+    reviewsPolicies: decodeFirestoreFields(reviewsDoc?.fields),
+  });
+
+  const parsedServices = (servicesList?.documents ?? [])
+    .map((doc) => parseServiceDoc(doc))
+    .filter((svc): svc is ScooterService => svc !== null)
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title));
+
   return {
     robotsTxt,
+    adsTxt,
     headFragments,
+    siteSettings,
+    services: parsedServices.length > 0 ? parsedServices : SCOOTER_SERVICES,
     fetchedAtMs: Date.now(),
   };
 }

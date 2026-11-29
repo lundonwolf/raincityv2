@@ -18,7 +18,6 @@ import {
 } from '../utils/assistantUtils';
 
 interface LiveVoicePanelProps {
-  systemInstruction: string;
   onNavigateBook: () => void;
 }
 
@@ -42,7 +41,7 @@ const INPUT_TARGET_SAMPLE_RATE = 16000;
 const OUTPUT_SAMPLE_RATE = 24000;
 const BAR_WEIGHTS = [0.4, 0.72, 0.95, 0.65, 1.0, 0.85, 0.98, 0.7, 0.88, 0.55, 0.75, 0.45];
 
-export function LiveVoicePanel({ systemInstruction, onNavigateBook }: LiveVoicePanelProps) {
+export function LiveVoicePanel({ onNavigateBook }: LiveVoicePanelProps) {
   const [status, setStatus] = useState<VoiceStatus>('idle');
   const [voiceName, setVoiceName] = useState<LiveVoiceName>('Zephyr');
   const [muted, setMuted] = useState(false);
@@ -254,7 +253,6 @@ export function LiveVoicePanel({ systemInstruction, onNavigateBook }: LiveVoiceP
           JSON.stringify({
             type: 'start',
             voiceName,
-            systemInstruction,
           }),
         );
       };

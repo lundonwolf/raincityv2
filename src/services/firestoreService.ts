@@ -42,6 +42,7 @@ import {
   DEFAULT_ROBOTS_TXT,
   DEFAULT_SEO_VERIFICATION_SETTINGS,
   MAX_HEAD_VERIFICATION_LENGTH,
+  sanitizeAdsTxt,
   sanitizeRobotsTxt,
   type SeoVerificationSettings,
 } from '../utils/seoVerification';
@@ -907,12 +908,14 @@ export function subscribeSeoVerificationSettings(
       }
       const d = snap.data();
       const rawRobots = typeof d.robotsTxt === 'string' ? sanitizeRobotsTxt(d.robotsTxt) : '';
+      const rawAds = typeof d.adsTxt === 'string' ? sanitizeAdsTxt(d.adsTxt) : '';
       onData({
         headVerificationTags:
           typeof d.headVerificationTags === 'string'
             ? d.headVerificationTags.slice(0, MAX_HEAD_VERIFICATION_LENGTH)
             : '',
         robotsTxt: rawRobots || DEFAULT_ROBOTS_TXT,
+        adsTxt: rawAds,
       });
     },
     (error) => {
@@ -928,11 +931,13 @@ export async function saveSeoVerificationSettings(
   const path = 'siteSettings/seo';
   const cleanHead = seo.headVerificationTags.trim().slice(0, MAX_HEAD_VERIFICATION_LENGTH);
   const cleanRobots = sanitizeRobotsTxt(seo.robotsTxt);
+  const cleanAds = sanitizeAdsTxt(seo.adsTxt);
 
   try {
     await setDoc(doc(db, 'siteSettings', 'seo'), {
       headVerificationTags: cleanHead,
       robotsTxt: cleanRobots,
+      adsTxt: cleanAds,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

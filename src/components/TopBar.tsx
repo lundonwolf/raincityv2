@@ -26,11 +26,6 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
     onNavigate(route);
   };
 
-  const handleBook = () => {
-    setMobileOpen(false);
-    onNavigate('/book');
-  };
-
   return (
     <header className="sticky top-0 z-40 h-16 bg-[#09090B]/92 backdrop-blur-md border-b border-white/10">
       <div className="max-w-[1280px] mx-auto h-full px-4 sm:px-8 flex items-center justify-between gap-3 md:gap-8">
@@ -72,10 +67,10 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
 
         {/* Zone 3: Single primary CTA + mobile menu toggle */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={handleBook}
-            className="min-h-[40px] px-3 sm:px-4 py-2 rounded-lg bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+          <a
+            href="/book"
+            onClick={(e) => handleLinkClick(e, '/book')}
+            className="min-h-[40px] px-3 sm:px-4 py-2 rounded-lg bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
             <span className="sm:hidden">
               {selectedCount > 0 ? `Book (${selectedCount})` : 'Book'}
@@ -83,7 +78,7 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
             <span className="hidden sm:inline">
               {selectedCount > 0 ? `Book Repair (${selectedCount})` : 'Book Repair'}
             </span>
-          </button>
+          </a>
 
           <button
             type="button"

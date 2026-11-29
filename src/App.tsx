@@ -28,6 +28,7 @@ import {
 } from './services/firestoreService';
 import { normalizeRoute, type AppRoute } from './types/routes';
 import { calculateRepairEstimate } from './utils/repairCalculator';
+import { getRouteSeoMetadata } from './utils/seoMetadata';
 import {
   DEFAULT_SEO_VERIFICATION_SETTINGS,
   type SeoVerificationSettings,
@@ -84,6 +85,44 @@ export default function App() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // Keep per-route document <title>, canonical URL, robots, OpenGraph, and Twitter meta in sync on SPA navigation
+  useEffect(() => {
+    const meta = getRouteSeoMetadata(currentRoute, settings);
+    const origin = window.location.origin.replace(/\/+$/, '');
+    const canonicalUrl = `${origin}${meta.canonicalPath}`;
+    const ogImageUrl = `${origin}${meta.ogImagePath}`;
+
+    document.title = meta.title;
+
+    const upsertMeta = (attr: 'name' | 'property', key: string, value: string) => {
+      let el = document.head.querySelector(`meta[${attr}="${key}"]`);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', value);
+    };
+
+    upsertMeta('name', 'description', meta.description);
+    upsertMeta('name', 'robots', meta.robots);
+    upsertMeta('property', 'og:title', meta.title);
+    upsertMeta('property', 'og:description', meta.description);
+    upsertMeta('property', 'og:url', canonicalUrl);
+    upsertMeta('property', 'og:image', ogImageUrl);
+    upsertMeta('name', 'twitter:title', meta.title);
+    upsertMeta('name', 'twitter:description', meta.description);
+    upsertMeta('name', 'twitter:image', ogImageUrl);
+
+    let canonicalEl = document.head.querySelector('link[rel="canonical"]');
+    if (!canonicalEl) {
+      canonicalEl = document.createElement('link');
+      canonicalEl.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalEl);
+    }
+    canonicalEl.setAttribute('href', canonicalUrl);
+  }, [currentRoute, settings]);
 
   // Subscribe to public Firestore SiteSettings, SEO Verification, Services & Code Snippets so admin edits reflect live
   useEffect(() => {

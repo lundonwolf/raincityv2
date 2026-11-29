@@ -146,14 +146,15 @@
     },
     "SiteSettingsSeo": {
       "title": "SiteSettingsSeo",
-      "description": "Admin-managed site verification <head> tags (AdSense, Search Console, Bing) and dynamic robots.txt directives.",
+      "description": "Admin-managed site verification <head> tags (AdSense, Search Console, Bing) plus dynamic robots.txt and ads.txt directives.",
       "type": "object",
       "properties": {
         "headVerificationTags": { "type": "string", "maxLength": 5000 },
         "robotsTxt": { "type": "string", "maxLength": 4000 },
+        "adsTxt": { "type": "string", "maxLength": 4000 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["headVerificationTags", "robotsTxt", "updatedAt"]
+      "required": ["headVerificationTags", "robotsTxt", "adsTxt", "updatedAt"]
     },
     "ServicePackage": {
       "title": "ServicePackage",
@@ -353,7 +354,7 @@
     },
     "/siteSettings/seo": {
       "schema": { "$ref": "#/entities/SiteSettingsSeo" },
-      "description": "Publicly readable, verified-admin-writable <head> verification tags and robots.txt rules."
+      "description": "Publicly readable, verified-admin-writable <head> verification tags, robots.txt, and ads.txt rules."
     },
     "/services/{serviceId}": {
       "schema": { "$ref": "#/entities/ServicePackage" },

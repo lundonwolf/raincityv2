@@ -1,13 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ADS_TXT_PRESETS,
   DEFAULT_ROBOTS_TXT,
   HEAD_VERIFICATION_PRESETS,
   ROBOTS_TXT_PRESETS,
   injectHeadHtmlIntoTemplate,
   isAdminRequestPath,
+  sanitizeAdsTxt,
   sanitizeHeadHtmlForSsr,
   sanitizeRobotsTxt,
+  validateAdsTxt,
   validateHeadVerificationInput,
   validateRobotsTxt,
 } from './seoVerification';
@@ -117,11 +120,46 @@ test('isAdminRequestPath identifies /admin routes so SSR head injection is pause
   assert.equal(isAdminRequestPath('/administrator'), false);
 });
 
+test('sanitizeAdsTxt and validateAdsTxt handle valid AdSense lines and helpful warnings', () => {
+  const clean = sanitizeAdsTxt('google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\r\n\u0000');
+  assert.equal(clean, 'google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0');
+  assert.equal(sanitizeAdsTxt('x'.repeat(5000)).length, 4000);
+
+  const valid = validateAdsTxt(clean);
+  assert.equal(valid.valid, true);
+  assert.equal(valid.warnings.length, 0);
+
+  const empty = validateAdsTxt('');
+  assert.equal(empty.valid, true);
+  assert.equal(empty.warnings.length, 0);
+
+  const withCaPrefix = validateAdsTxt(
+    'google.com, ca-pub-1234567890123456, DIRECT, f08c47fec0942fa0',
+  );
+  assert.equal(withCaPrefix.valid, true);
+  assert.ok(withCaPrefix.warnings.some((w) => /without the "ca-" prefix/i.test(w)));
+
+  const withPlaceholder = validateAdsTxt(ADS_TXT_PRESETS[0].content);
+  assert.equal(withPlaceholder.valid, true);
+  assert.ok(withPlaceholder.warnings.some((w) => /placeholder/i.test(w)));
+
+  const malformed = validateAdsTxt('not-a-valid-line');
+  assert.equal(malformed.valid, true);
+  assert.ok(malformed.warnings.some((w) => /standard ads\.txt format/i.test(w)));
+
+  const oversized = validateAdsTxt('a'.repeat(4001));
+  assert.equal(oversized.valid, false);
+  assert.ok(oversized.error);
+});
+
 test('starter presets are valid', () => {
   for (const preset of HEAD_VERIFICATION_PRESETS) {
     assert.equal(validateHeadVerificationInput(preset.snippet).valid, true);
   }
   for (const preset of ROBOTS_TXT_PRESETS) {
     assert.equal(validateRobotsTxt(preset.content).valid, true);
+  }
+  for (const preset of ADS_TXT_PRESETS) {
+    assert.equal(validateAdsTxt(preset.content).valid, true);
   }
 });

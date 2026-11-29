@@ -2903,7 +2903,7 @@ export function AdminConsole({
             onSaveSeoSettings={async (nextSeo) => {
               await saveSeoVerificationSettings(nextSeo);
               await refreshServerSeoCache(await user?.getIdToken());
-              showToast('Saved <head> verification tags & robots.txt live.');
+              showToast('Saved <head> verification tags, robots.txt & ads.txt live.');
             }}
             onSaveSnippet={async (snippet) => {
               await saveCodeSnippet(snippet);

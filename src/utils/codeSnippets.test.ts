@@ -6,6 +6,7 @@ import {
   generateSnippetId,
   getEnabledSnippetsForPlacement,
   getSnippetCodePreview,
+  isBlockedSnippetAttr,
   isSafeSnippetUrl,
   isValidSnippetPlacement,
   validateCodeSnippetInput,
@@ -156,3 +157,20 @@ test('getEnabledSnippetsForPlacement filters enabled snippets and sorts by sortO
 
   assert.equal(getSnippetCodePreview('<div>  hello \n world </div>', 20), '<div> hello world <…');
 });
+
+test('isBlockedSnippetAttr blocks inline event handlers, srcdoc, and unsafe URL schemes', () => {
+  assert.equal(isBlockedSnippetAttr('onerror', 'alert(1)'), true);
+  assert.equal(isBlockedSnippetAttr('ONCLICK', 'steal()'), true);
+  assert.equal(isBlockedSnippetAttr('onload', 'run()'), true);
+  assert.equal(isBlockedSnippetAttr('srcdoc', '<script>alert(1)</script>'), true);
+  assert.equal(isBlockedSnippetAttr('xlink:href', 'javascript:alert(1)'), true);
+  assert.equal(isBlockedSnippetAttr('href', 'javascript:void(0)'), true);
+  assert.equal(isBlockedSnippetAttr('action', 'vbscript:run'), true);
+
+  // Legitimate embed/AdSense attributes remain allowed
+  assert.equal(isBlockedSnippetAttr('class', 'adsbygoogle'), false);
+  assert.equal(isBlockedSnippetAttr('data-ad-slot', '1234567890'), false);
+  assert.equal(isBlockedSnippetAttr('href', 'https://raincityscooter.com/pricing'), false);
+  assert.equal(isBlockedSnippetAttr('src', 'https://cdn.trustindex.io/loader.js'), false);
+});
+

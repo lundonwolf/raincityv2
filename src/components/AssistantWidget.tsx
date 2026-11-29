@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -16,7 +16,6 @@ import type { AppRoute } from '../types/routes';
 import {
   ASSISTANT_QUICK_PROMPTS,
   CHAT_MODEL_OPTIONS,
-  buildScooterAssistantSystemInstruction,
   type AssistantChatMessage,
   type AssistantChatModel,
 } from '../utils/assistantUtils';
@@ -46,7 +45,7 @@ function renderFormattedMessage(text: string) {
 }
 
 export function AssistantWidget({
-  services,
+  services: _services,
   settings,
   currentRoute,
   onNavigate,
@@ -62,15 +61,6 @@ export function AssistantWidget({
   const abortRef = useRef<AbortController | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-
-  const chatSystemInstruction = useMemo(
-    () => buildScooterAssistantSystemInstruction(settings, services, 'chat'),
-    [settings, services],
-  );
-  const voiceSystemInstruction = useMemo(
-    () => buildScooterAssistantSystemInstruction(settings, services, 'voice'),
-    [settings, services],
-  );
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -148,7 +138,6 @@ export function AssistantWidget({
       await streamAssistantChat({
         messages: nextHistory.map((m) => ({ role: m.role, text: m.text })),
         model: selectedModel,
-        systemInstruction: chatSystemInstruction,
         signal: controller.signal,
         onDelta: (delta) => {
           setMessages((prev) =>
@@ -472,10 +461,7 @@ export function AssistantWidget({
 
           {/* MODE 2: REAL-TIME GEMINI 3.8 LIVE VOICE CONVERSATION */}
           {mode === 'voice' && (
-            <LiveVoicePanel
-              systemInstruction={voiceSystemInstruction}
-              onNavigateBook={handleNavigateBook}
-            />
+            <LiveVoicePanel onNavigateBook={handleNavigateBook} />
           )}
         </aside>
       )}

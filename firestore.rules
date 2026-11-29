@@ -198,10 +198,11 @@ service cloud.firestore {
     }
 
     function isValidSiteSettingsSeo(data) {
-      return data.keys().hasAll(['headVerificationTags', 'robotsTxt', 'updatedAt'])
-        && data.keys().hasOnly(['headVerificationTags', 'robotsTxt', 'updatedAt'])
+      return data.keys().hasAll(['headVerificationTags', 'robotsTxt', 'adsTxt', 'updatedAt'])
+        && data.keys().hasOnly(['headVerificationTags', 'robotsTxt', 'adsTxt', 'updatedAt'])
         && isOptionalString(data.headVerificationTags, 5000)
         && isOptionalString(data.robotsTxt, 4000)
+        && isOptionalString(data.adsTxt, 4000)
         && data.updatedAt == request.time;
     }
 
@@ -438,7 +439,7 @@ service cloud.firestore {
       allow create: if isVerifiedUser() && isValidSiteSettingsSeo(incoming()) && isAdmin();
       allow update: if isVerifiedUser() && isValidSiteSettingsSeo(incoming()) && isAdmin()
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'headVerificationTags', 'robotsTxt', 'updatedAt'
+          'headVerificationTags', 'robotsTxt', 'adsTxt', 'updatedAt'
         ]);
       allow delete: if false;
     }

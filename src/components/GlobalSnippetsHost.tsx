@@ -1,7 +1,22 @@
 import { useEffect } from 'react';
 import type { CodeSnippetRecord } from '../data/scooterData';
 import type { AppRoute } from '../types/routes';
-import { getEnabledSnippetsForPlacement, isSafeSnippetUrl } from '../utils/codeSnippets';
+import {
+  getEnabledSnippetsForPlacement,
+  isBlockedSnippetAttr,
+  isSafeSnippetUrl,
+} from '../utils/codeSnippets';
+
+function sanitizeClonedElement(el: Element): void {
+  for (const attr of Array.from(el.attributes)) {
+    if (isBlockedSnippetAttr(attr.name, attr.value)) {
+      el.removeAttribute(attr.name);
+    }
+  }
+  for (const child of Array.from(el.children)) {
+    sanitizeClonedElement(child);
+  }
+}
 
 interface GlobalSnippetsHostProps {
   snippets: CodeSnippetRecord[];
@@ -109,12 +124,7 @@ function mountNodesIntoTarget(
         appended.push(scriptEl);
       } else {
         const cloned = document.importNode(el, true) as Element;
-        for (const urlAttr of ['href', 'src']) {
-          const val = cloned.getAttribute(urlAttr);
-          if (val !== null && !isSafeSnippetUrl(val)) {
-            cloned.removeAttribute(urlAttr);
-          }
-        }
+        sanitizeClonedElement(cloned);
         cloned.setAttribute(markerAttr, snippet.id);
         target.appendChild(cloned);
         appended.push(cloned);

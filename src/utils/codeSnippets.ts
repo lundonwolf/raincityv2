@@ -193,6 +193,23 @@ export function isSafeSnippetUrl(rawUrl: string): boolean {
   }
 }
 
+const SNIPPET_URL_ATTRS = new Set(['href', 'src', 'action', 'formaction', 'xlink:href']);
+
+/**
+ * Returns true if an HTML attribute on a non-script cloned snippet element should be stripped.
+ * Blocks inline event handlers (on*), iframe srcdoc injection, and unsafe URL schemes.
+ */
+export function isBlockedSnippetAttr(attrName: string, attrValue: string): boolean {
+  const lower = attrName.trim().toLowerCase();
+  if (!lower) return true;
+  if (lower.startsWith('on')) return true;
+  if (lower === 'srcdoc') return true;
+  if (SNIPPET_URL_ATTRS.has(lower) && !isSafeSnippetUrl(attrValue)) {
+    return true;
+  }
+  return false;
+}
+
 export interface SnippetValidationResult {
   valid: boolean;
   errors: {
@@ -225,7 +242,11 @@ export function validateCodeSnippetInput(input: {
     errors.code = 'Paste the embed or script code snippet before saving.';
   } else if (trimmedCode.length > 10000) {
     errors.code = 'Code snippet must be 10,000 characters or fewer.';
-  } else if (/(?:href|src)\s*=\s*['"]?\s*(?:javascript|vbscript):/i.test(trimmedCode)) {
+  } else if (
+    /(?:href|src|action|formaction|xlink:href)\s*=\s*['"]?\s*(?:javascript|vbscript):/i.test(
+      trimmedCode,
+    )
+  ) {
     errors.code = 'Blocked unsafe javascript: or vbscript: URL inside snippet attributes.';
   }
 

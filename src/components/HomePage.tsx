@@ -1,4 +1,6 @@
+import type { MouseEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
+import heroScooterImg from '../assets/images/hero_scooter_cockpit_1795691529007.jpg';
 import type { CodeSnippetRecord, ScooterService, SiteSettings } from '../data/scooterData';
 import type { AppRoute } from '../types/routes';
 import { getEnabledSnippetsForPlacement } from '../utils/codeSnippets';
@@ -72,6 +74,11 @@ export function HomePage({
 }: HomePageProps) {
   const homeSnippets = getEnabledSnippetsForPlacement(codeSnippets, 'home_section');
 
+  const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>, route: AppRoute) => {
+    event.preventDefault();
+    onNavigate(route);
+  };
+
   return (
     <section className="pt-10 pb-20 sm:pt-14 sm:pb-24">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 space-y-10">
@@ -92,21 +99,21 @@ export function HomePage({
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/book')}
-                  className="min-h-[46px] px-6 py-2.5 rounded-[12px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                <a
+                  href="/book"
+                  onClick={(e) => handleLinkClick(e, '/book')}
+                  className="min-h-[46px] px-6 py-2.5 rounded-[12px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-sm font-semibold inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                 >
                   {settings.heroPrimaryCta}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/pricing')}
+                </a>
+                <a
+                  href="/pricing"
+                  onClick={(e) => handleLinkClick(e, '/pricing')}
                   className="min-h-[46px] px-5 py-2.5 rounded-[12px] border border-white/15 hover:bg-white/8 text-sm font-semibold text-[#F4F4F0] inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                 >
                   {settings.heroSecondaryCta}
                   <ArrowRight className="w-4 h-4 text-[#A1A1AA]" aria-hidden="true" />
-                </button>
+                </a>
               </div>
             </div>
 
@@ -125,9 +132,11 @@ export function HomePage({
         {/* Full-Width 16:9 Architectural Hero Studio Backdrop */}
         <div className="relative rounded-[24px] overflow-hidden border border-white/10 bg-[#111114] aspect-[16/9] max-h-[480px] w-full">
           <SafeImage
-            src="/src/assets/images/hero_scooter_cockpit_1795691529007.jpg"
+            src={heroScooterImg}
             alt="Matte black commuter electric scooter inside a minimalist dark concrete studio overlooking rainy Seattle twilight"
             fallbackTitle="Rain City Scooter · Seattle Studio"
+            loading="eager"
+            fetchPriority="high"
             className="w-full h-full object-cover object-center"
           />
           <div
@@ -171,10 +180,10 @@ export function HomePage({
             const description = settings.homeCardDescriptions?.[idx] || card.description;
             const cta = settings.homeCardCtas?.[idx] || card.cta;
             return (
-              <button
+              <a
                 key={card.route}
-                type="button"
-                onClick={() => onNavigate(card.route)}
+                href={card.route}
+                onClick={(e) => handleLinkClick(e, card.route)}
                 className={`group rounded-[20px] p-5 border text-left flex flex-col justify-between gap-5 transition-colors cursor-pointer ${
                   isLight
                     ? 'bg-[#F4F4F0] text-[#121214] border-black/10 hover:border-[#E8452C]'
@@ -207,7 +216,7 @@ export function HomePage({
                   {cta}
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
-              </button>
+              </a>
             );
           })}
         </div>

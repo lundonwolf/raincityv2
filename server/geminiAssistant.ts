@@ -1,4 +1,4 @@
-import type { Server as HttpServer } from 'node:http';
+import type { IncomingMessage, Server as HttpServer } from 'node:http';
 import {
   GoogleGenAI,
   Modality,
@@ -17,8 +17,11 @@ import {
   type AssistantChatModel,
   type SanitizedChatTurn,
 } from '../src/utils/assistantUtils';
+import { isAllowedWebSocketOrigin } from './securityGuards';
+import { getLiveSeoRuntime } from './seoRuntime';
 
-const MAX_SYSTEM_INSTRUCTION_CHARS = 7000;
+const MAX_LIVE_SESSIONS_PER_IP = 3;
+const MAX_LIVE_SESSIONS_GLOBAL = 25;
 
 function getGeminiClient(): GoogleGenAI {
   const apiKey = (process.env.GEMINI_API_KEY ?? '').trim();
@@ -36,11 +39,15 @@ function getGeminiClient(): GoogleGenAI {
   });
 }
 
-function cleanSystemInstruction(raw: unknown, mode: 'chat' | 'voice'): string {
-  if (typeof raw === 'string' && raw.trim().length > 0) {
-    return raw.trim().slice(0, MAX_SYSTEM_INSTRUCTION_CHARS);
+function getUpgradeClientIp(request: IncomingMessage): string {
+  const xff = request.headers['x-forwarded-for'];
+  if (typeof xff === 'string' && xff.trim()) {
+    return xff.split(',')[0].trim();
   }
-  return buildScooterAssistantSystemInstruction(undefined, undefined, mode);
+  if (Array.isArray(xff) && xff[0]) {
+    return xff[0].split(',')[0].trim();
+  }
+  return request.socket.remoteAddress ?? 'unknown';
 }
 
 function sleep(ms: number): Promise<void> {
@@ -61,15 +68,17 @@ function isTransientError(err: unknown): boolean {
 export interface ChatStreamRequest {
   messages: SanitizedChatTurn[];
   model: AssistantChatModel;
-  systemInstruction: string;
 }
 
+/**
+ * Parses and sanitizes chat requests. Any client-supplied systemInstruction is intentionally
+ * ignored so the server remains the sole authority over assistant behavior and business facts.
+ */
 export function parseChatRequestBody(body: unknown): ChatStreamRequest {
   const record = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   const messages = sanitizeChatHistory(record.messages, 24, 2500);
   const model = resolveChatModel(record.model);
-  const systemInstruction = cleanSystemInstruction(record.systemInstruction, 'chat');
-  return { messages, model, systemInstruction };
+  return { messages, model };
 }
 
 export async function streamScooterChat(
@@ -86,6 +95,13 @@ export async function streamScooterChat(
   }
 
   const ai = getGeminiClient();
+  const runtime = await getLiveSeoRuntime();
+  const systemInstruction = buildScooterAssistantSystemInstruction(
+    runtime.siteSettings,
+    runtime.services,
+    'chat',
+  );
+
   const priorHistory = request.messages.slice(0, -1).map((turn) => ({
     role: turn.role,
     parts: [{ text: turn.text }],
@@ -100,7 +116,7 @@ export async function streamScooterChat(
         model: request.model,
         history: priorHistory,
         config: {
-          systemInstruction: request.systemInstruction,
+          systemInstruction,
           ...(request.model === 'gemini-4-hydrogen'
             ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
             : {}),
@@ -135,7 +151,6 @@ export async function streamScooterChat(
 interface LiveClientPayload {
   type?: string;
   voiceName?: string;
-  systemInstruction?: string;
   audio?: string;
   text?: string;
 }
@@ -148,10 +163,44 @@ function safeSendWs(ws: WebSocket, payload: Record<string, unknown>): void {
 
 export function attachLiveVoiceWebSocket(httpServer: HttpServer): void {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
+  const activeByIp = new Map<string, number>();
+  let totalActiveConnections = 0;
 
   httpServer.on('upgrade', (request, socket, head) => {
     const pathname = (request.url ?? '').split('?')[0];
     if (pathname !== '/api/live') {
+      return;
+    }
+
+    const forwardedHost = Array.isArray(request.headers['x-forwarded-host'])
+      ? request.headers['x-forwarded-host'][0]
+      : request.headers['x-forwarded-host'];
+
+    if (
+      !isAllowedWebSocketOrigin(
+        request.headers.origin,
+        request.headers.host,
+        forwardedHost,
+        process.env.APP_URL,
+      )
+    ) {
+      socket.write(
+        'HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\nCross-origin live voice requests are not permitted.\n',
+      );
+      socket.destroy();
+      return;
+    }
+
+    const clientIp = getUpgradeClientIp(request);
+    const currentIpCount = activeByIp.get(clientIp) ?? 0;
+    if (
+      totalActiveConnections >= MAX_LIVE_SESSIONS_GLOBAL ||
+      currentIpCount >= MAX_LIVE_SESSIONS_PER_IP
+    ) {
+      socket.write(
+        'HTTP/1.1 429 Too Many Requests\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\nToo many active live voice sessions. Please try again shortly.\n',
+      );
+      socket.destroy();
       return;
     }
 
@@ -160,12 +209,30 @@ export function attachLiveVoiceWebSocket(httpServer: HttpServer): void {
     });
   });
 
-  wss.on('connection', (clientWs) => {
+  wss.on('connection', (clientWs, request) => {
+    const clientIp = getUpgradeClientIp(request);
+    totalActiveConnections += 1;
+    activeByIp.set(clientIp, (activeByIp.get(clientIp) ?? 0) + 1);
+
+    let slotReleased = false;
+    const releaseConnectionSlot = () => {
+      if (slotReleased) return;
+      slotReleased = true;
+      totalActiveConnections = Math.max(0, totalActiveConnections - 1);
+      const remaining = (activeByIp.get(clientIp) ?? 1) - 1;
+      if (remaining <= 0) {
+        activeByIp.delete(clientIp);
+      } else {
+        activeByIp.set(clientIp, remaining);
+      }
+    };
+
     let sessionPromise: Promise<Session> | null = null;
     let activeSession: Session | null = null;
     let closed = false;
 
     const cleanupSession = () => {
+      releaseConnectionSlot();
       if (closed) return;
       closed = true;
       const sessionToClose = activeSession;
@@ -190,7 +257,7 @@ export function attachLiveVoiceWebSocket(httpServer: HttpServer): void {
       sessionPromise = null;
     };
 
-    const startLiveSession = (voiceRaw: unknown, systemInstructionRaw: unknown) => {
+    const startLiveSession = (voiceRaw: unknown) => {
       if (sessionPromise || closed) return;
 
       let ai: GoogleGenAI;
@@ -203,81 +270,90 @@ export function attachLiveVoiceWebSocket(httpServer: HttpServer): void {
       }
 
       const voiceName = resolveLiveVoice(voiceRaw);
-      const systemInstruction = cleanSystemInstruction(systemInstructionRaw, 'voice');
 
-      sessionPromise = ai.live
-        .connect({
-          model: 'gemini-3.8-live',
-          config: {
-            responseModalities: [Modality.AUDIO],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName },
+      sessionPromise = getLiveSeoRuntime()
+        .then((runtime) => {
+          if (closed) {
+            throw new Error('Live session closed before connecting.');
+          }
+          const systemInstruction = buildScooterAssistantSystemInstruction(
+            runtime.siteSettings,
+            runtime.services,
+            'voice',
+          );
+          return ai.live.connect({
+            model: 'gemini-3.8-live',
+            config: {
+              responseModalities: [Modality.AUDIO],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName },
+                },
               },
+              inputAudioTranscription: {},
+              outputAudioTranscription: {},
+              systemInstruction,
             },
-            inputAudioTranscription: {},
-            outputAudioTranscription: {},
-            systemInstruction,
-          },
-          callbacks: {
-            onopen: () => {
-              if (!closed) {
-                safeSendWs(clientWs, { type: 'ready', voiceName, model: 'gemini-3.8-live' });
-              }
-            },
-            onmessage: (message: LiveServerMessage) => {
-              if (closed) return;
-              const serverContent = message.serverContent;
-              if (!serverContent) return;
+            callbacks: {
+              onopen: () => {
+                if (!closed) {
+                  safeSendWs(clientWs, { type: 'ready', voiceName, model: 'gemini-3.8-live' });
+                }
+              },
+              onmessage: (message: LiveServerMessage) => {
+                if (closed) return;
+                const serverContent = message.serverContent;
+                if (!serverContent) return;
 
-              if (serverContent.interrupted) {
-                safeSendWs(clientWs, { type: 'interrupted' });
-              }
+                if (serverContent.interrupted) {
+                  safeSendWs(clientWs, { type: 'interrupted' });
+                }
 
-              if (serverContent.inputTranscription?.text) {
-                safeSendWs(clientWs, {
-                  type: 'input_transcript',
-                  text: serverContent.inputTranscription.text,
-                  finished: Boolean(serverContent.inputTranscription.finished),
-                });
-              }
-
-              if (serverContent.outputTranscription?.text) {
-                safeSendWs(clientWs, {
-                  type: 'output_transcript',
-                  text: serverContent.outputTranscription.text,
-                  finished: Boolean(serverContent.outputTranscription.finished),
-                });
-              }
-
-              for (const part of serverContent.modelTurn?.parts ?? []) {
-                if (part.inlineData?.data) {
+                if (serverContent.inputTranscription?.text) {
                   safeSendWs(clientWs, {
-                    type: 'audio',
-                    audio: part.inlineData.data,
+                    type: 'input_transcript',
+                    text: serverContent.inputTranscription.text,
+                    finished: Boolean(serverContent.inputTranscription.finished),
                   });
                 }
-              }
 
-              if (serverContent.turnComplete) {
-                safeSendWs(clientWs, { type: 'turn_complete' });
-              }
+                if (serverContent.outputTranscription?.text) {
+                  safeSendWs(clientWs, {
+                    type: 'output_transcript',
+                    text: serverContent.outputTranscription.text,
+                    finished: Boolean(serverContent.outputTranscription.finished),
+                  });
+                }
+
+                for (const part of serverContent.modelTurn?.parts ?? []) {
+                  if (part.inlineData?.data) {
+                    safeSendWs(clientWs, {
+                      type: 'audio',
+                      audio: part.inlineData.data,
+                    });
+                  }
+                }
+
+                if (serverContent.turnComplete) {
+                  safeSendWs(clientWs, { type: 'turn_complete' });
+                }
+              },
+              onerror: (event) => {
+                if (closed) return;
+                const detail =
+                  typeof (event as { message?: unknown })?.message === 'string'
+                    ? (event as { message: string }).message
+                    : 'Live voice session encountered a connection error.';
+                safeSendWs(clientWs, { type: 'error', message: formatGeminiErrorMessage(detail) });
+              },
+              onclose: () => {
+                if (!closed) {
+                  safeSendWs(clientWs, { type: 'closed' });
+                }
+                cleanupSession();
+              },
             },
-            onerror: (event) => {
-              if (closed) return;
-              const detail =
-                typeof (event as { message?: unknown })?.message === 'string'
-                  ? (event as { message: string }).message
-                  : 'Live voice session encountered a connection error.';
-              safeSendWs(clientWs, { type: 'error', message: formatGeminiErrorMessage(detail) });
-            },
-            onclose: () => {
-              if (!closed) {
-                safeSendWs(clientWs, { type: 'closed' });
-              }
-              cleanupSession();
-            },
-          },
+          });
         })
         .then((session) => {
           if (closed) {
@@ -292,11 +368,13 @@ export function attachLiveVoiceWebSocket(httpServer: HttpServer): void {
           return session;
         })
         .catch((err) => {
-          const message = err instanceof Error ? err.message : String(err);
-          safeSendWs(clientWs, {
-            type: 'error',
-            message: formatGeminiErrorMessage(message),
-          });
+          if (!closed) {
+            const message = err instanceof Error ? err.message : String(err);
+            safeSendWs(clientWs, {
+              type: 'error',
+              message: formatGeminiErrorMessage(message),
+            });
+          }
           cleanupSession();
           throw err;
         });
@@ -312,7 +390,7 @@ export function attachLiveVoiceWebSocket(httpServer: HttpServer): void {
       }
 
       if (payload.type === 'start') {
-        startLiveSession(payload.voiceName, payload.systemInstruction);
+        startLiveSession(payload.voiceName);
         return;
       }
 

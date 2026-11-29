@@ -101,7 +101,11 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.ok(rules.includes('function isValidSiteSettingsHomePricing('));
   assert.ok(rules.includes('function isValidSiteSettingsReviewsPolicies('));
   assert.ok(rules.includes('function isValidSiteSettingsSeo('));
-  assert.ok(rules.includes("'headVerificationTags'") && rules.includes("'robotsTxt'"));
+  assert.ok(
+    rules.includes("'headVerificationTags'") &&
+      rules.includes("'robotsTxt'") &&
+      rules.includes("'adsTxt'"),
+  );
 
   // Ensure no validator approaches Firestore's 1,000-expression runtime ceiling
   for (const m of rules.matchAll(/function (isValid[A-Za-z0-9_]+)\([\s\S]*?^\s{4}\}/gm)) {
