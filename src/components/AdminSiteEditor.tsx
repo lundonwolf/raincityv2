@@ -1,19 +1,52 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Code2, ExternalLink, Eye, RotateCcw, Save } from 'lucide-react';
-import { DEFAULT_SITE_SETTINGS, type SiteSettings } from '../data/scooterData';
+import {
+  ArrowDown,
+  ArrowUp,
+  Ban,
+  Bot,
+  CalendarClock,
+  Code2,
+  ExternalLink,
+  Eye,
+  Plus,
+  RotateCcw,
+  Save,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  ALL_WEEKDAYS,
+  DEFAULT_SITE_SETTINGS,
+  OPERATING_DAYS,
+  TIME_WINDOWS,
+  type OperatingDay,
+  type SiteSettings,
+} from '../data/scooterData';
 import type { AppRoute } from '../types/routes';
+import {
+  expandDateRange,
+  formatBookingDateShort,
+  formatOperatingDaysSummary,
+  getTodayPacificDateKey,
+  isValidDateKey,
+  normalizeBlackoutDates,
+  normalizeOperatingDays,
+} from '../utils/bookingDates';
 
-type SiteEditorSection =
+export type SiteEditorSection =
   | 'global'
+  | 'availability'
   | 'home'
   | 'pricing'
   | 'reviews'
   | 'booking'
-  | 'policies';
+  | 'policies'
+  | 'assistant';
 
 interface AdminSiteEditorProps {
   settings: SiteSettings;
   saving: boolean;
+  initialSection?: SiteEditorSection;
   onSave: (nextSettings: SiteSettings) => Promise<void>;
   onNavigate: (route: AppRoute) => void;
   onOpenCodeSnippets?: () => void;
@@ -26,11 +59,35 @@ const SECTION_TABS: {
   previewLabel?: string;
 }[] = [
   { id: 'global', label: 'Brand & Contact', previewRoute: '/', previewLabel: 'Open Site' },
+  {
+    id: 'availability',
+    label: 'Slots & Blackouts',
+    previewRoute: '/book',
+    previewLabel: 'Preview Booking',
+  },
   { id: 'home', label: 'Home Page', previewRoute: '/', previewLabel: 'Preview Home' },
-  { id: 'pricing', label: 'Pricing & Lists', previewRoute: '/pricing', previewLabel: 'Preview Pricing' },
-  { id: 'reviews', label: 'Reviews & Brands', previewRoute: '/reviews', previewLabel: 'Preview Reviews' },
+  {
+    id: 'pricing',
+    label: 'Pricing & Lists',
+    previewRoute: '/pricing',
+    previewLabel: 'Preview Pricing',
+  },
+  {
+    id: 'reviews',
+    label: 'Reviews & Brands',
+    previewRoute: '/reviews',
+    previewLabel: 'Preview Reviews',
+  },
   { id: 'booking', label: 'Booking Page', previewRoute: '/book', previewLabel: 'Preview Booking' },
   { id: 'policies', label: 'Policies', previewRoute: '/warranty', previewLabel: 'Preview Policies' },
+  { id: 'assistant', label: 'AI Assistant', previewRoute: '/', previewLabel: 'Test Assistant' },
+];
+
+const HOME_CARD_LABELS = [
+  'Module 01 · Pricing Card',
+  'Module 02 · Booking Card',
+  'Module 03 · Reviews Card',
+  'Module 04 · Policies Card',
 ];
 
 function linesToList(text: string, maxItems: number, maxLen: number): string[] {
@@ -44,16 +101,38 @@ function linesToList(text: string, maxItems: number, maxLen: number): string[] {
 export function AdminSiteEditor({
   settings,
   saving,
+  initialSection,
   onSave,
   onNavigate,
   onOpenCodeSnippets,
 }: AdminSiteEditorProps) {
-  const [section, setSection] = useState<SiteEditorSection>('global');
+  const [section, setSection] = useState<SiteEditorSection>(initialSection ?? 'global');
   const [draft, setDraft] = useState<SiteSettings>(settings);
   const [standupText, setStandupText] = useState(settings.standupHourlyItems.join('\n'));
   const [mobilityText, setMobilityText] = useState(settings.mobilityHourlyItems.join('\n'));
   const [rulesText, setRulesText] = useState(settings.estimateRules.join('\n'));
   const [brandsText, setBrandsText] = useState(settings.supportedBrands.join('\n'));
+  const [warrantyCoveredText, setWarrantyCoveredText] = useState(
+    settings.warrantyCoveredItems.join('\n'),
+  );
+  const [warrantyExcludedText, setWarrantyExcludedText] = useState(
+    settings.warrantyExcludedItems.join('\n'),
+  );
+
+  // Availability builder local controls
+  const [newSlotInput, setNewSlotInput] = useState('');
+  const [singleBlackoutDate, setSingleBlackoutDate] = useState('');
+  const [rangeStartDate, setRangeStartDate] = useState('');
+  const [rangeEndDate, setRangeEndDate] = useState('');
+  const [availabilityMessage, setAvailabilityMessage] = useState('');
+
+  const todayDateKey = getTodayPacificDateKey();
+
+  useEffect(() => {
+    if (initialSection) {
+      setSection(initialSection);
+    }
+  }, [initialSection]);
 
   useEffect(() => {
     setDraft(settings);
@@ -61,25 +140,165 @@ export function AdminSiteEditor({
     setMobilityText(settings.mobilityHourlyItems.join('\n'));
     setRulesText(settings.estimateRules.join('\n'));
     setBrandsText(settings.supportedBrands.join('\n'));
+    setWarrantyCoveredText(settings.warrantyCoveredItems.join('\n'));
+    setWarrantyExcludedText(settings.warrantyExcludedItems.join('\n'));
   }, [settings]);
 
   const buildPayload = (): SiteSettings => ({
     ...draft,
+    operatingDays: normalizeOperatingDays(draft.operatingDays),
+    bookingTimeSlots: draft.bookingTimeSlots
+      .map((s) => s.trim().slice(0, 40))
+      .filter(Boolean)
+      .slice(0, 12),
+    blackoutDates: normalizeBlackoutDates(draft.blackoutDates),
     standupHourlyItems: linesToList(standupText, 16, 160),
     mobilityHourlyItems: linesToList(mobilityText, 16, 160),
     estimateRules: linesToList(rulesText, 16, 240),
     supportedBrands: linesToList(brandsText, 30, 60),
+    warrantyCoveredItems: linesToList(warrantyCoveredText, 12, 180),
+    warrantyExcludedItems: linesToList(warrantyExcludedText, 12, 180),
   });
 
-  const hasUnsavedChanges =
-    JSON.stringify(buildPayload()) !== JSON.stringify(settings);
+  const hasUnsavedChanges = JSON.stringify(buildPayload()) !== JSON.stringify(settings);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    await onSave(buildPayload());
+    const payload = buildPayload();
+    if (payload.bookingTimeSlots.length === 0) {
+      setSection('availability');
+      setAvailabilityMessage('Add at least one booking arrival time slot before publishing.');
+      return;
+    }
+    setAvailabilityMessage('');
+    await onSave(payload);
+  };
+
+  // Operating days helpers
+  const toggleOperatingDay = (day: OperatingDay) => {
+    setDraft((prev) => {
+      const exists = prev.operatingDays.includes(day);
+      const next = exists
+        ? prev.operatingDays.filter((d) => d !== day)
+        : normalizeOperatingDays([...prev.operatingDays, day]);
+      return { ...prev, operatingDays: next };
+    });
+  };
+
+  // Time slot helpers
+  const handleAddSlot = () => {
+    const clean = newSlotInput.trim().slice(0, 40);
+    if (!clean) return;
+    if (draft.bookingTimeSlots.length >= 12) {
+      setAvailabilityMessage('You can configure up to 12 arrival time slots.');
+      return;
+    }
+    if (draft.bookingTimeSlots.includes(clean)) {
+      setAvailabilityMessage('That time slot is already in the list.');
+      return;
+    }
+    setDraft((prev) => ({
+      ...prev,
+      bookingTimeSlots: [...prev.bookingTimeSlots, clean],
+    }));
+    setNewSlotInput('');
+    setAvailabilityMessage('');
+  };
+
+  const handleUpdateSlot = (index: number, value: string) => {
+    setDraft((prev) => {
+      const next = [...prev.bookingTimeSlots];
+      next[index] = value.slice(0, 40);
+      return { ...prev, bookingTimeSlots: next };
+    });
+  };
+
+  const handleMoveSlot = (index: number, direction: -1 | 1) => {
+    setDraft((prev) => {
+      const target = index + direction;
+      if (target < 0 || target >= prev.bookingTimeSlots.length) return prev;
+      const next = [...prev.bookingTimeSlots];
+      [next[index], next[target]] = [next[target], next[index]];
+      return { ...prev, bookingTimeSlots: next };
+    });
+  };
+
+  const handleRemoveSlot = (index: number) => {
+    setDraft((prev) => {
+      if (prev.bookingTimeSlots.length <= 1) {
+        setAvailabilityMessage('Keep at least one arrival time slot available for bookings.');
+        return prev;
+      }
+      setAvailabilityMessage('');
+      return {
+        ...prev,
+        bookingTimeSlots: prev.bookingTimeSlots.filter((_, idx) => idx !== index),
+      };
+    });
+  };
+
+  // Blackout date helpers
+  const handleAddSingleBlackout = () => {
+    if (!isValidDateKey(singleBlackoutDate)) {
+      setAvailabilityMessage('Pick a valid calendar date to block.');
+      return;
+    }
+    setDraft((prev) => ({
+      ...prev,
+      blackoutDates: normalizeBlackoutDates([...prev.blackoutDates, singleBlackoutDate]),
+    }));
+    setSingleBlackoutDate('');
+    setAvailabilityMessage('');
+  };
+
+  const handleAddBlackoutRange = () => {
+    if (!isValidDateKey(rangeStartDate) || !isValidDateKey(rangeEndDate)) {
+      setAvailabilityMessage('Pick both a start date and end date for a blackout range.');
+      return;
+    }
+    if (rangeEndDate < rangeStartDate) {
+      setAvailabilityMessage('End date must be on or after the start date.');
+      return;
+    }
+    const expanded = expandDateRange(rangeStartDate, rangeEndDate, 31);
+    setDraft((prev) => ({
+      ...prev,
+      blackoutDates: normalizeBlackoutDates([...prev.blackoutDates, ...expanded]),
+    }));
+    setRangeStartDate('');
+    setRangeEndDate('');
+    setAvailabilityMessage(`Added ${expanded.length} blackout date${expanded.length === 1 ? '' : 's'}. Click "Publish All Site Changes" to save.`);
+  };
+
+  const handleRemoveBlackout = (dateKey: string) => {
+    setDraft((prev) => ({
+      ...prev,
+      blackoutDates: prev.blackoutDates.filter((d) => d !== dateKey),
+    }));
+  };
+
+  const handleClearPastBlackouts = () => {
+    setDraft((prev) => ({
+      ...prev,
+      blackoutDates: prev.blackoutDates.filter((d) => d >= todayDateKey),
+    }));
+  };
+
+  // Home card helpers
+  const updateHomeCardField = (
+    field: 'homeCardTitles' | 'homeCardDescriptions' | 'homeCardCtas',
+    idx: number,
+    value: string,
+  ) => {
+    setDraft((prev) => {
+      const next = [...prev[field]];
+      next[idx] = value;
+      return { ...prev, [field]: next };
+    });
   };
 
   const handleResetSection = () => {
+    setAvailabilityMessage('');
     if (section === 'global') {
       setDraft((prev) => ({
         ...prev,
@@ -96,12 +315,27 @@ export function AdminSiteEditor({
       }));
       return;
     }
+    if (section === 'availability') {
+      setDraft((prev) => ({
+        ...prev,
+        operatingDays: [...OPERATING_DAYS],
+        bookingTimeSlots: [...TIME_WINDOWS],
+        blackoutDates: [],
+        blackoutNotice: DEFAULT_SITE_SETTINGS.blackoutNotice,
+      }));
+      return;
+    }
     if (section === 'home') {
       setDraft((prev) => ({
         ...prev,
         heroEyebrow: DEFAULT_SITE_SETTINGS.heroEyebrow,
         heroHeadline: DEFAULT_SITE_SETTINGS.heroHeadline,
         heroSubcopy: DEFAULT_SITE_SETTINGS.heroSubcopy,
+        heroPrimaryCta: DEFAULT_SITE_SETTINGS.heroPrimaryCta,
+        heroSecondaryCta: DEFAULT_SITE_SETTINGS.heroSecondaryCta,
+        homeCardTitles: [...DEFAULT_SITE_SETTINGS.homeCardTitles],
+        homeCardDescriptions: [...DEFAULT_SITE_SETTINGS.homeCardDescriptions],
+        homeCardCtas: [...DEFAULT_SITE_SETTINGS.homeCardCtas],
         studioKicker: DEFAULT_SITE_SETTINGS.studioKicker,
         studioHeadline: DEFAULT_SITE_SETTINGS.studioHeadline,
       }));
@@ -122,8 +356,11 @@ export function AdminSiteEditor({
     if (section === 'reviews') {
       setDraft((prev) => ({
         ...prev,
+        reviewsEyebrow: DEFAULT_SITE_SETTINGS.reviewsEyebrow,
         reviewsHeadline: DEFAULT_SITE_SETTINGS.reviewsHeadline,
         reviewsIntro: DEFAULT_SITE_SETTINGS.reviewsIntro,
+        reviewsWidgetKicker: DEFAULT_SITE_SETTINGS.reviewsWidgetKicker,
+        reviewsWidgetHeading: DEFAULT_SITE_SETTINGS.reviewsWidgetHeading,
       }));
       setBrandsText(DEFAULT_SITE_SETTINGS.supportedBrands.join('\n'));
       return;
@@ -133,6 +370,8 @@ export function AdminSiteEditor({
         ...prev,
         bookingHeadline: DEFAULT_SITE_SETTINGS.bookingHeadline,
         bookingIntro: DEFAULT_SITE_SETTINGS.bookingIntro,
+        bookingSubmitLabel: DEFAULT_SITE_SETTINGS.bookingSubmitLabel,
+        bookingNoUpfrontNote: DEFAULT_SITE_SETTINGS.bookingNoUpfrontNote,
       }));
       return;
     }
@@ -141,13 +380,25 @@ export function AdminSiteEditor({
         ...prev,
         policyEffectiveDate: DEFAULT_SITE_SETTINGS.policyEffectiveDate,
         warrantyHighlightNote: DEFAULT_SITE_SETTINGS.warrantyHighlightNote,
+        warrantyPartsNote: DEFAULT_SITE_SETTINGS.warrantyPartsNote,
+        warrantyBatteriesNote: DEFAULT_SITE_SETTINGS.warrantyBatteriesNote,
         termsScopeNote: DEFAULT_SITE_SETTINGS.termsScopeNote,
         privacyIntroNote: DEFAULT_SITE_SETTINGS.privacyIntroNote,
+      }));
+      setWarrantyCoveredText(DEFAULT_SITE_SETTINGS.warrantyCoveredItems.join('\n'));
+      setWarrantyExcludedText(DEFAULT_SITE_SETTINGS.warrantyExcludedItems.join('\n'));
+      return;
+    }
+    if (section === 'assistant') {
+      setDraft((prev) => ({
+        ...prev,
+        aiCustomInstructions: '',
       }));
     }
   };
 
   const activeMeta = SECTION_TABS.find((t) => t.id === section) ?? SECTION_TABS[0];
+  const pastBlackoutCount = draft.blackoutDates.filter((d) => d < todayDateKey).length;
 
   return (
     <form
@@ -158,12 +409,12 @@ export function AdminSiteEditor({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-black/10 pb-5">
         <div className="space-y-1">
           <div className="font-mono text-xs text-[#52525B]">
-            FULL-SITE VISUAL CONTENT EDITOR ·{' '}
+            FULL-SITE VISUAL CONTENT &amp; AVAILABILITY EDITOR ·{' '}
             <span className={hasUnsavedChanges ? 'text-[#E8452C] font-semibold' : 'text-[#52525B]'}>
               {hasUnsavedChanges ? 'UNSAVED CHANGES' : 'LIVE & SYNCED'}
             </span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-semibold">Edit Any Page on Your Website</h2>
+          <h2 className="text-xl sm:text-2xl font-semibold">Edit Any Page, Slots &amp; Blackouts</h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -265,7 +516,7 @@ export function AdminSiteEditor({
             </div>
             <div className="space-y-1">
               <label htmlFor="set-hours" className="text-xs font-semibold">
-                Operating Hours
+                Operating Hours Display Text
               </label>
               <input
                 id="set-hours"
@@ -363,9 +614,327 @@ export function AdminSiteEditor({
         </div>
       )}
 
-      {/* SECTION 2: HOME PAGE */}
+      {/* SECTION 2: BOOKING SLOTS, OPERATING DAYS & BLACKOUT DATES */}
+      {section === 'availability' && (
+        <div className="space-y-6">
+          {availabilityMessage && (
+            <p
+              role="status"
+              className="rounded-[12px] bg-[#E8452C]/10 border border-[#E8452C]/35 px-4 py-2.5 text-xs font-medium text-[#991B1B]"
+            >
+              {availabilityMessage}
+            </p>
+          )}
+
+          {/* 1. Open Operating Days */}
+          <div className="rounded-[16px] bg-white border border-black/10 p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="font-mono text-[11px] font-semibold text-[#52525B] flex items-center gap-1.5">
+                  <CalendarClock className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+                  1. WEEKLY OPERATING DAYS
+                </div>
+                <p className="text-xs text-[#52525B] mt-0.5">
+                  Choose which days of the week customers can book online. Currently:{' '}
+                  <strong className="text-[#121214]">
+                    {formatOperatingDaysSummary(draft.operatingDays)}
+                  </strong>
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft((prev) => ({ ...prev, operatingDays: [...OPERATING_DAYS] }))
+                  }
+                  className="min-h-[30px] px-2.5 rounded-[8px] border border-black/15 hover:bg-black/5 text-[11px] font-semibold cursor-pointer"
+                >
+                  Mon, Fri–Sun
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      operatingDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+                    }))
+                  }
+                  className="min-h-[30px] px-2.5 rounded-[8px] border border-black/15 hover:bg-black/5 text-[11px] font-semibold cursor-pointer"
+                >
+                  Mon–Fri
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft((prev) => ({ ...prev, operatingDays: [...ALL_WEEKDAYS] }))
+                  }
+                  className="min-h-[30px] px-2.5 rounded-[8px] border border-black/15 hover:bg-black/5 text-[11px] font-semibold cursor-pointer"
+                >
+                  All 7 Days
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+              {ALL_WEEKDAYS.map((day) => {
+                const isOpen = draft.operatingDays.includes(day);
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    aria-pressed={isOpen}
+                    onClick={() => toggleOperatingDay(day)}
+                    className={`min-h-[52px] px-3 py-2 rounded-[12px] border text-left transition-colors cursor-pointer ${
+                      isOpen
+                        ? 'bg-[#121214] text-[#F4F4F0] border-[#121214]'
+                        : 'bg-[#F8F8F5] text-[#52525B] border-black/12 hover:border-black/30'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold">{day.slice(0, 3)}</div>
+                    <div
+                      className={`font-mono text-[10px] mt-0.5 ${
+                        isOpen ? 'text-[#E8452C]' : 'text-[#71717A]'
+                      }`}
+                    >
+                      {isOpen ? 'OPEN' : 'CLOSED'}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 2. Available Booking Arrival Time Slots */}
+          <div className="rounded-[16px] bg-white border border-black/10 p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-mono text-[11px] font-semibold text-[#52525B]">
+                  2. AVAILABLE BOOKING TIME SLOTS ({draft.bookingTimeSlots.length}/12)
+                </div>
+                <p className="text-xs text-[#52525B] mt-0.5">
+                  Customers choose one of these arrival windows when booking. Edit, reorder, remove,
+                  or add custom slots.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setDraft((prev) => ({ ...prev, bookingTimeSlots: [...TIME_WINDOWS] }))
+                }
+                className="min-h-[32px] px-3 rounded-[8px] border border-black/15 hover:bg-black/5 text-[11px] font-semibold text-[#52525B] cursor-pointer"
+              >
+                Restore Default 3 Slots
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {draft.bookingTimeSlots.map((slot, index) => (
+                <div key={index} className="flex items-center gap-2">
+                  <span className="font-mono text-[11px] text-[#71717A] w-6 text-right tabular-nums">
+                    {index + 1}.
+                  </span>
+                  <input
+                    type="text"
+                    maxLength={40}
+                    aria-label={`Time slot ${index + 1}`}
+                    value={slot}
+                    onChange={(e) => handleUpdateSlot(index, e.target.value)}
+                    className="flex-1 min-h-[40px] px-3 rounded-[10px] bg-[#F8F8F5] border border-black/15 text-sm text-[#121214]"
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Move slot ${index + 1} up`}
+                    disabled={index === 0}
+                    onClick={() => handleMoveSlot(index, -1)}
+                    className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-[10px] border border-black/15 text-[#52525B] hover:bg-black/5 disabled:opacity-35 cursor-pointer"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Move slot ${index + 1} down`}
+                    disabled={index === draft.bookingTimeSlots.length - 1}
+                    onClick={() => handleMoveSlot(index, 1)}
+                    className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-[10px] border border-black/15 text-[#52525B] hover:bg-black/5 disabled:opacity-35 cursor-pointer"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Remove time slot ${slot}`}
+                    onClick={() => handleRemoveSlot(index)}
+                    className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-[10px] border border-black/15 text-[#52525B] hover:text-[#E8452C] hover:border-[#E8452C] cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2 pt-1">
+              <input
+                type="text"
+                maxLength={40}
+                value={newSlotInput}
+                onChange={(e) => setNewSlotInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddSlot();
+                  }
+                }}
+                placeholder="Add new slot, e.g. 5:00 PM – 7:00 PM or 9:00 AM – 11:00 AM"
+                className="flex-1 min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              />
+              <button
+                type="button"
+                onClick={handleAddSlot}
+                className="min-h-[40px] px-4 rounded-[10px] bg-[#121214] hover:bg-[#27272A] text-[#F4F4F0] text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                Add Time Slot
+              </button>
+            </div>
+          </div>
+
+          {/* 3. Blackout Dates (Holidays, Vacations, Blocked Days) */}
+          <div className="rounded-[16px] bg-white border border-black/10 p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-mono text-[11px] font-semibold text-[#52525B] flex items-center gap-1.5">
+                  <Ban className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+                  3. BLACKOUT DATES ({draft.blackoutDates.length}/90)
+                </div>
+                <p className="text-xs text-[#52525B] mt-0.5">
+                  Block specific dates or multi-day vacations. Blocked dates are automatically
+                  removed from quick-pick buttons and rejected if manually selected.
+                </p>
+              </div>
+              {pastBlackoutCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleClearPastBlackouts}
+                  className="min-h-[32px] px-3 rounded-[8px] border border-black/15 hover:bg-black/5 text-[11px] font-semibold text-[#52525B] cursor-pointer"
+                >
+                  Clear {pastBlackoutCount} Past Date{pastBlackoutCount === 1 ? '' : 's'}
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Single Date */}
+              <div className="rounded-[12px] bg-[#F8F8F5] border border-black/10 p-3.5 space-y-2">
+                <label htmlFor="add-blackout-single" className="block text-xs font-semibold">
+                  Block a Single Date
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="add-blackout-single"
+                    type="date"
+                    min={todayDateKey}
+                    value={singleBlackoutDate}
+                    onChange={(e) => setSingleBlackoutDate(e.target.value)}
+                    className="flex-1 min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddSingleBlackout}
+                    className="min-h-[40px] px-3.5 rounded-[10px] bg-[#121214] hover:bg-[#27272A] text-[#F4F4F0] text-xs font-semibold shrink-0 cursor-pointer"
+                  >
+                    Block Date
+                  </button>
+                </div>
+              </div>
+
+              {/* Date Range */}
+              <div className="rounded-[12px] bg-[#F8F8F5] border border-black/10 p-3.5 space-y-2">
+                <span className="block text-xs font-semibold">
+                  Block a Date Range (Vacation / Time Off)
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    aria-label="Blackout range start date"
+                    type="date"
+                    min={todayDateKey}
+                    value={rangeStartDate}
+                    onChange={(e) => setRangeStartDate(e.target.value)}
+                    className="flex-1 min-w-[130px] min-h-[40px] px-2.5 rounded-[10px] bg-white border border-black/15 text-xs"
+                  />
+                  <span className="text-xs text-[#52525B]">to</span>
+                  <input
+                    aria-label="Blackout range end date"
+                    type="date"
+                    min={rangeStartDate || todayDateKey}
+                    value={rangeEndDate}
+                    onChange={(e) => setRangeEndDate(e.target.value)}
+                    className="flex-1 min-w-[130px] min-h-[40px] px-2.5 rounded-[10px] bg-white border border-black/15 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddBlackoutRange}
+                    className="min-h-[40px] px-3.5 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs font-semibold shrink-0 cursor-pointer"
+                  >
+                    Block Range
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Active Blackout Chips */}
+            {draft.blackoutDates.length === 0 ? (
+              <p className="text-xs text-[#71717A] py-2">
+                No blackout dates set. All selected weekly operating days are open for bookings.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {draft.blackoutDates.map((dateKey) => {
+                  const isPast = dateKey < todayDateKey;
+                  return (
+                    <span
+                      key={dateKey}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] border text-xs font-mono ${
+                        isPast
+                          ? 'bg-black/5 border-black/10 text-[#71717A] line-through'
+                          : 'bg-[#E8452C]/10 border-[#E8452C]/35 text-[#991B1B] font-semibold'
+                      }`}
+                    >
+                      <span>
+                        {formatBookingDateShort(dateKey)} ({dateKey})
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Remove blackout date ${dateKey}`}
+                        onClick={() => handleRemoveBlackout(dateKey)}
+                        className="hover:text-[#121214] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="space-y-1 pt-2 border-t border-black/10">
+              <label htmlFor="edit-blackout-notice" className="text-xs font-semibold">
+                Message Shown When a Customer Picks a Blackout Date
+              </label>
+              <input
+                id="edit-blackout-notice"
+                type="text"
+                maxLength={200}
+                value={draft.blackoutNotice}
+                onChange={(e) => setDraft({ ...draft, blackoutNotice: e.target.value })}
+                className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F8F8F5] border border-black/15 text-sm"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 3: HOME PAGE */}
       {section === 'home' && (
-        <div className="space-y-4">
+        <div className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label htmlFor="edit-hero-eyebrow" className="text-xs font-semibold">
@@ -423,6 +992,35 @@ export function AdminSiteEditor({
             />
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label htmlFor="edit-hero-cta-primary" className="text-xs font-semibold">
+                Hero Primary Button Text
+              </label>
+              <input
+                id="edit-hero-cta-primary"
+                type="text"
+                maxLength={50}
+                value={draft.heroPrimaryCta}
+                onChange={(e) => setDraft({ ...draft, heroPrimaryCta: e.target.value })}
+                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="edit-hero-cta-secondary" className="text-xs font-semibold">
+                Hero Secondary Button Text
+              </label>
+              <input
+                id="edit-hero-cta-secondary"
+                type="text"
+                maxLength={50}
+                value={draft.heroSecondaryCta}
+                onChange={(e) => setDraft({ ...draft, heroSecondaryCta: e.target.value })}
+                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              />
+            </div>
+          </div>
+
           <div className="space-y-1">
             <label htmlFor="edit-studio-headline" className="text-xs font-semibold">
               Studio Banner Headline
@@ -436,10 +1034,56 @@ export function AdminSiteEditor({
               className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
             />
           </div>
+
+          {/* Editable 4 Launchpad Module Cards */}
+          <div className="space-y-3 pt-2 border-t border-black/10">
+            <div className="font-mono text-[11px] font-semibold text-[#52525B]">
+              HOME PAGE FEATURE MODULE CARDS (BOTTOM 4 CARDS)
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {HOME_CARD_LABELS.map((label, idx) => (
+                <div
+                  key={label}
+                  className="rounded-[14px] bg-white border border-black/10 p-4 space-y-2.5"
+                >
+                  <div className="font-mono text-[11px] font-semibold text-[#52525B]">{label}</div>
+                  <input
+                    type="text"
+                    maxLength={60}
+                    aria-label={`${label} title`}
+                    value={draft.homeCardTitles[idx] ?? ''}
+                    onChange={(e) => updateHomeCardField('homeCardTitles', idx, e.target.value)}
+                    placeholder="Card Title"
+                    className="w-full min-h-[38px] px-3 rounded-[8px] bg-[#F8F8F5] border border-black/15 text-sm font-medium"
+                  />
+                  <textarea
+                    rows={2}
+                    maxLength={200}
+                    aria-label={`${label} description`}
+                    value={draft.homeCardDescriptions[idx] ?? ''}
+                    onChange={(e) =>
+                      updateHomeCardField('homeCardDescriptions', idx, e.target.value)
+                    }
+                    placeholder="Card description"
+                    className="w-full p-2.5 rounded-[8px] bg-[#F8F8F5] border border-black/15 text-xs leading-relaxed"
+                  />
+                  <input
+                    type="text"
+                    maxLength={40}
+                    aria-label={`${label} button label`}
+                    value={draft.homeCardCtas[idx] ?? ''}
+                    onChange={(e) => updateHomeCardField('homeCardCtas', idx, e.target.value)}
+                    placeholder="Link CTA label"
+                    className="w-full min-h-[36px] px-3 rounded-[8px] bg-[#F8F8F5] border border-black/15 text-xs font-semibold"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
-      {/* SECTION 3: PRICING & LABOR LISTS */}
+      {/* SECTION 4: PRICING & LABOR LISTS */}
       {section === 'pricing' && (
         <div className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -534,7 +1178,7 @@ export function AdminSiteEditor({
         </div>
       )}
 
-      {/* SECTION 4: REVIEWS & BRANDS */}
+      {/* SECTION 5: REVIEWS & BRANDS */}
       {section === 'reviews' && (
         <div className="space-y-4">
           {onOpenCodeSnippets && (
@@ -561,6 +1205,20 @@ export function AdminSiteEditor({
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="space-y-1">
+              <label htmlFor="edit-reviews-eyebrow" className="text-xs font-semibold">
+                Reviews Page Eyebrow
+              </label>
+              <input
+                id="edit-reviews-eyebrow"
+                type="text"
+                maxLength={100}
+                value={draft.reviewsEyebrow}
+                onChange={(e) => setDraft({ ...draft, reviewsEyebrow: e.target.value })}
+                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              />
+            </div>
+
+            <div className="space-y-1">
               <label htmlFor="edit-reviews-headline" className="text-xs font-semibold">
                 Reviews Page Headline
               </label>
@@ -573,11 +1231,56 @@ export function AdminSiteEditor({
                 className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
               />
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label htmlFor="edit-reviews-widget-kicker" className="text-xs font-semibold">
+                Live Reviews Box Kicker
+              </label>
+              <input
+                id="edit-reviews-widget-kicker"
+                type="text"
+                maxLength={80}
+                value={draft.reviewsWidgetKicker}
+                onChange={(e) => setDraft({ ...draft, reviewsWidgetKicker: e.target.value })}
+                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="edit-reviews-widget-heading" className="text-xs font-semibold">
+                Live Reviews Box Heading
+              </label>
+              <input
+                id="edit-reviews-widget-heading"
+                type="text"
+                maxLength={120}
+                value={draft.reviewsWidgetHeading}
+                onChange={(e) => setDraft({ ...draft, reviewsWidgetHeading: e.target.value })}
+                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label htmlFor="edit-reviews-intro" className="text-xs font-semibold">
+                Reviews Intro Text
+              </label>
+              <textarea
+                id="edit-reviews-intro"
+                rows={3}
+                maxLength={360}
+                value={draft.reviewsIntro}
+                onChange={(e) => setDraft({ ...draft, reviewsIntro: e.target.value })}
+                className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              />
+            </div>
 
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor="set-google-place-id" className="text-xs font-semibold">
-                  Google Business Profile Place ID (Live Google Reviews)
+                  Google Business Profile Place ID (Optional)
                 </label>
                 <a
                   href="https://developers.google.com/maps/documentation/javascript/examples/places-placeid-finder?utm_campaign=gmp_mcp_codeassist_v1_aistudio"
@@ -594,24 +1297,10 @@ export function AdminSiteEditor({
                 type="text"
                 value={draft.googlePlaceId}
                 onChange={(e) => setDraft({ ...draft, googlePlaceId: e.target.value })}
-                placeholder="Optional ChIJ... ID (leave blank to auto-search by business name)"
+                placeholder="Optional ChIJ... ID"
                 className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm font-mono"
               />
             </div>
-          </div>
-
-          <div className="space-y-1">
-            <label htmlFor="edit-reviews-intro" className="text-xs font-semibold">
-              Reviews Intro Text
-            </label>
-            <textarea
-              id="edit-reviews-intro"
-              rows={2}
-              maxLength={360}
-              value={draft.reviewsIntro}
-              onChange={(e) => setDraft({ ...draft, reviewsIntro: e.target.value })}
-              className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
-            />
           </div>
 
           <div className="space-y-1">
@@ -629,9 +1318,30 @@ export function AdminSiteEditor({
         </div>
       )}
 
-      {/* SECTION 5: BOOKING PAGE */}
+      {/* SECTION 6: BOOKING PAGE COPY */}
       {section === 'booking' && (
         <div className="space-y-4">
+          <div className="rounded-[14px] bg-white border border-black/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="font-mono text-[11px] font-semibold text-[#52525B]">
+                OPEN DAYS, ARRIVAL SLOTS &amp; BLACKOUT DATES
+              </div>
+              <p className="text-xs text-[#3F3F46]">
+                Currently open <strong>{formatOperatingDaysSummary(draft.operatingDays)}</strong> ·{' '}
+                <strong>{draft.bookingTimeSlots.length}</strong> arrival slots ·{' '}
+                <strong>{draft.blackoutDates.length}</strong> blackout dates.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSection('availability')}
+              className="min-h-[38px] px-3.5 py-2 rounded-[10px] bg-[#121214] hover:bg-[#27272A] text-[#F4F4F0] text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
+              Edit Slots &amp; Blackouts
+            </button>
+          </div>
+
           <div className="space-y-1">
             <label htmlFor="edit-booking-headline" className="text-xs font-semibold">
               Booking Page Headline
@@ -659,10 +1369,40 @@ export function AdminSiteEditor({
               className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
             />
           </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label htmlFor="edit-booking-submit" className="text-xs font-semibold">
+                Submit Button Label
+              </label>
+              <input
+                id="edit-booking-submit"
+                type="text"
+                maxLength={60}
+                value={draft.bookingSubmitLabel}
+                onChange={(e) => setDraft({ ...draft, bookingSubmitLabel: e.target.value })}
+                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="edit-booking-note" className="text-xs font-semibold">
+                Below-Button Confirmation Note
+              </label>
+              <input
+                id="edit-booking-note"
+                type="text"
+                maxLength={240}
+                value={draft.bookingNoUpfrontNote}
+                onChange={(e) => setDraft({ ...draft, bookingNoUpfrontNote: e.target.value })}
+                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              />
+            </div>
+          </div>
         </div>
       )}
 
-      {/* SECTION 6: POLICIES */}
+      {/* SECTION 7: POLICIES */}
       {section === 'policies' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -719,6 +1459,64 @@ export function AdminSiteEditor({
             />
           </div>
 
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label htmlFor="edit-warranty-covered" className="text-xs font-semibold">
+                Warranty — Covered Workmanship Items (One per line)
+              </label>
+              <textarea
+                id="edit-warranty-covered"
+                rows={4}
+                value={warrantyCoveredText}
+                onChange={(e) => setWarrantyCoveredText(e.target.value)}
+                className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-xs font-mono leading-relaxed"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="edit-warranty-excluded" className="text-xs font-semibold">
+                Warranty — What Is Not Covered (One per line)
+              </label>
+              <textarea
+                id="edit-warranty-excluded"
+                rows={4}
+                value={warrantyExcludedText}
+                onChange={(e) => setWarrantyExcludedText(e.target.value)}
+                className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-xs font-mono leading-relaxed"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label htmlFor="edit-warranty-parts" className="text-xs font-semibold">
+                Warranty — Parts &amp; Customer-Supplied Parts Note
+              </label>
+              <textarea
+                id="edit-warranty-parts"
+                rows={3}
+                maxLength={600}
+                value={draft.warrantyPartsNote}
+                onChange={(e) => setDraft({ ...draft, warrantyPartsNote: e.target.value })}
+                className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="edit-warranty-batteries" className="text-xs font-semibold">
+                Warranty — Batteries &amp; Special-Order Returns Note
+              </label>
+              <textarea
+                id="edit-warranty-batteries"
+                rows={3}
+                maxLength={600}
+                value={draft.warrantyBatteriesNote}
+                onChange={(e) => setDraft({ ...draft, warrantyBatteriesNote: e.target.value })}
+                className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              />
+            </div>
+          </div>
+
           <div className="space-y-1">
             <label htmlFor="edit-terms-note" className="text-xs font-semibold">
               Terms of Service — Section 1 (Mobile Service Scope &amp; Safety)
@@ -745,6 +1543,46 @@ export function AdminSiteEditor({
               onChange={(e) => setDraft({ ...draft, privacyIntroNote: e.target.value })}
               className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
             />
+          </div>
+        </div>
+      )}
+
+      {/* SECTION 8: AI ASSISTANT KNOWLEDGE */}
+      {section === 'assistant' && (
+        <div className="space-y-4">
+          <div className="rounded-[14px] bg-white border border-black/10 p-4 space-y-2">
+            <div className="font-mono text-[11px] font-semibold text-[#52525B] flex items-center gap-1.5">
+              <Bot className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+              AUTOMATIC LIVE SYNC TO CHAT &amp; VOICE ASSISTANT
+            </div>
+            <p className="text-xs text-[#3F3F46] leading-relaxed">
+              Your AI chat and voice assistant automatically reads your live pricing catalog, hourly
+              rate (<strong>${draft.hourlyRate}/hr</strong>), warranty ({draft.warrantyDays} days),
+              open days (<strong>{formatOperatingDaysSummary(draft.operatingDays)}</strong>),
+              arrival slots (<strong>{draft.bookingTimeSlots.length}</strong>), and upcoming
+              blackout dates (<strong>{draft.blackoutDates.filter((d) => d >= todayDateKey).length}</strong>
+              ).
+            </p>
+          </div>
+
+          <div className="space-y-1">
+            <label htmlFor="edit-ai-custom" className="text-xs font-semibold">
+              Custom AI Assistant Notes, Seasonal Announcements &amp; Extra FAQs (Optional, max
+              1,500 chars)
+            </label>
+            <textarea
+              id="edit-ai-custom"
+              rows={7}
+              maxLength={1500}
+              value={draft.aiCustomInstructions}
+              onChange={(e) => setDraft({ ...draft, aiCustomInstructions: e.target.value })}
+              placeholder="Example: We currently have Segway Max G2 10x2.5 tubeless tires in stock for same-visit swaps. We do not repair gas mopeds or e-bikes. For parking garages without clearance, we meet riders on the street level."
+              className="w-full p-3.5 rounded-[10px] bg-white border border-black/15 text-sm leading-relaxed"
+            />
+            <div className="flex items-center justify-between text-[11px] font-mono text-[#71717A]">
+              <span>Applies to both Text Chat and Live Voice conversations immediately on publish.</span>
+              <span className="tabular-nums">{draft.aiCustomInstructions.length}/1500</span>
+            </div>
           </div>
         </div>
       )}

@@ -17,7 +17,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import {
-  OPERATING_DAYS,
+  ALL_WEEKDAYS,
   SCOOTER_SERVICES,
   TIME_WINDOWS,
   type BookingRecord,
@@ -57,7 +57,19 @@ import {
 } from '../services/mailService';
 import type { AppRoute } from '../types/routes';
 import { formatConfirmationTimestamp } from '../utils/bookingConfirmation';
-import { formatBookingDate, getOperatingDayFromDateKey } from '../utils/bookingDates';
+import {
+  formatBookingDate,
+  getWeekdayNameFromDateKey,
+  normalizeBlackoutDates,
+} from '../utils/bookingDates';
+import {
+  ALL_BOOKING_STATUSES,
+  BOOKING_STATUS_LABELS,
+  BOOKING_STATUS_META,
+  WORKFLOW_STATUS_STEPS,
+  canTransitionBookingStatus,
+  isActiveBookingStatus,
+} from '../utils/bookingStatus';
 import {
   deriveCustomersFromBookings,
   formatServicePrice,
@@ -67,7 +79,7 @@ import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
 import { AdminCalendarPanel } from './AdminCalendarPanel';
 import { AdminCodeSnippetsPanel } from './AdminCodeSnippetsPanel';
 import { AdminImportPanel } from './AdminImportPanel';
-import { AdminSiteEditor } from './AdminSiteEditor';
+import { AdminSiteEditor, type SiteEditorSection } from './AdminSiteEditor';
 import { BookingConfirmationModal } from './BookingConfirmationModal';
 import { BookingMessagesPanel } from './BookingMessagesPanel';
 
@@ -81,23 +93,8 @@ interface AdminConsoleProps {
 
 type AdminTab = 'bookings' | 'calendar' | 'analytics' | 'customers' | 'site' | 'snippets' | 'import';
 
-const BOOKING_STATUSES: BookingStatus[] = [
-  'new',
-  'confirmed',
-  'in_progress',
-  'ongoing',
-  'completed',
-  'cancelled',
-];
-
-const STATUS_LABELS: Record<BookingStatus, string> = {
-  new: 'New',
-  confirmed: 'Confirmed',
-  in_progress: 'In Progress',
-  ongoing: 'Ongoing',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-};
+const BOOKING_STATUSES: readonly BookingStatus[] = ALL_BOOKING_STATUSES;
+const STATUS_LABELS: Record<BookingStatus, string> = BOOKING_STATUS_LABELS;
 
 export function AdminConsole({
   services,
@@ -283,8 +280,16 @@ export function AdminConsole({
         status: editingBooking.status,
       });
 
+      const previousBooking = bookings.find((item) => item.id === editingBooking.id);
+      const statusChanged =
+        Boolean(previousBooking) && previousBooking?.status !== editingBooking.status;
       const postedUpdateText = editCustomerUpdate.trim();
-      if (postedUpdateText && user) {
+      const autoStatusBody = statusChanged
+        ? `Booking status updated to ${STATUS_LABELS[editingBooking.status]} (${formatBookingDate(editingBooking.bookingDate, editingBooking.preferredDay)} · ${editingBooking.preferredWindow}).`
+        : '';
+      const messageBody = postedUpdateText || autoStatusBody;
+
+      if (messageBody && user) {
         try {
           await sendBookingMessage({
             booking: editingBooking,
@@ -292,7 +297,7 @@ export function AdminConsole({
             senderRole: 'admin',
             senderName: settings.businessName,
             messageType: 'status_update',
-            body: postedUpdateText,
+            body: messageBody,
           });
         } catch {
           // Non-blocking: booking edits already saved
@@ -304,7 +309,9 @@ export function AdminConsole({
       showToast(
         postedUpdateText
           ? `Saved booking ${editingBooking.referenceId} & posted repair update to customer.`
-          : `Saved booking ${editingBooking.referenceId}.`,
+          : statusChanged
+            ? `Saved booking ${editingBooking.referenceId} (${STATUS_LABELS[editingBooking.status]}).`
+            : `Saved booking ${editingBooking.referenceId}.`,
       );
     } catch (err) {
       setDataError(err instanceof Error ? err.message : 'Failed to update booking.');
@@ -314,7 +321,7 @@ export function AdminConsole({
   };
 
   const handleQuickStatusChange = async (booking: BookingRecord, nextStatus: BookingStatus) => {
-    if (booking.status === nextStatus) return;
+    if (!canTransitionBookingStatus(booking.status, nextStatus)) return;
     setUpdatingStatusId(booking.id);
     setDataError('');
     try {
@@ -690,6 +697,10 @@ export function AdminConsole({
     }
   };
 
+  const [siteEditorSection, setSiteEditorSection] = useState<SiteEditorSection | undefined>(
+    undefined,
+  );
+
   const handleSaveSiteSettings = async (nextSettings: SiteSettings) => {
     setSavingSettings(true);
     setDataError('');
@@ -698,6 +709,30 @@ export function AdminConsole({
       showToast('All website changes published live to Firestore.');
     } catch (err) {
       setDataError(err instanceof Error ? err.message : 'Failed to save site settings.');
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleToggleBlackoutDate = async (dateKey: string) => {
+    const exists = settings.blackoutDates.includes(dateKey);
+    const nextBlackouts = exists
+      ? settings.blackoutDates.filter((d) => d !== dateKey)
+      : normalizeBlackoutDates([...settings.blackoutDates, dateKey]);
+    setSavingSettings(true);
+    setDataError('');
+    try {
+      await saveSiteSettings({
+        ...settings,
+        blackoutDates: nextBlackouts,
+      });
+      showToast(
+        exists
+          ? `Removed blackout on ${formatBookingDate(dateKey)}.`
+          : `Blackout enabled for ${formatBookingDate(dateKey)}.`,
+      );
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Failed to update blackout date.');
     } finally {
       setSavingSettings(false);
     }
@@ -865,13 +900,8 @@ export function AdminConsole({
     );
   }
 
-  const openBookingsCount = bookings.filter(
-    (b) =>
-      b.status === 'new' ||
-      b.status === 'confirmed' ||
-      b.status === 'in_progress' ||
-      b.status === 'ongoing',
-  ).length;
+  const openBookingsCount = bookings.filter((b) => isActiveBookingStatus(b.status)).length;
+  const pendingBookingsCount = bookings.filter((b) => b.status === 'pending').length;
   const ongoingBookingsCount = bookings.filter((b) => b.status === 'ongoing').length;
 
   return (
@@ -945,9 +975,14 @@ export function AdminConsole({
             <div className="font-dot text-3xl font-extrabold tabular-nums mt-1">
               {openBookingsCount}
             </div>
-            {ongoingBookingsCount > 0 && (
-              <div className="font-mono text-[11px] text-[#B45309] mt-1">
-                {ongoingBookingsCount} ONGOING
+            {(pendingBookingsCount > 0 || ongoingBookingsCount > 0) && (
+              <div className="font-mono text-[11px] text-[#52525B] mt-1 flex flex-wrap gap-x-2">
+                {pendingBookingsCount > 0 && (
+                  <span className="text-[#C82A14]">{pendingBookingsCount} PENDING</span>
+                )}
+                {ongoingBookingsCount > 0 && (
+                  <span className="text-[#B45309]">{ongoingBookingsCount} ONGOING</span>
+                )}
               </div>
             )}
           </div>
@@ -995,20 +1030,33 @@ export function AdminConsole({
           <div className="space-y-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-1.5">
-                {(['all', ...BOOKING_STATUSES] as const).map((status) => (
-                  <button
-                    key={status}
-                    type="button"
-                    onClick={() => setStatusFilter(status)}
-                    className={`min-h-[36px] px-3 py-1 rounded-[10px] text-xs font-semibold cursor-pointer transition-colors ${
-                      statusFilter === status
-                        ? 'bg-[#E8452C] text-white'
-                        : 'bg-[#141418] text-[#A1A1AA] border border-white/10 hover:text-white'
-                    }`}
-                  >
-                    {status === 'all' ? 'All' : STATUS_LABELS[status]}
-                  </button>
-                ))}
+                {(['all', ...BOOKING_STATUSES] as const).map((status) => {
+                  const count =
+                    status === 'all'
+                      ? bookings.length
+                      : bookings.filter((b) => b.status === status).length;
+                  return (
+                    <button
+                      key={status}
+                      type="button"
+                      onClick={() => setStatusFilter(status)}
+                      className={`min-h-[36px] px-3 py-1 rounded-[10px] text-xs font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
+                        statusFilter === status
+                          ? 'bg-[#E8452C] text-white'
+                          : 'bg-[#141418] text-[#A1A1AA] border border-white/10 hover:text-white'
+                      }`}
+                    >
+                      <span>{status === 'all' ? 'All' : STATUS_LABELS[status]}</span>
+                      <span
+                        className={`font-mono text-[10px] tabular-nums ${
+                          statusFilter === status ? 'text-white/85' : 'text-[#71717A]'
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="relative w-full md:w-72">
@@ -1172,19 +1220,7 @@ export function AdminConsole({
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs">
                               <span className="text-[#F4F4F0] font-semibold">{b.referenceId}</span>
                               <span
-                                className={`font-semibold ${
-                                  b.status === 'confirmed'
-                                    ? 'text-emerald-400'
-                                    : b.status === 'ongoing'
-                                      ? 'text-amber-400'
-                                      : b.status === 'in_progress'
-                                        ? 'text-[#60A5FA]'
-                                        : b.status === 'completed'
-                                          ? 'text-[#A1A1AA]'
-                                          : b.status === 'cancelled'
-                                            ? 'text-[#71717A]'
-                                            : 'text-[#E8452C]'
-                                }`}
+                                className={`font-semibold ${BOOKING_STATUS_META[b.status].textColorClass}`}
                               >
                                 {STATUS_LABELS[b.status].toUpperCase()}
                               </span>
@@ -1213,18 +1249,61 @@ export function AdminConsole({
                                 {b.contactPhone} · {b.contactEmail} · {b.address}
                               </p>
                               <p className="text-[#D4D4D8]">Services: {b.serviceTitles.join(', ')}</p>
-                            {b.notes && <p className="text-[#A1A1AA]">Rider note: {b.notes}</p>}
-                            {b.adminNotes && (
-                              <p className="text-[#4A82E8] whitespace-pre-line">
-                                Mechanic note: {b.adminNotes}
-                              </p>
-                            )}
+                              {b.notes && <p className="text-[#A1A1AA]">Rider note: {b.notes}</p>}
+                              {b.adminNotes && (
+                                <p className="text-[#4A82E8] whitespace-pre-line">
+                                  Mechanic note: {b.adminNotes}
+                                </p>
+                              )}
+                            </div>
+
+                            {/* 1-Click Lifecycle Transition Strip: Pending -> Confirmed -> Ongoing -> Completed */}
+                            <div
+                              role="group"
+                              aria-label={`Transition status for ${b.referenceId}`}
+                              className="flex flex-wrap items-center gap-1 pt-1.5"
+                            >
+                              {WORKFLOW_STATUS_STEPS.map((step) => {
+                                const isCurrent = b.status === step;
+                                const activeClasses =
+                                  step === 'confirmed'
+                                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50'
+                                    : step === 'ongoing'
+                                      ? 'bg-amber-500/20 text-amber-200 border-amber-400/50'
+                                      : step === 'completed'
+                                        ? 'bg-white/15 text-[#F4F4F0] border-white/35'
+                                        : 'bg-[#E8452C]/22 text-[#FCA5A5] border-[#E8452C]/55';
+                                return (
+                                  <button
+                                    key={step}
+                                    type="button"
+                                    disabled={isUpdatingThis || isCurrent}
+                                    aria-pressed={isCurrent}
+                                    onClick={() => handleQuickStatusChange(b, step)}
+                                    className={`min-h-[28px] px-2.5 py-0.5 rounded-[7px] border font-mono text-[11px] font-semibold transition-colors inline-flex items-center gap-1.5 ${
+                                      isCurrent
+                                        ? `${activeClasses} cursor-default`
+                                        : 'bg-[#191920] border-white/10 text-[#A1A1AA] hover:text-white hover:border-white/30 cursor-pointer disabled:opacity-50'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`w-1.5 h-1.5 rounded-full ${
+                                        isCurrent
+                                          ? BOOKING_STATUS_META[step].dotColorClass
+                                          : 'bg-white/25'
+                                      }`}
+                                      aria-hidden="true"
+                                    />
+                                    {STATUS_LABELS[step]}
+                                  </button>
+                                );
+                              })}
                             </div>
                           </div>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          {/* Inline 1-Click Status Selector */}
+                          {/* Inline 1-Click Status Selector (includes Cancelled) */}
                           <label className="sr-only" htmlFor={`status-${b.id}`}>
                             Status for {b.referenceId}
                           </label>
@@ -1255,7 +1334,7 @@ export function AdminConsole({
                             className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                               isConfirmOpen
                                 ? 'bg-white text-[#121214]'
-                                : b.status === 'new' || !b.confirmationSentAt
+                                : b.status === 'pending' || !b.confirmationSentAt
                                   ? 'bg-[#E8452C] hover:bg-[#D53A22] text-white'
                                   : 'border border-white/15 text-[#F4F4F0] hover:bg-white/10'
                             }`}
@@ -1394,7 +1473,7 @@ export function AdminConsole({
                                 onChange={(e) => {
                                   const nextDate = e.target.value;
                                   const derivedDay = nextDate
-                                    ? getOperatingDayFromDateKey(nextDate)
+                                    ? (getWeekdayNameFromDateKey(nextDate) as OperatingDay | null)
                                     : null;
                                   setEditingBooking({
                                     ...editingBooking,
@@ -1421,7 +1500,7 @@ export function AdminConsole({
                                 }
                                 className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
                               >
-                                {OPERATING_DAYS.map((day) => (
+                                {ALL_WEEKDAYS.map((day) => (
                                   <option key={day} value={day}>
                                     {day}
                                   </option>
@@ -1444,11 +1523,20 @@ export function AdminConsole({
                                 }
                                 className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
                               >
-                                {TIME_WINDOWS.map((slot) => (
-                                  <option key={slot} value={slot}>
-                                    {slot}
-                                  </option>
-                                ))}
+                                {Array.from(
+                                  new Set([
+                                    ...(settings.bookingTimeSlots.length > 0
+                                      ? settings.bookingTimeSlots
+                                      : [...TIME_WINDOWS]),
+                                    editingBooking.preferredWindow,
+                                  ]),
+                                )
+                                  .filter(Boolean)
+                                  .map((slot) => (
+                                    <option key={slot} value={slot}>
+                                      {slot}
+                                    </option>
+                                  ))}
                               </select>
                             </div>
 
@@ -1625,7 +1713,14 @@ export function AdminConsole({
         {activeTab === 'calendar' && (
           <AdminCalendarPanel
             bookings={bookings}
+            settings={settings}
             updatingStatusId={updatingStatusId}
+            togglingBlackout={savingSettings}
+            onToggleBlackoutDate={handleToggleBlackoutDate}
+            onOpenAvailability={() => {
+              setSiteEditorSection('availability');
+              setActiveTab('site');
+            }}
             onQuickStatusChange={handleQuickStatusChange}
             onEditBooking={(b) => {
               setStatusFilter('all');
@@ -2247,6 +2342,7 @@ export function AdminConsole({
             <AdminSiteEditor
               settings={settings}
               saving={savingSettings}
+              initialSection={siteEditorSection}
               onSave={handleSaveSiteSettings}
               onNavigate={onNavigate}
               onOpenCodeSnippets={() => setActiveTab('snippets')}

@@ -1,4 +1,9 @@
-import { OPERATING_DAYS, type BookingRecord, type OperatingDay } from '../data/scooterData';
+import {
+  ALL_WEEKDAYS,
+  OPERATING_DAYS,
+  type BookingRecord,
+  type OperatingDay,
+} from '../data/scooterData';
 
 const PACIFIC_TZ = 'America/Los_Angeles';
 
@@ -57,6 +62,7 @@ export interface CalendarDayCell {
   inCurrentMonth: boolean;
   isToday: boolean;
   isOperatingDay: boolean;
+  isBlackout: boolean;
   weekdayName: string;
   bookings: BookingRecord[];
 }
@@ -110,25 +116,118 @@ export function getWeekdayNameFromDateKey(dateKey: string): string | null {
   return WEEKDAY_LONG[dt.getUTCDay()] ?? null;
 }
 
-export function getOperatingDayFromDateKey(dateKey: string): OperatingDay | null {
+export function normalizeOperatingDays(days?: readonly string[]): OperatingDay[] {
+  if (!Array.isArray(days)) {
+    return [...OPERATING_DAYS];
+  }
+  const set = new Set(days.map((d) => d.trim()));
+  return ALL_WEEKDAYS.filter((day) => set.has(day));
+}
+
+export function normalizeBlackoutDates(dates?: readonly string[]): string[] {
+  if (!Array.isArray(dates)) return [];
+  const unique = new Set<string>();
+  for (const raw of dates) {
+    const trimmed = String(raw ?? '').trim();
+    if (isValidDateKey(trimmed)) {
+      unique.add(trimmed);
+    }
+  }
+  return Array.from(unique).sort().slice(0, 90);
+}
+
+export function isBlackoutDate(
+  dateKey: string,
+  blackoutDates: readonly string[] = [],
+): boolean {
+  if (!isValidDateKey(dateKey) || blackoutDates.length === 0) return false;
+  return blackoutDates.includes(dateKey);
+}
+
+export function getOperatingDayFromDateKey(
+  dateKey: string,
+  operatingDays: readonly string[] = OPERATING_DAYS,
+): OperatingDay | null {
   const weekday = getWeekdayNameFromDateKey(dateKey);
   if (!weekday) return null;
-  return (OPERATING_DAYS as readonly string[]).includes(weekday)
-    ? (weekday as OperatingDay)
-    : null;
+  return operatingDays.includes(weekday) ? (weekday as OperatingDay) : null;
+}
+
+export function isDateBookable(
+  dateKey: string,
+  operatingDays: readonly string[] = OPERATING_DAYS,
+  blackoutDates: readonly string[] = [],
+): {
+  ok: boolean;
+  dayName: OperatingDay | null;
+  reason?: 'invalid' | 'closed_day' | 'blackout';
+} {
+  if (!isValidDateKey(dateKey)) {
+    return { ok: false, dayName: null, reason: 'invalid' };
+  }
+  if (isBlackoutDate(dateKey, blackoutDates)) {
+    return { ok: false, dayName: null, reason: 'blackout' };
+  }
+  const dayName = getOperatingDayFromDateKey(dateKey, operatingDays);
+  if (!dayName) {
+    return { ok: false, dayName: null, reason: 'closed_day' };
+  }
+  return { ok: true, dayName };
+}
+
+export function expandDateRange(
+  startKey: string,
+  endKey: string,
+  maxDays = 31,
+): string[] {
+  if (!isValidDateKey(startKey) || !isValidDateKey(endKey)) return [];
+  if (endKey < startKey) return [];
+  const results: string[] = [];
+  let cursor = startKey;
+  while (cursor <= endKey && results.length < maxDays) {
+    results.push(cursor);
+    cursor = shiftCalendarDateKey(cursor, 1);
+  }
+  return results;
+}
+
+const SHORT_BY_LONG_DAY: Record<OperatingDay, string> = {
+  Monday: 'Mon',
+  Tuesday: 'Tue',
+  Wednesday: 'Wed',
+  Thursday: 'Thu',
+  Friday: 'Fri',
+  Saturday: 'Sat',
+  Sunday: 'Sun',
+};
+
+export function formatOperatingDaysSummary(
+  operatingDays: readonly string[] = OPERATING_DAYS,
+): string {
+  const normalized = normalizeOperatingDays(operatingDays);
+  if (normalized.length === 0) return 'No open days configured';
+  if (normalized.length === 7) return 'Daily (Mon–Sun)';
+  return normalized.map((d) => SHORT_BY_LONG_DAY[d]).join(', ');
 }
 
 export function getUpcomingOperatingDates(
   count = 8,
   fromDate: Date = new Date(),
+  operatingDays: readonly string[] = OPERATING_DAYS,
+  blackoutDates: readonly string[] = [],
 ): UpcomingOperatingDate[] {
+  const activeDays = normalizeOperatingDays(operatingDays);
+  if (activeDays.length === 0) return [];
+  const blackoutSet = new Set(normalizeBlackoutDates(blackoutDates));
   const startKey = getTodayPacificDateKey(fromDate);
   const results: UpcomingOperatingDate[] = [];
   let cursor = startKey;
   let guard = 0;
 
-  while (results.length < count && guard < 60) {
-    const dayName = getOperatingDayFromDateKey(cursor);
+  while (results.length < count && guard < 180) {
+    const dayName = !blackoutSet.has(cursor)
+      ? getOperatingDayFromDateKey(cursor, activeDays)
+      : null;
     if (dayName) {
       const [y, m, d] = cursor.split('-').map(Number);
       const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
@@ -213,6 +312,8 @@ export function buildMonthCalendarGrid(
   monthIndex: number,
   todayKey: string,
   bookings: BookingRecord[],
+  operatingDays: readonly string[] = OPERATING_DAYS,
+  blackoutDates: readonly string[] = [],
 ): CalendarDayCell[] {
   const firstOfMonth = new Date(Date.UTC(year, monthIndex, 1, 12, 0, 0));
   const startWeekday = firstOfMonth.getUTCDay(); // 0 = Sun
@@ -221,6 +322,7 @@ export function buildMonthCalendarGrid(
 
   const firstKey = `${year}-${String(monthIndex + 1).padStart(2, '0')}-01`;
   const gridStartKey = shiftCalendarDateKey(firstKey, -startWeekday);
+  const blackoutSet = new Set(normalizeBlackoutDates(blackoutDates));
 
   const bookingsByDate = new Map<string, BookingRecord[]>();
   for (const b of bookings) {
@@ -242,13 +344,15 @@ export function buildMonthCalendarGrid(
     const dateKey = shiftCalendarDateKey(gridStartKey, i);
     const [y, m, d] = dateKey.split('-').map(Number);
     const weekdayName = getWeekdayNameFromDateKey(dateKey) ?? '';
-    const isOperatingDay = (OPERATING_DAYS as readonly string[]).includes(weekdayName);
+    const isOperatingDay = operatingDays.includes(weekdayName);
+    const isBlackout = blackoutSet.has(dateKey);
     cells.push({
       dateKey,
       dayNumber: d,
       inCurrentMonth: y === year && m - 1 === monthIndex,
       isToday: dateKey === todayKey,
       isOperatingDay,
+      isBlackout,
       weekdayName,
       bookings: bookingsByDate.get(dateKey) ?? [],
     });
@@ -278,13 +382,10 @@ export function getUpcomingDatedBookings(
 
 export function getOngoingBookings(bookings: BookingRecord[]): BookingRecord[] {
   return bookings
-    .filter((b) => b.status === 'ongoing' || b.status === 'in_progress')
-    .sort((a, b) => {
-      if (a.status !== b.status) {
-        return a.status === 'ongoing' ? -1 : 1;
-      }
-      return (a.bookingDate ?? a.createdAtIso).localeCompare(b.bookingDate ?? b.createdAtIso);
-    });
+    .filter((b) => b.status === 'ongoing')
+    .sort((a, b) =>
+      (a.bookingDate ?? a.createdAtIso).localeCompare(b.bookingDate ?? b.createdAtIso),
+    );
 }
 
 export function getBookingsMissingDate(bookings: BookingRecord[]): BookingRecord[] {

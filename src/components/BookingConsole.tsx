@@ -3,6 +3,7 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { Check, CheckCircle2, Loader2, MessageSquare, RotateCcw, UserCircle2 } from 'lucide-react';
 import {
   TIME_WINDOWS,
+  type BookingStatus,
   type CodeSnippetRecord,
   type OperatingDay,
   type ScooterService,
@@ -10,8 +11,18 @@ import {
   type TimeWindow,
 } from '../data/scooterData';
 import { auth } from '../lib/firebase';
-import { createPublicBooking, subscribeUserAccount } from '../services/firestoreService';
+import {
+  createPublicBooking,
+  subscribeBookingById,
+  subscribeUserAccount,
+} from '../services/firestoreService';
 import type { AppRoute } from '../types/routes';
+import {
+  BOOKING_STATUS_META,
+  WORKFLOW_STATUS_STEPS,
+  getWorkflowStepIndex,
+  normalizeBookingStatusValue,
+} from '../utils/bookingStatus';
 import { getEnabledSnippetsForPlacement } from '../utils/codeSnippets';
 import { CodeSnippetMount } from './CodeSnippetMount';
 import {
@@ -25,9 +36,11 @@ import {
 } from '../utils/repairCalculator';
 import {
   formatBookingDate,
-  getOperatingDayFromDateKey,
+  formatBookingDateShort,
+  formatOperatingDaysSummary,
   getTodayPacificDateKey,
   getUpcomingOperatingDates,
+  isDateBookable,
 } from '../utils/bookingDates';
 
 export interface ConfirmedBooking {
@@ -46,6 +59,7 @@ export interface ConfirmedBooking {
   estimatedDuration: string;
   modeLabel: string;
   notes: string;
+  status?: BookingStatus;
   syncedToCloud: boolean;
 }
 
@@ -75,8 +89,21 @@ export function BookingConsole({
   onNavigate,
 }: BookingConsoleProps) {
   const bookingSnippets = getEnabledSnippetsForPlacement(codeSnippets, 'booking_section');
-  const upcomingDates = getUpcomingOperatingDates(6);
+  const activeOperatingDays = settings.operatingDays;
+  const activeTimeSlots =
+    settings.bookingTimeSlots.length > 0 ? settings.bookingTimeSlots : [...TIME_WINDOWS];
+  const activeBlackoutDates = settings.blackoutDates ?? [];
+  const operatingDaysSummary = formatOperatingDaysSummary(activeOperatingDays);
   const todayDateKey = getTodayPacificDateKey();
+  const upcomingDates = getUpcomingOperatingDates(
+    6,
+    new Date(),
+    activeOperatingDays,
+    activeBlackoutDates,
+  );
+  const upcomingBlackouts = activeBlackoutDates
+    .filter((d) => d >= todayDateKey)
+    .slice(0, 6);
 
   const [scooterModel, setScooterModel] = useState('');
   const [riderName, setRiderName] = useState('');
@@ -85,29 +112,74 @@ export function BookingConsole({
   const [address, setAddress] = useState('');
   const [bookingDate, setBookingDate] = useState<string>(upcomingDates[0]?.dateKey ?? '');
   const [preferredDay, setPreferredDay] = useState<OperatingDay | ''>(
-    upcomingDates[0]?.dayName ?? 'Saturday',
+    upcomingDates[0]?.dayName ?? activeOperatingDays[0] ?? 'Saturday',
   );
-  const [preferredWindow, setPreferredWindow] = useState<TimeWindow | ''>('10:00 AM – 12:00 PM');
+  const [preferredWindow, setPreferredWindow] = useState<TimeWindow | ''>(
+    activeTimeSlots[0] ?? '10:00 AM – 12:00 PM',
+  );
   const [notes, setNotes] = useState('');
   const [signedInUser, setSignedInUser] = useState<User | null>(null);
+  const [liveBookingStatus, setLiveBookingStatus] = useState<BookingStatus | null>(null);
   const [errors, setErrors] = useState<Partial<Record<keyof BookingFormInput, string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
+  // Keep selected date and arrival slot synced if live settings update from Firestore
+  useEffect(() => {
+    if (preferredWindow && !activeTimeSlots.includes(preferredWindow)) {
+      setPreferredWindow(activeTimeSlots[0] ?? '');
+    } else if (!preferredWindow && activeTimeSlots[0]) {
+      setPreferredWindow(activeTimeSlots[0]);
+    }
+  }, [activeTimeSlots, preferredWindow]);
+
+  useEffect(() => {
+    if (!bookingDate && upcomingDates[0]) {
+      setBookingDate(upcomingDates[0].dateKey);
+      setPreferredDay(upcomingDates[0].dayName);
+      return;
+    }
+    if (bookingDate) {
+      const check = isDateBookable(bookingDate, activeOperatingDays, activeBlackoutDates);
+      if (check.ok && check.dayName) {
+        if (preferredDay !== check.dayName) {
+          setPreferredDay(check.dayName);
+        }
+      } else if (upcomingDates[0] && !errors.bookingDate) {
+        setBookingDate(upcomingDates[0].dateKey);
+        setPreferredDay(upcomingDates[0].dayName);
+      }
+    }
+  }, [
+    activeOperatingDays.join(','),
+    activeBlackoutDates.join(','),
+    upcomingDates[0]?.dateKey,
+  ]);
+
   const handleDateChange = (nextDateKey: string) => {
     setBookingDate(nextDateKey);
-    const derivedDay = getOperatingDayFromDateKey(nextDateKey);
-    if (derivedDay) {
-      setPreferredDay(derivedDay);
+    if (!nextDateKey) {
+      setPreferredDay('');
+      return;
+    }
+    const check = isDateBookable(nextDateKey, activeOperatingDays, activeBlackoutDates);
+    if (check.ok && check.dayName) {
+      setPreferredDay(check.dayName);
       setErrors((prev) => ({ ...prev, bookingDate: undefined, preferredDay: undefined }));
-    } else if (nextDateKey) {
+    } else if (check.reason === 'blackout') {
       setPreferredDay('');
       setErrors((prev) => ({
         ...prev,
-        bookingDate: 'We operate Mon, Fri, Sat, and Sun — please choose one of those dates.',
+        bookingDate:
+          settings.blackoutNotice ||
+          'This date is unavailable (shop closed / blackout date). Please pick another open date.',
       }));
     } else {
       setPreferredDay('');
+      setErrors((prev) => ({
+        ...prev,
+        bookingDate: `We currently book on ${operatingDaysSummary} — please choose one of those dates.`,
+      }));
     }
   };
 
@@ -148,6 +220,40 @@ export function BookingConsole({
     };
   }, []);
 
+  // Subscribe to live status transitions (pending -> confirmed -> ongoing -> completed) for signed-in verified riders
+  useEffect(() => {
+    setLiveBookingStatus(null);
+    if (!confirmedBooking || !signedInUser?.emailVerified) return;
+    const ownerEmailMatch =
+      signedInUser.email?.trim().toLowerCase() ===
+      confirmedBooking.contactEmail.trim().toLowerCase();
+    if (!ownerEmailMatch) return;
+
+    const unsub = subscribeBookingById(
+      confirmedBooking.referenceId,
+      (record) => {
+        if (!record) return;
+        setLiveBookingStatus(record.status);
+        if (record.status !== confirmedBooking.status) {
+          onConfirmBooking({
+            ...confirmedBooking,
+            status: record.status,
+          });
+        }
+      },
+      () => {
+        // Non-blocking: fall back to locally recorded status if listener cannot attach
+      },
+    );
+    return () => unsub();
+  }, [
+    confirmedBooking?.referenceId,
+    confirmedBooking?.contactEmail,
+    signedInUser?.uid,
+    signedInUser?.email,
+    signedInUser?.emailVerified,
+  ]);
+
   const activeServices = services.filter((s) => s.active !== false);
   const phoneHref = `tel:+1${settings.phoneDisplay.replace(/\D/g, '')}`;
 
@@ -160,7 +266,8 @@ export function BookingConsole({
     event.preventDefault();
     setSubmitError('');
 
-    const derivedDay = getOperatingDayFromDateKey(bookingDate) ?? preferredDay;
+    const dateCheck = isDateBookable(bookingDate, activeOperatingDays, activeBlackoutDates);
+    const derivedDay = dateCheck.ok && dateCheck.dayName ? dateCheck.dayName : preferredDay;
 
     const payload: BookingFormInput = {
       selectedServiceIds,
@@ -175,7 +282,12 @@ export function BookingConsole({
       notes,
     };
 
-    const validation = validateBookingForm(payload);
+    const validation = validateBookingForm(payload, {
+      operatingDays: activeOperatingDays,
+      bookingTimeSlots: activeTimeSlots,
+      blackoutDates: activeBlackoutDates,
+      blackoutNotice: settings.blackoutNotice,
+    });
     if (!validation.valid) {
       setErrors(validation.errors);
       return;
@@ -225,6 +337,7 @@ export function BookingConsole({
             ? 'Curbside Mobile Van Repair'
             : 'On-Site Assessment / Pickup by Arrangement',
         notes: notes.trim(),
+        status: 'pending',
         syncedToCloud: true,
       };
 
@@ -257,20 +370,48 @@ export function BookingConsole({
           </p>
         </div>
 
-        {confirmedBooking ? (
+        {confirmedBooking ? (() => {
+          const currentStatus = normalizeBookingStatusValue(
+            liveBookingStatus ?? confirmedBooking.status ?? 'pending',
+          );
+          const statusMeta = BOOKING_STATUS_META[currentStatus];
+          const currentStepIdx = getWorkflowStepIndex(currentStatus);
+
+          return (
           <div
             data-testid="booking-confirmation-ticket"
+            data-booking-status={currentStatus}
             className="hw-chassis rounded-[24px] p-6 sm:p-8 text-[#121214] border border-white/60 space-y-6"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-black/10 pb-5">
               <div className="flex items-center gap-3">
                 <CheckCircle2 className="w-7 h-7 text-[#E8452C] shrink-0" aria-hidden="true" />
                 <div>
-                  <div className="font-mono text-xs text-[#52525B]">
-                    DISPATCH REQUEST RECORDED
+                  <div className="font-mono text-xs text-[#52525B] flex flex-wrap items-center gap-2">
+                    <span>DISPATCH REQUEST RECORDED</span>
+                    <span
+                      data-testid="booking-status-badge"
+                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] font-semibold uppercase ${
+                        currentStatus === 'confirmed'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : currentStatus === 'ongoing'
+                            ? 'bg-amber-100 text-amber-900'
+                            : currentStatus === 'completed'
+                              ? 'bg-zinc-200 text-zinc-800'
+                              : currentStatus === 'cancelled'
+                                ? 'bg-zinc-200 text-zinc-600'
+                                : 'bg-[#E8452C]/15 text-[#B91C1C]'
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotColorClass}`}
+                        aria-hidden="true"
+                      />
+                      {statusMeta.label}
+                    </span>
                   </div>
                   <h2 className="text-2xl font-semibold text-[#121214]">
-                    Booking Confirmed · {confirmedBooking.referenceId}
+                    {statusMeta.headline} · {confirmedBooking.referenceId}
                   </h2>
                 </div>
               </div>
@@ -290,6 +431,59 @@ export function BookingConsole({
                 <div className="flex items-center justify-between text-xs font-mono text-[#A1A1AA] border-b border-white/10 pb-3">
                   <span>DISPATCH MANIFEST</span>
                   <span>{confirmedBooking.modeLabel.toUpperCase()}</span>
+                </div>
+
+                {/* 4-Stage Repair Status Stepper: Pending -> Confirmed -> Ongoing -> Completed */}
+                <div className="space-y-2 pb-3 border-b border-white/10">
+                  <div className="flex items-center justify-between font-mono text-[11px] text-[#A1A1AA]">
+                    <span>REPAIR LIFECYCLE STATUS</span>
+                    <span className={`font-semibold uppercase ${statusMeta.textColorClass}`}>
+                      {statusMeta.label}
+                    </span>
+                  </div>
+                  {currentStatus === 'cancelled' ? (
+                    <p className="text-xs text-[#A1A1AA]">{statusMeta.description}</p>
+                  ) : (
+                    <div
+                      className="grid grid-cols-4 gap-2"
+                      aria-label="Booking status stages"
+                    >
+                      {WORKFLOW_STATUS_STEPS.map((step, idx) => {
+                        const isReached = idx <= currentStepIdx;
+                        const isCurrent = step === currentStatus;
+                        const stepMeta = BOOKING_STATUS_META[step];
+                        return (
+                          <div key={step} className="space-y-1">
+                            <div
+                              className={`h-1.5 rounded-full transition-colors ${
+                                isReached
+                                  ? step === 'ongoing'
+                                    ? 'bg-amber-400'
+                                    : step === 'completed'
+                                      ? 'bg-emerald-400'
+                                      : 'bg-[#E8452C]'
+                                  : 'bg-white/12'
+                              }`}
+                            />
+                            <div
+                              className={`font-mono text-[10px] sm:text-[11px] truncate ${
+                                isCurrent
+                                  ? 'text-white font-semibold'
+                                  : isReached
+                                    ? 'text-[#D4D4D8]'
+                                    : 'text-[#71717A]'
+                              }`}
+                            >
+                              {stepMeta.label}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
+                    {statusMeta.description}
+                  </p>
                 </div>
 
                 <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
@@ -373,7 +567,8 @@ export function BookingConsole({
               </div>
             </div>
           </div>
-        ) : (
+          );
+        })() : (
           <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_0.95fr] gap-6 items-start">
             <form
               onSubmit={handleSubmit}
@@ -470,36 +665,54 @@ export function BookingConsole({
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="block text-xs font-semibold text-[#27272A]">
-                    Appointment Date (Mon, Fri, Sat, or Sun)
+                    Appointment Date ({operatingDaysSummary})
                   </span>
                   <span className="font-mono text-[11px] text-[#52525B]">
-                    {bookingDate && getOperatingDayFromDateKey(bookingDate)
+                    {bookingDate &&
+                    isDateBookable(bookingDate, activeOperatingDays, activeBlackoutDates).ok
                       ? formatBookingDate(bookingDate)
-                      : 'Choose an operating date'}
+                      : 'Choose an open date'}
                   </span>
                 </div>
 
-                {/* Quick-pick upcoming operating dates */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {upcomingDates.map((slot) => {
-                    const selected = bookingDate === slot.dateKey;
-                    return (
-                      <button
-                        key={slot.dateKey}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => handleDateChange(slot.dateKey)}
-                        className={`min-h-[40px] px-3 py-2 rounded-[10px] border text-xs font-semibold text-left transition-colors cursor-pointer ${
-                          selected
-                            ? 'bg-[#121214] text-[#F4F4F0] border-[#121214]'
-                            : 'bg-white text-[#121214] border-black/12 hover:border-black/30'
-                        }`}
-                      >
-                        {slot.shortLabel}
-                      </button>
-                    );
-                  })}
-                </div>
+                {/* Quick-pick upcoming open dates (automatically excludes closed days & blackouts) */}
+                {upcomingDates.length > 0 ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {upcomingDates.map((slot) => {
+                      const selected = bookingDate === slot.dateKey;
+                      return (
+                        <button
+                          key={slot.dateKey}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => handleDateChange(slot.dateKey)}
+                          className={`min-h-[40px] px-3 py-2 rounded-[10px] border text-xs font-semibold text-left transition-colors cursor-pointer ${
+                            selected
+                              ? 'bg-[#121214] text-[#F4F4F0] border-[#121214]'
+                              : 'bg-white text-[#121214] border-black/12 hover:border-black/30'
+                          }`}
+                        >
+                          {slot.shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="rounded-[10px] bg-white border border-black/12 px-3.5 py-2.5 text-xs text-[#52525B]">
+                    No upcoming open dates are currently listed. Please call or text{' '}
+                    <a href={phoneHref} className="font-semibold text-[#E8452C] underline">
+                      {settings.phoneDisplay}
+                    </a>{' '}
+                    to arrange an appointment.
+                  </p>
+                )}
+
+                {upcomingBlackouts.length > 0 && (
+                  <p className="text-[11px] text-[#52525B] bg-white/80 border border-black/10 rounded-[10px] px-3 py-2">
+                    <span className="font-mono font-semibold text-[#121214]">UNAVAILABLE DATES:</span>{' '}
+                    {upcomingBlackouts.map((d) => formatBookingDateShort(d)).join(' · ')}
+                  </p>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                   <div className="space-y-1.5">
@@ -530,7 +743,7 @@ export function BookingConsole({
                       htmlFor="preferred-window"
                       className="block text-xs font-semibold text-[#27272A]"
                     >
-                      Arrival Window (10 AM – 5 PM)
+                      Arrival Time Slot
                     </label>
                     <select
                       id="preferred-window"
@@ -539,8 +752,8 @@ export function BookingConsole({
                       aria-invalid={Boolean(errors.preferredWindow)}
                       className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm text-[#121214]"
                     >
-                      <option value="">Select window</option>
-                      {TIME_WINDOWS.map((slot) => (
+                      <option value="">Select time slot</option>
+                      {activeTimeSlots.map((slot) => (
                         <option key={slot} value={slot}>
                           {slot}
                         </option>
@@ -671,8 +884,16 @@ export function BookingConsole({
                 className="w-full min-h-[48px] px-6 py-3 rounded-[12px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 {submitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-                {submitting ? 'Submitting Repair Request...' : 'Confirm Repair Request'}
+                {submitting
+                  ? 'Submitting Repair Request...'
+                  : settings.bookingSubmitLabel || 'Confirm Repair Request'}
               </button>
+
+              {settings.bookingNoUpfrontNote && (
+                <p className="text-xs font-medium text-[#27272A] bg-white/80 border border-black/10 rounded-[10px] px-3.5 py-2.5 leading-relaxed">
+                  {settings.bookingNoUpfrontNote}
+                </p>
+              )}
 
               <p className="text-xs text-[#52525B] leading-relaxed">
                 By requesting an appointment you agree to our{' '}

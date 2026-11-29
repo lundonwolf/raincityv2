@@ -82,12 +82,21 @@ service cloud.firestore {
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
           'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
           'googlePlaceId',
-          'heroEyebrow', 'heroHeadline', 'heroSubcopy', 'studioKicker', 'studioHeadline',
+          'heroEyebrow', 'heroHeadline', 'heroSubcopy',
+          'heroPrimaryCta', 'heroSecondaryCta',
+          'homeCardTitles', 'homeCardDescriptions', 'homeCardCtas',
+          'studioKicker', 'studioHeadline',
           'pricingEyebrow', 'pricingHeadline', 'pricingIntro',
           'standupHourlyItems', 'mobilityHourlyItems', 'estimateRules',
-          'reviewsHeadline', 'reviewsIntro', 'supportedBrands',
-          'bookingHeadline', 'bookingIntro',
-          'policyEffectiveDate', 'warrantyHighlightNote', 'termsScopeNote', 'privacyIntroNote',
+          'reviewsEyebrow', 'reviewsHeadline', 'reviewsIntro',
+          'reviewsWidgetKicker', 'reviewsWidgetHeading', 'supportedBrands',
+          'bookingHeadline', 'bookingIntro', 'bookingSubmitLabel', 'bookingNoUpfrontNote',
+          'operatingDays', 'bookingTimeSlots', 'blackoutDates', 'blackoutNotice',
+          'policyEffectiveDate', 'warrantyHighlightNote',
+          'warrantyCoveredItems', 'warrantyExcludedItems',
+          'warrantyPartsNote', 'warrantyBatteriesNote',
+          'termsScopeNote', 'privacyIntroNote',
+          'aiCustomInstructions',
           'footerNote',
           'updatedAt'
         ])
@@ -108,6 +117,11 @@ service cloud.firestore {
         && (!('heroEyebrow' in data) || isOptionalString(data.heroEyebrow, 80))
         && (!('heroHeadline' in data) || isOptionalString(data.heroHeadline, 160))
         && (!('heroSubcopy' in data) || isOptionalString(data.heroSubcopy, 360))
+        && (!('heroPrimaryCta' in data) || isOptionalString(data.heroPrimaryCta, 50))
+        && (!('heroSecondaryCta' in data) || isOptionalString(data.heroSecondaryCta, 50))
+        && (!('homeCardTitles' in data) || isOptionalStringList(data.homeCardTitles, 4, 60))
+        && (!('homeCardDescriptions' in data) || isOptionalStringList(data.homeCardDescriptions, 4, 200))
+        && (!('homeCardCtas' in data) || isOptionalStringList(data.homeCardCtas, 4, 40))
         && (!('studioKicker' in data) || isOptionalString(data.studioKicker, 80))
         && (!('studioHeadline' in data) || isOptionalString(data.studioHeadline, 160))
         && (!('pricingEyebrow' in data) || isOptionalString(data.pricingEyebrow, 100))
@@ -116,15 +130,29 @@ service cloud.firestore {
         && (!('standupHourlyItems' in data) || isOptionalStringList(data.standupHourlyItems, 16, 160))
         && (!('mobilityHourlyItems' in data) || isOptionalStringList(data.mobilityHourlyItems, 16, 160))
         && (!('estimateRules' in data) || isOptionalStringList(data.estimateRules, 16, 240))
+        && (!('reviewsEyebrow' in data) || isOptionalString(data.reviewsEyebrow, 100))
         && (!('reviewsHeadline' in data) || isOptionalString(data.reviewsHeadline, 140))
         && (!('reviewsIntro' in data) || isOptionalString(data.reviewsIntro, 360))
+        && (!('reviewsWidgetKicker' in data) || isOptionalString(data.reviewsWidgetKicker, 80))
+        && (!('reviewsWidgetHeading' in data) || isOptionalString(data.reviewsWidgetHeading, 120))
         && (!('supportedBrands' in data) || isOptionalStringList(data.supportedBrands, 30, 60))
         && (!('bookingHeadline' in data) || isOptionalString(data.bookingHeadline, 140))
         && (!('bookingIntro' in data) || isOptionalString(data.bookingIntro, 360))
+        && (!('bookingSubmitLabel' in data) || isOptionalString(data.bookingSubmitLabel, 60))
+        && (!('bookingNoUpfrontNote' in data) || isOptionalString(data.bookingNoUpfrontNote, 240))
+        && (!('operatingDays' in data) || isOptionalStringList(data.operatingDays, 7, 12))
+        && (!('bookingTimeSlots' in data) || isOptionalStringList(data.bookingTimeSlots, 12, 40))
+        && (!('blackoutDates' in data) || isOptionalStringList(data.blackoutDates, 90, 10))
+        && (!('blackoutNotice' in data) || isOptionalString(data.blackoutNotice, 200))
         && (!('policyEffectiveDate' in data) || isOptionalString(data.policyEffectiveDate, 60))
         && (!('warrantyHighlightNote' in data) || isOptionalString(data.warrantyHighlightNote, 600))
+        && (!('warrantyCoveredItems' in data) || isOptionalStringList(data.warrantyCoveredItems, 12, 180))
+        && (!('warrantyExcludedItems' in data) || isOptionalStringList(data.warrantyExcludedItems, 12, 180))
+        && (!('warrantyPartsNote' in data) || isOptionalString(data.warrantyPartsNote, 600))
+        && (!('warrantyBatteriesNote' in data) || isOptionalString(data.warrantyBatteriesNote, 600))
         && (!('termsScopeNote' in data) || isOptionalString(data.termsScopeNote, 600))
         && (!('privacyIntroNote' in data) || isOptionalString(data.privacyIntroNote, 600))
+        && (!('aiCustomInstructions' in data) || isOptionalString(data.aiCustomInstructions, 1500))
         && (!('footerNote' in data) || isOptionalString(data.footerNote, 240))
         && data.updatedAt == request.time;
     }
@@ -184,7 +212,7 @@ service cloud.firestore {
         && isNonEmptyString(data.address, 5, 200)
         && (!('zoneId' in data) || isValidId(data.zoneId))
         && (!('zoneName' in data) || isNonEmptyString(data.zoneName, 2, 80))
-        && data.preferredDay in ['Monday', 'Friday', 'Saturday', 'Sunday']
+        && data.preferredDay in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
         && (!('bookingDate' in data) || isValidDateKey(data.bookingDate))
         && isNonEmptyString(data.preferredWindow, 4, 40)
         && data.serviceIds is list && data.serviceIds.size() >= 1 && data.serviceIds.size() <= 12
@@ -195,7 +223,7 @@ service cloud.firestore {
         && data.estimatedMinutes is number && data.estimatedMinutes >= 0 && data.estimatedMinutes <= 600
         && isOptionalString(data.notes, 1000)
         && isOptionalString(data.adminNotes, 1000)
-        && data.status in ['new', 'confirmed', 'in_progress', 'ongoing', 'completed', 'cancelled']
+        && data.status in ['pending', 'confirmed', 'ongoing', 'completed', 'cancelled', 'new', 'in_progress']
         && (!('customerUid' in data) || isValidId(data.customerUid))
         && (!('confirmationSentAt' in data) || isOptionalString(data.confirmationSentAt, 40))
         && (!('confirmationMessageId' in data) || isOptionalString(data.confirmationMessageId, 120))
@@ -299,12 +327,21 @@ service cloud.firestore {
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
           'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
           'googlePlaceId',
-          'heroEyebrow', 'heroHeadline', 'heroSubcopy', 'studioKicker', 'studioHeadline',
+          'heroEyebrow', 'heroHeadline', 'heroSubcopy',
+          'heroPrimaryCta', 'heroSecondaryCta',
+          'homeCardTitles', 'homeCardDescriptions', 'homeCardCtas',
+          'studioKicker', 'studioHeadline',
           'pricingEyebrow', 'pricingHeadline', 'pricingIntro',
           'standupHourlyItems', 'mobilityHourlyItems', 'estimateRules',
-          'reviewsHeadline', 'reviewsIntro', 'supportedBrands',
-          'bookingHeadline', 'bookingIntro',
-          'policyEffectiveDate', 'warrantyHighlightNote', 'termsScopeNote', 'privacyIntroNote',
+          'reviewsEyebrow', 'reviewsHeadline', 'reviewsIntro',
+          'reviewsWidgetKicker', 'reviewsWidgetHeading', 'supportedBrands',
+          'bookingHeadline', 'bookingIntro', 'bookingSubmitLabel', 'bookingNoUpfrontNote',
+          'operatingDays', 'bookingTimeSlots', 'blackoutDates', 'blackoutNotice',
+          'policyEffectiveDate', 'warrantyHighlightNote',
+          'warrantyCoveredItems', 'warrantyExcludedItems',
+          'warrantyPartsNote', 'warrantyBatteriesNote',
+          'termsScopeNote', 'privacyIntroNote',
+          'aiCustomInstructions',
           'footerNote',
           'updatedAt'
         ]);
@@ -348,7 +385,7 @@ service cloud.firestore {
       allow get: if isValidId(bookingId) && (isBookingOwner(existing()) || isAdmin());
       allow list: if isBookingOwner(resource.data) || isAdmin();
 
-      // Public/Customer creates new bookings locked to status='new' & request.time;
+      // Public/Customer creates new bookings locked to status='pending' (or legacy 'new') & request.time;
       // Verified admins may also import historical bookings with original status, notes, and createdAt <= request.time
       allow create: if isValidId(bookingId)
         && isValidBookingBase(incoming())
@@ -356,7 +393,7 @@ service cloud.firestore {
         && !('zoneName' in incoming())
         && (
           (
-            incoming().status == 'new'
+            (incoming().status == 'pending' || incoming().status == 'new')
             && incoming().adminNotes == ''
             && !('confirmationSentAt' in incoming())
             && !('confirmationMessageId' in incoming())

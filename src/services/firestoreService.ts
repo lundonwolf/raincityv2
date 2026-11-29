@@ -33,7 +33,12 @@ import {
   type UserAccountRecord,
 } from '../data/scooterData';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
-import { isValidDateKey } from '../utils/bookingDates';
+import {
+  isValidDateKey,
+  normalizeBlackoutDates,
+  normalizeOperatingDays,
+} from '../utils/bookingDates';
+import { normalizeBookingStatusValue } from '../utils/bookingStatus';
 import { isValidSnippetPlacement } from '../utils/codeSnippets';
 
 function trimStr(value: string, maxLen: number): string {
@@ -63,12 +68,28 @@ function sanitizeStringList(
   maxItems: number,
   maxItemLen: number,
   fallback: string[],
+  allowEmpty = false,
 ): string[] {
   if (!Array.isArray(val)) return fallback;
-  return val
+  const cleaned = val
     .map((item) => trimStr(String(item ?? ''), maxItemLen))
     .filter(Boolean)
     .slice(0, maxItems);
+  if (cleaned.length === 0 && !allowEmpty) return fallback;
+  return cleaned;
+}
+
+function sanitizeFixedLengthList(
+  val: unknown,
+  length: number,
+  maxItemLen: number,
+  fallback: string[],
+): string[] {
+  const source = Array.isArray(val) ? val : [];
+  return Array.from({ length }, (_, idx) => {
+    const candidate = trimStr(String(source[idx] ?? ''), maxItemLen);
+    return candidate || fallback[idx] || '';
+  });
 }
 
 export function subscribeSiteSettings(
@@ -99,6 +120,29 @@ export function subscribeSiteSettings(
         heroEyebrow: readOptionalNonEmptyString(d.heroEyebrow, DEFAULT_SITE_SETTINGS.heroEyebrow),
         heroHeadline: readOptionalNonEmptyString(d.heroHeadline, DEFAULT_SITE_SETTINGS.heroHeadline),
         heroSubcopy: readOptionalNonEmptyString(d.heroSubcopy, DEFAULT_SITE_SETTINGS.heroSubcopy),
+        heroPrimaryCta: readOptionalNonEmptyString(d.heroPrimaryCta, DEFAULT_SITE_SETTINGS.heroPrimaryCta),
+        heroSecondaryCta: readOptionalNonEmptyString(
+          d.heroSecondaryCta,
+          DEFAULT_SITE_SETTINGS.heroSecondaryCta,
+        ),
+        homeCardTitles: sanitizeFixedLengthList(
+          d.homeCardTitles,
+          4,
+          60,
+          DEFAULT_SITE_SETTINGS.homeCardTitles,
+        ),
+        homeCardDescriptions: sanitizeFixedLengthList(
+          d.homeCardDescriptions,
+          4,
+          200,
+          DEFAULT_SITE_SETTINGS.homeCardDescriptions,
+        ),
+        homeCardCtas: sanitizeFixedLengthList(
+          d.homeCardCtas,
+          4,
+          40,
+          DEFAULT_SITE_SETTINGS.homeCardCtas,
+        ),
         studioKicker: readOptionalNonEmptyString(d.studioKicker, DEFAULT_SITE_SETTINGS.studioKicker),
         studioHeadline: readOptionalNonEmptyString(d.studioHeadline, DEFAULT_SITE_SETTINGS.studioHeadline),
         pricingEyebrow: readOptionalNonEmptyString(d.pricingEyebrow, DEFAULT_SITE_SETTINGS.pricingEyebrow),
@@ -122,8 +166,17 @@ export function subscribeSiteSettings(
           240,
           DEFAULT_SITE_SETTINGS.estimateRules,
         ),
+        reviewsEyebrow: readOptionalNonEmptyString(d.reviewsEyebrow, DEFAULT_SITE_SETTINGS.reviewsEyebrow),
         reviewsHeadline: readOptionalNonEmptyString(d.reviewsHeadline, DEFAULT_SITE_SETTINGS.reviewsHeadline),
         reviewsIntro: readOptionalNonEmptyString(d.reviewsIntro, DEFAULT_SITE_SETTINGS.reviewsIntro),
+        reviewsWidgetKicker: readOptionalNonEmptyString(
+          d.reviewsWidgetKicker,
+          DEFAULT_SITE_SETTINGS.reviewsWidgetKicker,
+        ),
+        reviewsWidgetHeading: readOptionalNonEmptyString(
+          d.reviewsWidgetHeading,
+          DEFAULT_SITE_SETTINGS.reviewsWidgetHeading,
+        ),
         supportedBrands: sanitizeStringList(
           d.supportedBrands,
           30,
@@ -132,6 +185,30 @@ export function subscribeSiteSettings(
         ),
         bookingHeadline: readOptionalNonEmptyString(d.bookingHeadline, DEFAULT_SITE_SETTINGS.bookingHeadline),
         bookingIntro: readOptionalNonEmptyString(d.bookingIntro, DEFAULT_SITE_SETTINGS.bookingIntro),
+        bookingSubmitLabel: readOptionalNonEmptyString(
+          d.bookingSubmitLabel,
+          DEFAULT_SITE_SETTINGS.bookingSubmitLabel,
+        ),
+        bookingNoUpfrontNote: readOptionalNonEmptyString(
+          d.bookingNoUpfrontNote,
+          DEFAULT_SITE_SETTINGS.bookingNoUpfrontNote,
+        ),
+        operatingDays: Array.isArray(d.operatingDays)
+          ? normalizeOperatingDays(d.operatingDays.map(String))
+          : DEFAULT_SITE_SETTINGS.operatingDays,
+        bookingTimeSlots: sanitizeStringList(
+          d.bookingTimeSlots,
+          12,
+          40,
+          DEFAULT_SITE_SETTINGS.bookingTimeSlots,
+        ),
+        blackoutDates: normalizeBlackoutDates(
+          Array.isArray(d.blackoutDates) ? d.blackoutDates.map(String) : [],
+        ),
+        blackoutNotice: readOptionalNonEmptyString(
+          d.blackoutNotice,
+          DEFAULT_SITE_SETTINGS.blackoutNotice,
+        ),
         policyEffectiveDate: readOptionalNonEmptyString(
           d.policyEffectiveDate,
           DEFAULT_SITE_SETTINGS.policyEffectiveDate,
@@ -140,11 +217,32 @@ export function subscribeSiteSettings(
           d.warrantyHighlightNote,
           DEFAULT_SITE_SETTINGS.warrantyHighlightNote,
         ),
+        warrantyCoveredItems: sanitizeStringList(
+          d.warrantyCoveredItems,
+          12,
+          180,
+          DEFAULT_SITE_SETTINGS.warrantyCoveredItems,
+        ),
+        warrantyExcludedItems: sanitizeStringList(
+          d.warrantyExcludedItems,
+          12,
+          180,
+          DEFAULT_SITE_SETTINGS.warrantyExcludedItems,
+        ),
+        warrantyPartsNote: readOptionalNonEmptyString(
+          d.warrantyPartsNote,
+          DEFAULT_SITE_SETTINGS.warrantyPartsNote,
+        ),
+        warrantyBatteriesNote: readOptionalNonEmptyString(
+          d.warrantyBatteriesNote,
+          DEFAULT_SITE_SETTINGS.warrantyBatteriesNote,
+        ),
         termsScopeNote: readOptionalNonEmptyString(d.termsScopeNote, DEFAULT_SITE_SETTINGS.termsScopeNote),
         privacyIntroNote: readOptionalNonEmptyString(
           d.privacyIntroNote,
           DEFAULT_SITE_SETTINGS.privacyIntroNote,
         ),
+        aiCustomInstructions: readOptionalString(d.aiCustomInstructions, ''),
         footerNote: readOptionalString(d.footerNote, ''),
       });
     },
@@ -179,6 +277,29 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
       heroEyebrow: trimStr(settings.heroEyebrow || DEFAULT_SITE_SETTINGS.heroEyebrow, 80),
       heroHeadline: trimStr(settings.heroHeadline || DEFAULT_SITE_SETTINGS.heroHeadline, 160),
       heroSubcopy: trimStr(settings.heroSubcopy || DEFAULT_SITE_SETTINGS.heroSubcopy, 360),
+      heroPrimaryCta: trimStr(settings.heroPrimaryCta || DEFAULT_SITE_SETTINGS.heroPrimaryCta, 50),
+      heroSecondaryCta: trimStr(
+        settings.heroSecondaryCta || DEFAULT_SITE_SETTINGS.heroSecondaryCta,
+        50,
+      ),
+      homeCardTitles: sanitizeFixedLengthList(
+        settings.homeCardTitles,
+        4,
+        60,
+        DEFAULT_SITE_SETTINGS.homeCardTitles,
+      ),
+      homeCardDescriptions: sanitizeFixedLengthList(
+        settings.homeCardDescriptions,
+        4,
+        200,
+        DEFAULT_SITE_SETTINGS.homeCardDescriptions,
+      ),
+      homeCardCtas: sanitizeFixedLengthList(
+        settings.homeCardCtas,
+        4,
+        40,
+        DEFAULT_SITE_SETTINGS.homeCardCtas,
+      ),
       studioKicker: trimStr(settings.studioKicker || DEFAULT_SITE_SETTINGS.studioKicker, 80),
       studioHeadline: trimStr(settings.studioHeadline || DEFAULT_SITE_SETTINGS.studioHeadline, 160),
       pricingEyebrow: trimStr(settings.pricingEyebrow || DEFAULT_SITE_SETTINGS.pricingEyebrow, 100),
@@ -202,8 +323,17 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
         240,
         DEFAULT_SITE_SETTINGS.estimateRules,
       ),
+      reviewsEyebrow: trimStr(settings.reviewsEyebrow || DEFAULT_SITE_SETTINGS.reviewsEyebrow, 100),
       reviewsHeadline: trimStr(settings.reviewsHeadline || DEFAULT_SITE_SETTINGS.reviewsHeadline, 140),
       reviewsIntro: trimStr(settings.reviewsIntro || DEFAULT_SITE_SETTINGS.reviewsIntro, 360),
+      reviewsWidgetKicker: trimStr(
+        settings.reviewsWidgetKicker || DEFAULT_SITE_SETTINGS.reviewsWidgetKicker,
+        80,
+      ),
+      reviewsWidgetHeading: trimStr(
+        settings.reviewsWidgetHeading || DEFAULT_SITE_SETTINGS.reviewsWidgetHeading,
+        120,
+      ),
       supportedBrands: sanitizeStringList(
         settings.supportedBrands,
         30,
@@ -212,6 +342,26 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
       ),
       bookingHeadline: trimStr(settings.bookingHeadline || DEFAULT_SITE_SETTINGS.bookingHeadline, 140),
       bookingIntro: trimStr(settings.bookingIntro || DEFAULT_SITE_SETTINGS.bookingIntro, 360),
+      bookingSubmitLabel: trimStr(
+        settings.bookingSubmitLabel || DEFAULT_SITE_SETTINGS.bookingSubmitLabel,
+        60,
+      ),
+      bookingNoUpfrontNote: trimStr(
+        settings.bookingNoUpfrontNote || DEFAULT_SITE_SETTINGS.bookingNoUpfrontNote,
+        240,
+      ),
+      operatingDays: normalizeOperatingDays(settings.operatingDays),
+      bookingTimeSlots: sanitizeStringList(
+        settings.bookingTimeSlots,
+        12,
+        40,
+        DEFAULT_SITE_SETTINGS.bookingTimeSlots,
+      ),
+      blackoutDates: normalizeBlackoutDates(settings.blackoutDates),
+      blackoutNotice: trimStr(
+        settings.blackoutNotice || DEFAULT_SITE_SETTINGS.blackoutNotice,
+        200,
+      ),
       policyEffectiveDate: trimStr(
         settings.policyEffectiveDate || DEFAULT_SITE_SETTINGS.policyEffectiveDate,
         60,
@@ -220,11 +370,32 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
         settings.warrantyHighlightNote || DEFAULT_SITE_SETTINGS.warrantyHighlightNote,
         600,
       ),
+      warrantyCoveredItems: sanitizeStringList(
+        settings.warrantyCoveredItems,
+        12,
+        180,
+        DEFAULT_SITE_SETTINGS.warrantyCoveredItems,
+      ),
+      warrantyExcludedItems: sanitizeStringList(
+        settings.warrantyExcludedItems,
+        12,
+        180,
+        DEFAULT_SITE_SETTINGS.warrantyExcludedItems,
+      ),
+      warrantyPartsNote: trimStr(
+        settings.warrantyPartsNote || DEFAULT_SITE_SETTINGS.warrantyPartsNote,
+        600,
+      ),
+      warrantyBatteriesNote: trimStr(
+        settings.warrantyBatteriesNote || DEFAULT_SITE_SETTINGS.warrantyBatteriesNote,
+        600,
+      ),
       termsScopeNote: trimStr(settings.termsScopeNote || DEFAULT_SITE_SETTINGS.termsScopeNote, 600),
       privacyIntroNote: trimStr(
         settings.privacyIntroNote || DEFAULT_SITE_SETTINGS.privacyIntroNote,
         600,
       ),
+      aiCustomInstructions: trimStr(settings.aiCustomInstructions || '', 1500),
       footerNote: trimStr(settings.footerNote || '', 240),
       updatedAt: serverTimestamp(),
     });
@@ -372,7 +543,7 @@ export async function importAdminBooking(payload: AdminImportBookingPayload): Pr
     estimatedMinutes: Math.max(0, Math.min(600, Math.round(payload.estimatedMinutes))),
     notes: trimStr(payload.notes || '', 1000),
     adminNotes: trimStr(payload.adminNotes || '', 1000),
-    status: payload.status,
+    status: normalizeBookingStatusValue(payload.status),
     createdAt: Timestamp.fromMillis(safeCreatedMs),
     updatedAt: serverTimestamp(),
   };
@@ -411,7 +582,7 @@ function mapBookingDoc(docSnap: QueryDocumentSnapshot): BookingRecord {
     estimatedMinutes: Number(d.estimatedMinutes ?? 0),
     notes: String(d.notes ?? ''),
     adminNotes: String(d.adminNotes ?? ''),
-    status: (d.status ?? 'new') as BookingStatus,
+    status: normalizeBookingStatusValue(d.status),
     customerUid:
       typeof d.customerUid === 'string' && d.customerUid.trim().length > 0
         ? d.customerUid
@@ -427,6 +598,73 @@ function mapBookingDoc(docSnap: QueryDocumentSnapshot): BookingRecord {
     createdAtIso: toIsoString(d.createdAt),
     updatedAtIso: toIsoString(d.updatedAt),
   };
+}
+
+function mapBookingSnapshotData(id: string, d: Record<string, unknown>): BookingRecord {
+  return {
+    id,
+    referenceId: String(d.referenceId ?? id),
+    riderName: String(d.riderName ?? ''),
+    contactEmail: String(d.contactEmail ?? ''),
+    contactPhone: String(d.contactPhone ?? ''),
+    scooterModel: String(d.scooterModel ?? ''),
+    address: String(d.address ?? ''),
+    preferredDay: (d.preferredDay ?? 'Saturday') as OperatingDay,
+    bookingDate:
+      typeof d.bookingDate === 'string' && isValidDateKey(d.bookingDate)
+        ? d.bookingDate
+        : undefined,
+    preferredWindow: (d.preferredWindow ?? '10:00 AM – 12:00 PM') as TimeWindow,
+    serviceIds: Array.isArray(d.serviceIds) ? d.serviceIds.map(String) : [],
+    serviceTitles: Array.isArray(d.serviceTitles) ? d.serviceTitles.map(String) : [],
+    estimatedLaborLabel: String(d.estimatedLaborLabel ?? ''),
+    estimatedMinutes: Number(d.estimatedMinutes ?? 0),
+    notes: String(d.notes ?? ''),
+    adminNotes: String(d.adminNotes ?? ''),
+    status: normalizeBookingStatusValue(d.status),
+    customerUid:
+      typeof d.customerUid === 'string' && d.customerUid.trim().length > 0
+        ? d.customerUid
+        : undefined,
+    confirmationSentAt:
+      typeof d.confirmationSentAt === 'string' && d.confirmationSentAt.trim().length > 0
+        ? d.confirmationSentAt
+        : undefined,
+    confirmationMessageId:
+      typeof d.confirmationMessageId === 'string' && d.confirmationMessageId.trim().length > 0
+        ? d.confirmationMessageId
+        : undefined,
+    createdAtIso: toIsoString(d.createdAt),
+    updatedAtIso: toIsoString(d.updatedAt),
+  };
+}
+
+export function subscribeBookingById(
+  bookingId: string,
+  onData: (booking: BookingRecord | null) => void,
+  onError?: (err: Error) => void,
+): Unsubscribe {
+  const safeId = bookingId.replace(/[^a-zA-Z0-9_-]/g, '-');
+  const path = `bookings/${safeId}`;
+  return onSnapshot(
+    doc(db, 'bookings', safeId),
+    (snap) => {
+      if (!snap.exists()) {
+        onData(null);
+        return;
+      }
+      onData(mapBookingSnapshotData(snap.id, snap.data() as Record<string, unknown>));
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.GET, path);
+      } catch (wrapped) {
+        if (onError && wrapped instanceof Error) {
+          onError(wrapped);
+        }
+      }
+    },
+  );
 }
 
 export async function createPublicBooking(payload: CreateBookingPayload): Promise<string> {
@@ -447,7 +685,7 @@ export async function createPublicBooking(payload: CreateBookingPayload): Promis
     estimatedMinutes: Math.max(0, Math.min(600, Math.round(payload.estimatedMinutes))),
     notes: trimStr(payload.notes || '', 1000),
     adminNotes: '',
-    status: 'new' as BookingStatus,
+    status: 'pending' as BookingStatus,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -583,7 +821,7 @@ export async function updateAdminBooking(
     estimatedMinutes: Math.max(0, Math.min(600, Math.round(updates.estimatedMinutes))),
     notes: trimStr(updates.notes, 1000),
     adminNotes: trimStr(updates.adminNotes, 1000),
-    status: updates.status,
+    status: normalizeBookingStatusValue(updates.status),
     updatedAt: serverTimestamp(),
   };
 
@@ -607,7 +845,7 @@ export async function updateAdminBookingStatus(
   const path = `bookings/${bookingId}`;
   try {
     await updateDoc(doc(db, 'bookings', bookingId), {
-      status,
+      status: normalizeBookingStatusValue(status),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -630,7 +868,7 @@ export async function markBookingConfirmationSent(
     updatedAt: serverTimestamp(),
   };
   if (options.status) {
-    payload.status = options.status;
+    payload.status = normalizeBookingStatusValue(options.status);
   }
   if (typeof options.adminNotes === 'string') {
     payload.adminNotes = trimStr(options.adminNotes, 1000);

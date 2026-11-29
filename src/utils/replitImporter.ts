@@ -11,6 +11,7 @@ import {
   type TimeWindow,
 } from '../data/scooterData';
 import { extractDateKeyFromRaw } from './bookingDates';
+import { normalizeBookingStatusValue } from './bookingStatus';
 
 export type ImportEntityType = 'bookings' | 'customers' | 'services';
 
@@ -436,33 +437,7 @@ export function parsePostgresTimestamp(raw: string, now: Date = new Date()): Dat
 }
 
 export function normalizeBookingStatus(raw: string): BookingStatus {
-  const norm = raw.trim().toLowerCase().replace(/[\s-]+/g, '_');
-  if (['completed', 'complete', 'done', 'finished', 'paid', 'closed'].includes(norm)) {
-    return 'completed';
-  }
-  if (['confirmed', 'scheduled', 'booked', 'approved', 'accepted'].includes(norm)) {
-    return 'confirmed';
-  }
-  if (
-    [
-      'ongoing',
-      'on_going',
-      'awaiting_parts',
-      'waiting_parts',
-      'parts_ordered',
-      'multi_day',
-      'follow_up',
-    ].includes(norm)
-  ) {
-    return 'ongoing';
-  }
-  if (['in_progress', 'inprogress', 'working', 'active', 'started', 'repairing'].includes(norm)) {
-    return 'in_progress';
-  }
-  if (['cancelled', 'canceled', 'void', 'declined', 'no_show'].includes(norm)) {
-    return 'cancelled';
-  }
-  return 'new';
+  return normalizeBookingStatusValue(raw);
 }
 
 export function normalizeOperatingDay(raw: string): { day: OperatingDay; defaulted: boolean } {

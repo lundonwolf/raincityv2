@@ -30,7 +30,7 @@ export function RiderProof({ settings, codeSnippets, onNavigate }: RiderProofPro
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-2xl space-y-3">
             <p className="font-mono text-xs tracking-wider text-[#A1A1AA]">
-              Google Business Profile · Live Customer Reviews
+              {settings.reviewsEyebrow}
             </p>
             <h1
               id="reviews-heading"
@@ -66,10 +66,10 @@ export function RiderProof({ settings, codeSnippets, onNavigate }: RiderProofPro
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-3.5">
               <div className="space-y-0.5">
                 <div className="font-mono text-xs text-[#52525B]">
-                  VERIFIED GOOGLE REVIEWS · LIVE FEED
+                  {settings.reviewsWidgetKicker}
                 </div>
                 <h2 className="text-lg sm:text-xl font-semibold text-[#121214]">
-                  What Seattle riders say on Google
+                  {settings.reviewsWidgetHeading}
                 </h2>
               </div>
             </div>

@@ -97,14 +97,14 @@ export function HomePage({
                   onClick={() => onNavigate('/book')}
                   className="min-h-[46px] px-6 py-2.5 rounded-[12px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                 >
-                  Book Mobile Repair
+                  {settings.heroPrimaryCta}
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('/pricing')}
                   className="min-h-[46px] px-5 py-2.5 rounded-[12px] border border-white/15 hover:bg-white/8 text-sm font-semibold text-[#F4F4F0] inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                 >
-                  View Pricing Menu
+                  {settings.heroSecondaryCta}
                   <ArrowRight className="w-4 h-4 text-[#A1A1AA]" aria-hidden="true" />
                 </button>
               </div>
@@ -165,8 +165,11 @@ export function HomePage({
 
         {/* Dedicated Page Launchpad Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-2">
-          {PAGE_DIRECTORY.map((card) => {
+          {PAGE_DIRECTORY.map((card, idx) => {
             const isLight = card.tone === 'light';
+            const title = settings.homeCardTitles?.[idx] || card.title;
+            const description = settings.homeCardDescriptions?.[idx] || card.description;
+            const cta = settings.homeCardCtas?.[idx] || card.cta;
             return (
               <button
                 key={card.route}
@@ -186,13 +189,13 @@ export function HomePage({
                   >
                     MODULE {card.index}
                   </span>
-                  <h2 className="text-lg font-semibold leading-snug">{card.title}</h2>
+                  <h2 className="text-lg font-semibold leading-snug">{title}</h2>
                   <p
                     className={`text-xs leading-relaxed ${
                       isLight ? 'text-[#3F3F46]' : 'text-[#A1A1AA]'
                     }`}
                   >
-                    {card.description}
+                    {description}
                   </p>
                 </div>
 
@@ -201,7 +204,7 @@ export function HomePage({
                     isLight ? 'text-[#121214]' : 'text-[#F4F4F0]'
                   } group-hover:text-[#E8452C] transition-colors`}
                 >
-                  {card.cta}
+                  {cta}
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
               </button>

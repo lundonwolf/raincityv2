@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
-import type { SiteSettings } from '../data/scooterData';
+import { ALL_WEEKDAYS, type SiteSettings } from '../data/scooterData';
+import { formatOperatingDaysSummary } from '../utils/bookingDates';
 import { getSeattleScheduleStatus } from '../utils/repairCalculator';
 import { DotGlyph } from './DotGlyph';
 
 interface ClockWidgetProps {
   settings: SiteSettings;
 }
+
+const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
 
 export function ClockWidget({ settings }: ClockWidgetProps) {
   const [now, setNow] = useState<Date>(() => new Date());
@@ -15,8 +18,12 @@ export function ClockWidget({ settings }: ClockWidgetProps) {
     return () => window.clearInterval(timer);
   }, []);
 
-  const schedule = getSeattleScheduleStatus(now);
+  const schedule = getSeattleScheduleStatus(now, {
+    operatingDays: settings.operatingDays,
+    blackoutDates: settings.blackoutDates,
+  });
   const phoneHref = `tel:+1${settings.phoneDisplay.replace(/\D/g, '')}`;
+  const openSet = new Set(settings.operatingDays);
 
   return (
     <div className="bg-[#F4F4F0] text-[#121214] rounded-[20px] p-5 border border-black/10 grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-5 items-center">
@@ -47,8 +54,16 @@ export function ClockWidget({ settings }: ClockWidgetProps) {
           <span className="font-mono text-xs font-medium text-[#52525B] tracking-wide">
             SEATTLE PT · {schedule.dayLabel}
           </span>
-          <span className="font-mono text-xs font-semibold text-[#121214]">
-            {schedule.isOpenNow ? 'Open Today' : 'By Appointment'}
+          <span
+            className={`font-mono text-xs font-semibold ${
+              schedule.isBlackoutToday ? 'text-[#E8452C]' : 'text-[#121214]'
+            }`}
+          >
+            {schedule.isBlackoutToday
+              ? 'Closed Today'
+              : schedule.isOpenNow
+                ? 'Open Today'
+                : 'By Appointment'}
           </span>
         </div>
 
@@ -58,26 +73,22 @@ export function ClockWidget({ settings }: ClockWidgetProps) {
         <div className="flex items-center justify-between gap-3 pt-1">
           <div
             className="flex items-center gap-1.5"
-            aria-label="Operating days Monday, Friday, Saturday, Sunday"
+            aria-label={`Operating days: ${formatOperatingDaysSummary(settings.operatingDays)}`}
           >
-            {[
-              { d: 'M', active: true },
-              { d: 'T', active: false },
-              { d: 'W', active: false },
-              { d: 'T', active: false },
-              { d: 'F', active: true },
-              { d: 'S', active: true },
-              { d: 'S', active: true },
-            ].map((item, idx) => (
-              <span
-                key={idx}
-                className={`w-5 h-5 rounded text-[11px] font-mono font-semibold inline-flex items-center justify-center ${
-                  item.active ? 'bg-[#121214] text-[#F4F4F0]' : 'bg-black/8 text-[#71717A]'
-                }`}
-              >
-                {item.d}
-              </span>
-            ))}
+            {ALL_WEEKDAYS.map((dayName, idx) => {
+              const active = openSet.has(dayName);
+              return (
+                <span
+                  key={dayName}
+                  title={`${dayName}: ${active ? 'Open for bookings' : 'Closed'}`}
+                  className={`w-5 h-5 rounded text-[11px] font-mono font-semibold inline-flex items-center justify-center ${
+                    active ? 'bg-[#121214] text-[#F4F4F0]' : 'bg-black/8 text-[#71717A]'
+                  }`}
+                >
+                  {DAY_LETTERS[idx]}
+                </span>
+              );
+            })}
           </div>
           <a
             href={phoneHref}

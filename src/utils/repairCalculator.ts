@@ -10,7 +10,13 @@ import {
   type ServiceCategory,
   type TimeWindow,
 } from '../data/scooterData';
-import { getOperatingDayFromDateKey, isValidDateKey } from './bookingDates';
+import {
+  formatOperatingDaysSummary,
+  getOperatingDayFromDateKey,
+  getTodayPacificDateKey,
+  isBlackoutDate,
+  isValidDateKey,
+} from './bookingDates';
 
 export interface RepairEstimate {
   selectedServices: ScooterService[];
@@ -43,6 +49,13 @@ export interface BookingValidationResult {
   errors: Partial<Record<keyof BookingFormInput, string>>;
 }
 
+export interface BookingAvailabilityConfig {
+  operatingDays?: readonly string[];
+  bookingTimeSlots?: readonly string[];
+  blackoutDates?: readonly string[];
+  blackoutNotice?: string;
+}
+
 export interface SeattleScheduleStatus {
   hours: string;
   minutes: string;
@@ -50,6 +63,7 @@ export interface SeattleScheduleStatus {
   timeString: string;
   dayLabel: string;
   isOpenNow: boolean;
+  isBlackoutToday: boolean;
   statusLabel: string;
 }
 
@@ -168,8 +182,21 @@ export function calculateRepairEstimate(
   };
 }
 
-export function validateBookingForm(input: BookingFormInput): BookingValidationResult {
+export function validateBookingForm(
+  input: BookingFormInput,
+  availability?: BookingAvailabilityConfig,
+): BookingValidationResult {
   const errors: Partial<Record<keyof BookingFormInput, string>> = {};
+  const activeOperatingDays =
+    availability?.operatingDays && availability.operatingDays.length > 0
+      ? availability.operatingDays
+      : OPERATING_DAYS;
+  const activeTimeSlots =
+    availability?.bookingTimeSlots && availability.bookingTimeSlots.length > 0
+      ? availability.bookingTimeSlots
+      : TIME_WINDOWS;
+  const activeBlackoutDates = availability?.blackoutDates ?? [];
+  const daysSummary = formatOperatingDaysSummary(activeOperatingDays);
 
   if (!input.selectedServiceIds || input.selectedServiceIds.length === 0) {
     errors.selectedServiceIds = 'Select at least one service package or labor item.';
@@ -202,18 +229,21 @@ export function validateBookingForm(input: BookingFormInput): BookingValidationR
     const trimmedDate = input.bookingDate.trim();
     if (!trimmedDate || !isValidDateKey(trimmedDate)) {
       errors.bookingDate = 'Choose a valid appointment date.';
-    } else if (!getOperatingDayFromDateKey(trimmedDate)) {
+    } else if (isBlackoutDate(trimmedDate, activeBlackoutDates)) {
       errors.bookingDate =
-        'We operate Mon, Fri, Sat, and Sun — please choose one of those dates.';
+        availability?.blackoutNotice?.trim() ||
+        'This date is unavailable (shop closed / blackout date). Please pick another open date.';
+    } else if (!getOperatingDayFromDateKey(trimmedDate, activeOperatingDays)) {
+      errors.bookingDate = `We currently book on ${daysSummary} — please choose one of those dates.`;
     }
   }
 
-  if (!input.preferredDay || !OPERATING_DAYS.includes(input.preferredDay)) {
-    errors.preferredDay = 'Choose an operating day (Mon, Fri, Sat, or Sun).';
+  if (!input.preferredDay || !activeOperatingDays.includes(input.preferredDay)) {
+    errors.preferredDay = `Choose an operating day (${daysSummary}).`;
   }
 
-  if (!input.preferredWindow || !TIME_WINDOWS.includes(input.preferredWindow)) {
-    errors.preferredWindow = 'Choose an arrival window between 10:00 AM and 5:00 PM.';
+  if (!input.preferredWindow || !activeTimeSlots.includes(input.preferredWindow)) {
+    errors.preferredWindow = 'Choose an available arrival window.';
   }
 
   return {
@@ -303,7 +333,10 @@ export function formatDuration(minutes: number): string {
   return remainder === 0 ? `${hours} hr` : `${hours} hr ${remainder} min`;
 }
 
-export function getSeattleScheduleStatus(now: Date = new Date()): SeattleScheduleStatus {
+export function getSeattleScheduleStatus(
+  now: Date = new Date(),
+  availability?: Pick<BookingAvailabilityConfig, 'operatingDays' | 'blackoutDates'>,
+): SeattleScheduleStatus {
   const timeFormatter = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Los_Angeles',
     hour: '2-digit',
@@ -329,9 +362,13 @@ export function getSeattleScheduleStatus(now: Date = new Date()): SeattleSchedul
   const hour12 = hourNum % 12 === 0 ? 12 : hourNum % 12;
   const hour12Str = String(hour12);
 
+  const activeOperatingDays = availability?.operatingDays ?? OPERATING_DAYS;
+  const activeBlackoutDates = availability?.blackoutDates ?? [];
+  const todayKey = getTodayPacificDateKey(now);
+  const isBlackoutToday = isBlackoutDate(todayKey, activeBlackoutDates);
   const weekdayLong = weekdayLongFormatter.format(now);
-  const isOperatingDay = (OPERATING_DAYS as readonly string[]).includes(weekdayLong);
-  const isOpenNow = isOperatingDay && hourNum >= 10 && hourNum < 17;
+  const isOperatingDay = activeOperatingDays.includes(weekdayLong);
+  const isOpenNow = !isBlackoutToday && isOperatingDay && hourNum >= 10 && hourNum < 17;
 
   return {
     hours: hour12Str,
@@ -340,8 +377,11 @@ export function getSeattleScheduleStatus(now: Date = new Date()): SeattleSchedul
     timeString: `${hour12Str}:${minuteStr} ${period}`,
     dayLabel: dayFormatter.format(now).toUpperCase(),
     isOpenNow,
-    statusLabel: isOpenNow
-      ? 'Dispatch Open · 10:00 AM–5:00 PM PT'
-      : 'Next Dispatch · Mon, Fri–Sun 10:00 AM–5:00 PM',
+    isBlackoutToday,
+    statusLabel: isBlackoutToday
+      ? 'Closed Today · Blackout Date'
+      : isOpenNow
+        ? 'Dispatch Open · 10:00 AM–5:00 PM PT'
+        : `Next Dispatch · ${formatOperatingDaysSummary(activeOperatingDays)} 10:00 AM–5:00 PM`,
   };
 }

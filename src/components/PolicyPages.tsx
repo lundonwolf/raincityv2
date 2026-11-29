@@ -84,11 +84,9 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
                   Covers defects directly resulting from work performed by {settings.businessName}:
                 </p>
                 <ul className="space-y-2 text-sm text-[#D4D4D8]">
-                  <li>· Improper component installation or incorrect assembly.</li>
-                  <li>· A fastener, brake caliper, or electrical connection improperly secured.</li>
-                  <li>
-                    · A repaired condition recurring because the original workmanship was defective.
-                  </li>
+                  {settings.warrantyCoveredItems.map((item) => (
+                    <li key={item}>· {item}</li>
+                  ))}
                 </ul>
               </article>
 
@@ -97,16 +95,9 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
                   2. What Is Not Covered
                 </h2>
                 <ul className="space-y-2 text-sm text-[#D4D4D8]">
-                  <li>· New or unrelated failures, crashes, impacts, road debris, or punctures.</li>
-                  <li>· Normal wear and tear on brake pads, tires, tubes, or consumables.</li>
-                  <li>
-                    · Water exposure, corrosion, overloading, abuse, heat damage, or incompatible
-                    chargers.
-                  </li>
-                  <li>
-                    · Post-repair modifications by the owner or another repair provider, or
-                    continued riding after a known warning defect.
-                  </li>
+                  {settings.warrantyExcludedItems.map((item) => (
+                    <li key={item}>· {item}</li>
+                  ))}
                 </ul>
               </article>
 
@@ -114,16 +105,12 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
                 <h2 className="text-lg font-semibold text-[#F4F4F0]">
                   3. Parts & Customer-Supplied Parts
                 </h2>
-                <p className="text-sm text-[#D4D4D8] leading-relaxed">
-                  Replacement parts purchased through {settings.businessName} carry the warranty
-                  offered by the applicable manufacturer or distributor. We assist with valid
-                  supplier claims, though supplier decisions govern replacement approvals.
+                <p className="text-sm text-[#D4D4D8] leading-relaxed whitespace-pre-line">
+                  {settings.warrantyPartsNote}
                 </p>
                 <p className="text-sm text-[#A1A1AA] leading-relaxed">
-                  Parts supplied by the customer carry no parts warranty from{' '}
-                  {settings.businessName}; we warrant only our installation workmanship. Additional
-                  labor to diagnose, remove, or swap defective or incompatible customer-supplied
-                  parts is billed at ${settings.hourlyRate}/hour.
+                  Additional labor to diagnose, remove, or swap defective or incompatible
+                  customer-supplied parts is billed at ${settings.hourlyRate}/hour.
                 </p>
               </article>
 
@@ -131,14 +118,8 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
                 <h2 className="text-lg font-semibold text-[#F4F4F0]">
                   4. Batteries & Special-Order Returns
                 </h2>
-                <p className="text-sm text-[#D4D4D8] leading-relaxed">
-                  Lithium-ion batteries naturally degrade with age, charge cycles, storage habits,
-                  and weather exposure. Complete OEM-compatible battery pack replacements are
-                  offered; internal cell rebuilding is outside our service menu.
-                </p>
-                <p className="text-sm text-[#A1A1AA] leading-relaxed">
-                  Special-order parts may require an approved deposit and are subject to supplier
-                  return windows and restocking fees once installed or opened.
+                <p className="text-sm text-[#D4D4D8] leading-relaxed whitespace-pre-line">
+                  {settings.warrantyBatteriesNote}
                 </p>
               </article>
             </div>

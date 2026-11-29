@@ -110,7 +110,9 @@ test('mapRowsToServices normalizes categories, pricing types, and active flags',
 });
 
 test('normalizeBookingStatus and parsePostgresTimestamp clamp future dates safely', () => {
-  assert.equal(normalizeBookingStatus('in-progress'), 'in_progress');
+  assert.equal(normalizeBookingStatus('pending'), 'pending');
+  assert.equal(normalizeBookingStatus('new'), 'pending');
+  assert.equal(normalizeBookingStatus('in-progress'), 'ongoing');
   assert.equal(normalizeBookingStatus('ongoing'), 'ongoing');
   assert.equal(normalizeBookingStatus('awaiting parts'), 'ongoing');
   assert.equal(normalizeBookingStatus('canceled'), 'cancelled');

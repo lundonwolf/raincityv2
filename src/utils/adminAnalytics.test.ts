@@ -27,7 +27,7 @@ function makeBooking(overrides: Partial<BookingRecord>): BookingRecord {
     estimatedMinutes: overrides.estimatedMinutes ?? 45,
     notes: overrides.notes ?? '',
     adminNotes: overrides.adminNotes ?? '',
-    status: overrides.status ?? 'new',
+    status: overrides.status ?? 'pending',
     createdAtIso: overrides.createdAtIso ?? '2026-11-26T18:00:00.000Z',
     updatedAtIso: overrides.updatedAtIso ?? '2026-11-26T18:00:00.000Z',
   };
@@ -58,7 +58,7 @@ const SAMPLE_BOOKINGS: BookingRecord[] = [
     id: 'b-4d-ago',
     createdAtIso: '2026-11-22T20:00:00.000Z', // Nov 22 PST
     preferredDay: 'Saturday',
-    status: 'in_progress',
+    status: 'ongoing',
     serviceIds: ['electrical-diagnosis'],
     serviceTitles: ['Electrical Diagnosis'],
     estimatedMinutes: 40,
@@ -120,23 +120,29 @@ describe('adminAnalytics', () => {
     const statuses = buildStatusBreakdown(SAMPLE_BOOKINGS, 'all', FIXED_NOW);
     assert.equal(statuses.find((s) => s.status === 'completed')?.count, 1);
     assert.equal(statuses.find((s) => s.status === 'cancelled')?.count, 1);
-    assert.equal(statuses.find((s) => s.status === 'new')?.count, 0);
-    assert.equal(statuses.find((s) => s.status === 'ongoing')?.count, 0);
+    assert.equal(statuses.find((s) => s.status === 'pending')?.count, 0);
+    assert.equal(statuses.find((s) => s.status === 'ongoing')?.count, 1);
 
-    const withOngoing = [
+    const withPendingAndOngoing = [
       ...SAMPLE_BOOKINGS,
       makeBooking({
-        id: 'b-ongoing-1',
+        id: 'b-pending-1',
         createdAtIso: '2026-11-25T18:00:00.000Z',
         bookingDate: '2026-11-28',
         preferredDay: 'Saturday',
-        status: 'ongoing',
+        status: 'pending',
       }),
     ];
-    const statusesWithOngoing = buildStatusBreakdown(withOngoing, 'all', FIXED_NOW);
-    assert.equal(statusesWithOngoing.find((s) => s.status === 'ongoing')?.count, 1);
-    const summaryWithOngoing = summarizeBookingAnalytics(withOngoing, SCOOTER_SERVICES, '7d', FIXED_NOW);
-    assert.equal(summaryWithOngoing.activeBookings, 3);
+    const statusesWithPending = buildStatusBreakdown(withPendingAndOngoing, 'all', FIXED_NOW);
+    assert.equal(statusesWithPending.find((s) => s.status === 'pending')?.count, 1);
+    assert.equal(statusesWithPending.find((s) => s.status === 'ongoing')?.count, 1);
+    const summaryWithPending = summarizeBookingAnalytics(
+      withPendingAndOngoing,
+      SCOOTER_SERVICES,
+      '7d',
+      FIXED_NOW,
+    );
+    assert.equal(summaryWithPending.activeBookings, 3);
   });
 
   it('summarizes KPIs and handles empty bookings safely', () => {

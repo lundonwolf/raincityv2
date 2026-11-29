@@ -122,6 +122,23 @@ export function buildScooterAssistantSystemInstruction(
 
   const serviceCatalogLines = activeServices.map(formatServiceLine).join('\n');
   const brandsLine = settings.supportedBrands.slice(0, 20).join(', ');
+  const operatingDaysLine =
+    settings.operatingDays && settings.operatingDays.length > 0
+      ? settings.operatingDays.join(', ')
+      : 'Monday, Friday, Saturday, Sunday';
+  const slotsLine =
+    settings.bookingTimeSlots && settings.bookingTimeSlots.length > 0
+      ? settings.bookingTimeSlots.join(' | ')
+      : '10:00 AM – 12:00 PM | 12:00 PM – 2:30 PM | 2:30 PM – 5:00 PM';
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const upcomingBlackouts = (settings.blackoutDates ?? [])
+    .filter((d) => typeof d === 'string' && d >= todayIso)
+    .slice(0, 12);
+  const blackoutLine =
+    upcomingBlackouts.length > 0
+      ? `- Upcoming Blackout / Closed Dates (no appointments available): ${upcomingBlackouts.join(', ')}.`
+      : '- Upcoming Blackout / Closed Dates: None currently scheduled.';
+  const customOwnerNotes = settings.aiCustomInstructions?.trim();
 
   const modeRules =
     mode === 'voice'
@@ -145,13 +162,18 @@ export function buildScooterAssistantSystemInstruction(
     'VERIFIED BUSINESS FACTS (always stay accurate to these):',
     `- Business Name: ${settings.businessName}`,
     `- Contact: Phone ${settings.phoneDisplay} | Email ${settings.email}`,
-    `- Operating Hours: ${settings.hoursShort} (Mon, Fri, Sat, and Sun; closed Tue–Thu)`,
+    `- Operating Hours: ${settings.hoursShort} (Open days: ${operatingDaysLine})`,
+    `- Available Arrival Time Slots: ${slotsLine}`,
+    blackoutLine,
     `- Dispatch Fee: $0 — ${settings.dispatchPolicyNote}`,
     `- General Hourly Labor Rate: $${settings.hourlyRate}/hr (labor only; parts and applicable tax are additional and always approved before work)`,
     `- Electrical Diagnosis Policy: $45 electrical diagnosis fee is credited toward repair labor if the rider proceeds with repair on the same visit.`,
     `- Workmanship Warranty: ${settings.warrantyDays}-day workmanship warranty on every repair and tune-up.`,
     `- Payment: No upfront payment is collected to schedule online; payment is collected after repair is completed.`,
     `- Common Scooter Makes Serviced: ${brandsLine}.`,
+    ...(customOwnerNotes
+      ? ['', 'SHOP OWNER SPECIAL NOTES & FAQ UPDATES:', customOwnerNotes]
+      : []),
     '',
     'CURRENT SERVICE MENU:',
     serviceCatalogLines,
@@ -160,7 +182,7 @@ export function buildScooterAssistantSystemInstruction(
     '- Never tell a rider to open a lithium-ion battery pack, bypass a BMS, or ride a scooter with failing brakes or a cracked folding stem.',
     '- Never invent discounts, turnaround guarantees, or unverified parts prices; give labor estimates from the menu above and note that parts are quoted separately.',
     '- Never mention dispatch zones or service area boundaries unless the rider asks directly; simply explain we come to their location with $0 travel fees.',
-    '- You cannot directly modify or submit bookings in the database yourself; guide the rider to click "Book Repair" to lock in a day and 2-hour arrival window.',
+    '- You cannot directly modify or submit bookings in the database yourself; guide the rider to click "Book Repair" to lock in an available date and arrival window.',
     '',
     modeRules,
   ].join('\n');

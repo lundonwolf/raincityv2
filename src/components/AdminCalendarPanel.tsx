@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
+  Ban,
   Calendar as CalendarIcon,
+  CalendarClock,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -10,22 +12,33 @@ import {
   Trash2,
   Wrench,
 } from 'lucide-react';
-import type { BookingRecord, BookingStatus } from '../data/scooterData';
+import type { BookingRecord, BookingStatus, SiteSettings } from '../data/scooterData';
 import {
   buildMonthCalendarGrid,
   formatBookingDate,
   formatBookingDateShort,
+  formatOperatingDaysSummary,
   getBookingsMissingDate,
   getMonthTitle,
   getOngoingBookings,
   getTodayPacificDateKey,
   getUpcomingDatedBookings,
+  isBlackoutDate,
   isValidDateKey,
 } from '../utils/bookingDates';
+import {
+  ALL_BOOKING_STATUSES,
+  BOOKING_STATUS_LABELS,
+  BOOKING_STATUS_META,
+} from '../utils/bookingStatus';
 
 interface AdminCalendarPanelProps {
   bookings: BookingRecord[];
+  settings: SiteSettings;
   updatingStatusId: string | null;
+  togglingBlackout?: boolean;
+  onToggleBlackoutDate?: (dateKey: string) => Promise<void>;
+  onOpenAvailability?: () => void;
   onQuickStatusChange: (booking: BookingRecord, nextStatus: BookingStatus) => Promise<void>;
   onEditBooking: (booking: BookingRecord) => void;
   onOpenConfirm: (booking: BookingRecord) => void;
@@ -35,41 +48,27 @@ interface AdminCalendarPanelProps {
 
 const WEEKDAY_HEADERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
-const STATUS_OPTIONS: { value: BookingStatus; label: string }[] = [
-  { value: 'new', label: 'New' },
-  { value: 'confirmed', label: 'Confirmed' },
-  { value: 'in_progress', label: 'In Progress' },
-  { value: 'ongoing', label: 'Ongoing' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'cancelled', label: 'Cancelled' },
-];
+const STATUS_OPTIONS: { value: BookingStatus; label: string }[] = ALL_BOOKING_STATUSES.map(
+  (value) => ({ value, label: BOOKING_STATUS_LABELS[value] }),
+);
 
 const STATUS_DOT_COLOR: Record<BookingStatus, string> = {
-  new: 'bg-[#E8452C]',
-  confirmed: 'bg-emerald-400',
-  in_progress: 'bg-[#4A82E8]',
-  ongoing: 'bg-amber-400',
-  completed: 'bg-[#71717A]',
-  cancelled: 'bg-[#52525B]',
+  pending: BOOKING_STATUS_META.pending.dotColorClass,
+  confirmed: BOOKING_STATUS_META.confirmed.dotColorClass,
+  ongoing: BOOKING_STATUS_META.ongoing.dotColorClass,
+  completed: BOOKING_STATUS_META.completed.dotColorClass,
+  cancelled: BOOKING_STATUS_META.cancelled.dotColorClass,
 };
 
 const STATUS_CHIP_CLASS: Record<BookingStatus, string> = {
-  new: 'bg-[#E8452C]/20 text-[#FCA5A5] border-[#E8452C]/40',
-  confirmed: 'bg-emerald-500/18 text-emerald-300 border-emerald-500/35',
-  in_progress: 'bg-[#4A82E8]/20 text-[#93C5FD] border-[#4A82E8]/40',
-  ongoing: 'bg-amber-500/20 text-amber-200 border-amber-400/45',
-  completed: 'bg-white/8 text-[#A1A1AA] border-white/10',
-  cancelled: 'bg-white/5 text-[#71717A] border-white/10 line-through',
+  pending: BOOKING_STATUS_META.pending.calendarChipClass,
+  confirmed: BOOKING_STATUS_META.confirmed.calendarChipClass,
+  ongoing: BOOKING_STATUS_META.ongoing.calendarChipClass,
+  completed: BOOKING_STATUS_META.completed.calendarChipClass,
+  cancelled: BOOKING_STATUS_META.cancelled.calendarChipClass,
 };
 
-const STATUS_LABEL_MAP: Record<BookingStatus, string> = {
-  new: 'New',
-  confirmed: 'Confirmed',
-  in_progress: 'In Progress',
-  ongoing: 'Ongoing',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-};
+const STATUS_LABEL_MAP: Record<BookingStatus, string> = BOOKING_STATUS_LABELS;
 
 function shortWindowLabel(win: string): string {
   if (win.startsWith('10:')) return '10a';
@@ -80,7 +79,11 @@ function shortWindowLabel(win: string): string {
 
 export function AdminCalendarPanel({
   bookings,
+  settings,
   updatingStatusId,
+  togglingBlackout = false,
+  onToggleBlackoutDate,
+  onOpenAvailability,
   onQuickStatusChange,
   onEditBooking,
   onOpenConfirm,
@@ -108,9 +111,19 @@ export function AdminCalendarPanel({
   }, [bookings, statusFilter]);
 
   const cells = useMemo(
-    () => buildMonthCalendarGrid(viewYear, viewMonth, todayKey, visibleBookings),
-    [viewYear, viewMonth, todayKey, visibleBookings],
+    () =>
+      buildMonthCalendarGrid(
+        viewYear,
+        viewMonth,
+        todayKey,
+        visibleBookings,
+        settings.operatingDays,
+        settings.blackoutDates,
+      ),
+    [viewYear, viewMonth, todayKey, visibleBookings, settings.operatingDays, settings.blackoutDates],
   );
+
+  const selectedIsBlackout = isBlackoutDate(selectedDateKey, settings.blackoutDates);
 
   const selectedDayBookings = useMemo(() => {
     const match = cells.find((c) => c.dateKey === selectedDateKey);
@@ -195,8 +208,8 @@ export function AdminCalendarPanel({
               {getMonthTitle(viewYear, viewMonth)}
             </h2>
             <p className="font-mono text-[11px] text-[#A1A1AA]">
-              {monthBookingCount} SCHEDULED THIS MONTH · {ongoingBookings.length} ONGOING / IN
-              PROGRESS · {upcomingBookings.length} UPCOMING
+              {monthBookingCount} SCHEDULED THIS MONTH · {ongoingBookings.length} ONGOING ·{' '}
+              {upcomingBookings.length} UPCOMING
             </p>
           </div>
         </div>
@@ -207,9 +220,8 @@ export function AdminCalendarPanel({
             [
               { id: 'active', label: 'Active' },
               { id: 'all', label: 'All' },
-              { id: 'new', label: 'New' },
+              { id: 'pending', label: 'Pending' },
               { id: 'confirmed', label: 'Confirmed' },
-              { id: 'in_progress', label: 'In Progress' },
               { id: 'ongoing', label: 'Ongoing' },
               { id: 'completed', label: 'Completed' },
             ] as const
@@ -236,7 +248,7 @@ export function AdminCalendarPanel({
         <div className="rounded-[22px] bg-[#131316] border border-white/10 p-4 sm:p-5 space-y-3">
           <div className="grid grid-cols-7 gap-1.5 text-center font-mono text-[11px] text-[#A1A1AA] pb-1">
             {WEEKDAY_HEADERS.map((day) => {
-              const isOpen = day === 'Mon' || day === 'Fri' || day === 'Sat' || day === 'Sun';
+              const isOpen = settings.operatingDays.some((d) => d.startsWith(day));
               return (
                 <div key={day} className="py-1">
                   <span className={isOpen ? 'text-[#F4F4F0] font-semibold' : 'text-[#71717A]'}>
@@ -255,16 +267,18 @@ export function AdminCalendarPanel({
                   key={cell.dateKey}
                   type="button"
                   onClick={() => setSelectedDateKey(cell.dateKey)}
-                  aria-label={`${formatBookingDate(cell.dateKey)}, ${cell.bookings.length} booking${cell.bookings.length === 1 ? '' : 's'}`}
+                  aria-label={`${formatBookingDate(cell.dateKey)}${cell.isBlackout ? ', Blackout date' : ''}, ${cell.bookings.length} booking${cell.bookings.length === 1 ? '' : 's'}`}
                   aria-pressed={isSelected}
                   className={`min-h-[96px] sm:min-h-[112px] p-2 rounded-[12px] border text-left flex flex-col gap-1.5 transition-colors cursor-pointer ${
                     isSelected
                       ? 'bg-[#1D1D25] border-[#E8452C] ring-1 ring-[#E8452C]'
-                      : cell.inCurrentMonth
-                        ? cell.isOperatingDay
-                          ? 'bg-[#17171C] border-white/12 hover:border-white/30'
-                          : 'bg-[#111114] border-white/6 hover:border-white/20'
-                        : 'bg-[#0C0C0E] border-white/5 opacity-55 hover:opacity-80'
+                      : cell.isBlackout
+                        ? 'bg-[#261314] border-[#E8452C]/45 hover:border-[#E8452C]'
+                        : cell.inCurrentMonth
+                          ? cell.isOperatingDay
+                            ? 'bg-[#17171C] border-white/12 hover:border-white/30'
+                            : 'bg-[#111114] border-white/6 hover:border-white/20'
+                          : 'bg-[#0C0C0E] border-white/5 opacity-55 hover:opacity-80'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1 w-full">
@@ -272,18 +286,27 @@ export function AdminCalendarPanel({
                       className={`font-mono text-xs tabular-nums inline-flex items-center justify-center rounded-md ${
                         cell.isToday
                           ? 'bg-[#E8452C] text-white font-bold px-1.5 py-0.5'
-                          : cell.inCurrentMonth
-                            ? 'text-[#F4F4F0] font-semibold'
-                            : 'text-[#71717A]'
+                          : cell.isBlackout
+                            ? 'text-[#FCA5A5] font-semibold'
+                            : cell.inCurrentMonth
+                              ? 'text-[#F4F4F0] font-semibold'
+                              : 'text-[#71717A]'
                       }`}
                     >
                       {cell.dayNumber}
                     </span>
-                    {cell.bookings.length > 0 && (
-                      <span className="font-mono text-[10px] text-[#A1A1AA] tabular-nums">
-                        {cell.bookings.length}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1">
+                      {cell.isBlackout && (
+                        <span className="font-mono text-[9px] font-bold uppercase px-1 py-0.5 rounded bg-[#E8452C]/25 text-[#FCA5A5]">
+                          OFF
+                        </span>
+                      )}
+                      {cell.bookings.length > 0 && (
+                        <span className="font-mono text-[10px] text-[#A1A1AA] tabular-nums">
+                          {cell.bookings.length}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="space-y-1 w-full overflow-hidden">
@@ -324,8 +347,12 @@ export function AdminCalendarPanel({
                 {s.label}
               </span>
             ))}
+            <span className="inline-flex items-center gap-1.5 text-[#FCA5A5]">
+              <span className="w-2 h-2 rounded-sm bg-[#E8452C]/70" aria-hidden="true" />
+              Blackout (OFF)
+            </span>
             <span className="ml-auto text-[10px] text-[#71717A]">
-              Highlighted columns: Mon, Fri, Sat, Sun operating days
+              Open days: {formatOperatingDaysSummary(settings.operatingDays)}
             </span>
           </div>
         </div>
@@ -349,6 +376,50 @@ export function AdminCalendarPanel({
                 {selectedDayBookings.length === 1 ? 'BOOKING' : 'BOOKINGS'}
               </span>
             </div>
+
+            {/* 1-Click Blackout & Availability Controls */}
+            {(onToggleBlackoutDate || onOpenAvailability) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-white border border-black/10 px-3.5 py-2.5">
+                <div className="text-xs">
+                  {selectedIsBlackout ? (
+                    <span className="font-semibold text-[#C82A14]">
+                      Blackout active — online booking is blocked on this date.
+                    </span>
+                  ) : (
+                    <span className="text-[#52525B]">
+                      Need the day off? Block this date from online bookings.
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {onToggleBlackoutDate && (
+                    <button
+                      type="button"
+                      disabled={togglingBlackout}
+                      onClick={() => onToggleBlackoutDate(selectedDateKey)}
+                      className={`min-h-[32px] px-3 py-1 rounded-[8px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+                        selectedIsBlackout
+                          ? 'bg-[#121214] text-[#F4F4F0] hover:bg-[#27272A]'
+                          : 'bg-[#E8452C]/12 text-[#991B1B] border border-[#E8452C]/35 hover:bg-[#E8452C]/20'
+                      }`}
+                    >
+                      <Ban className="w-3 h-3" aria-hidden="true" />
+                      {selectedIsBlackout ? 'Remove Blackout' : 'Blackout Date'}
+                    </button>
+                  )}
+                  {onOpenAvailability && (
+                    <button
+                      type="button"
+                      onClick={onOpenAvailability}
+                      className="min-h-[32px] px-2.5 py-1 rounded-[8px] border border-black/15 hover:bg-black/5 text-xs font-semibold text-[#121214] inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <CalendarClock className="w-3 h-3" aria-hidden="true" />
+                      Slots &amp; Rules
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
             {selectedDayBookings.length === 0 ? (
               <p className="text-xs text-[#52525B] py-4">
@@ -468,13 +539,13 @@ export function AdminCalendarPanel({
             <div className="flex items-center justify-between gap-2">
               <div className="font-mono text-xs text-amber-300 font-semibold flex items-center gap-1.5">
                 <Wrench className="w-3.5 h-3.5" aria-hidden="true" />
-                ONGOING &amp; ACTIVE REPAIRS ({ongoingBookings.length})
+                ONGOING REPAIRS ({ongoingBookings.length})
               </div>
             </div>
 
             {ongoingBookings.length === 0 ? (
               <p className="text-xs text-[#A1A1AA]">
-                No repairs currently marked Ongoing or In Progress. Set any multi-day or
+                No repairs currently marked Ongoing. Transition any active, multi-day, or
                 parts-ordered job to <strong>Ongoing</strong> to keep it pinned here.
               </p>
             ) : (

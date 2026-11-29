@@ -3,14 +3,18 @@ import assert from 'node:assert/strict';
 import type { BookingRecord } from '../data/scooterData';
 import {
   buildMonthCalendarGrid,
+  expandDateRange,
   extractDateKeyFromRaw,
   formatBookingDate,
+  formatOperatingDaysSummary,
   getBookingsMissingDate,
   getOngoingBookings,
   getOperatingDayFromDateKey,
   getUpcomingDatedBookings,
   getUpcomingOperatingDates,
+  isDateBookable,
   isValidDateKey,
+  normalizeBlackoutDates,
 } from './bookingDates';
 
 function makeBooking(overrides: Partial<BookingRecord>): BookingRecord {
@@ -117,7 +121,7 @@ test('buildMonthCalendarGrid places bookings on exact dates and sorts by arrival
 test('getUpcomingDatedBookings, getOngoingBookings, and getBookingsMissingDate filter accurately', () => {
   const b1 = makeBooking({ id: 'b1', bookingDate: '2026-11-28', status: 'confirmed' });
   const b2 = makeBooking({ id: 'b2', bookingDate: '2026-11-25', status: 'ongoing' });
-  const b3 = makeBooking({ id: 'b3', bookingDate: undefined, status: 'new' });
+  const b3 = makeBooking({ id: 'b3', bookingDate: undefined, status: 'pending' });
   const b4 = makeBooking({ id: 'b4', bookingDate: '2026-11-30', status: 'completed' });
 
   const upcoming = getUpcomingDatedBookings([b1, b2, b3, b4], '2026-11-26');
@@ -129,3 +133,64 @@ test('getUpcomingDatedBookings, getOngoingBookings, and getBookingsMissingDate f
   const missingDate = getBookingsMissingDate([b1, b2, b3, b4]);
   assert.deepEqual(missingDate.map((b) => b.id), ['b3']);
 });
+
+test('custom operatingDays and blackoutDates skip blocked dates and flag calendar cells', () => {
+  // Thu Nov 26, 2026 PT -> normally Fri Nov 27, Sat Nov 28, Sun Nov 29, Mon Nov 30
+  const customDays = ['Tuesday', 'Friday', 'Saturday'];
+  const blackouts = ['2026-11-28']; // Saturday is blacked out
+
+  assert.equal(isDateBookable('2026-11-28', customDays, blackouts).reason, 'blackout');
+  assert.equal(isDateBookable('2026-11-29', customDays, blackouts).reason, 'closed_day');
+  assert.deepEqual(isDateBookable('2026-12-01', customDays, blackouts), {
+    ok: true,
+    dayName: 'Tuesday',
+  });
+
+  const upcoming = getUpcomingOperatingDates(
+    3,
+    new Date('2026-11-26T20:00:00Z'),
+    customDays,
+    blackouts,
+  );
+  assert.deepEqual(
+    upcoming.map((u) => [u.dateKey, u.dayName]),
+    [
+      ['2026-11-27', 'Friday'],
+      ['2026-12-01', 'Tuesday'],
+      ['2026-12-04', 'Friday'],
+    ],
+  );
+
+  const grid = buildMonthCalendarGrid(2026, 10, '2026-11-26', [], customDays, blackouts);
+  const nov28 = grid.find((c) => c.dateKey === '2026-11-28');
+  assert.ok(nov28);
+  assert.equal(nov28.isBlackout, true);
+  assert.equal(nov28.isOperatingDay, true);
+});
+
+test('expandDateRange, normalizeBlackoutDates, and formatOperatingDaysSummary handle edge cases', () => {
+  assert.deepEqual(expandDateRange('2026-12-24', '2026-12-26'), [
+    '2026-12-24',
+    '2026-12-25',
+    '2026-12-26',
+  ]);
+  assert.deepEqual(expandDateRange('2026-12-26', '2026-12-24'), []);
+  assert.deepEqual(
+    normalizeBlackoutDates(['2026-12-25', 'invalid', '2026-12-24', '2026-12-25']),
+    ['2026-12-24', '2026-12-25'],
+  );
+  assert.equal(formatOperatingDaysSummary(['Monday', 'Tuesday', 'Friday']), 'Mon, Tue, Fri');
+  assert.equal(
+    formatOperatingDaysSummary([
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ]),
+    'Daily (Mon–Sun)',
+  );
+});
+

@@ -29,8 +29,8 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.match(rules, /match \/customers\/\{customerId\}[\s\S]*allow get: if isValidId\(customerId\) && isAdmin\(\);/);
   assert.match(rules, /match \/customers\/\{customerId\}[\s\S]*allow list: if isAdmin\(\);/);
 
-  // 5. Public booking creation enforces status == 'new', empty adminNotes, server timestamps
-  assert.match(rules, /incoming\(\)\.status == 'new'/);
+  // 5. Public booking creation enforces status == 'pending' (or legacy 'new'), empty adminNotes, server timestamps
+  assert.match(rules, /incoming\(\)\.status == 'pending'/);
   assert.match(rules, /incoming\(\)\.adminNotes == ''/);
   assert.match(rules, /incoming\(\)\.createdAt == request\.time/);
 
@@ -78,5 +78,16 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.match(rules, /match \/codeSnippets\/\{snippetId\}[\s\S]*allow create: if isVerifiedUser\(\) && isValidId\(snippetId\)[\s\S]*isValidCodeSnippet\(incoming\(\)\)[\s\S]*isAdmin\(\);/);
   assert.match(rules, /match \/codeSnippets\/\{snippetId\}[\s\S]*allow update: if isVerifiedUser\(\) && isValidId\(snippetId\)[\s\S]*isValidCodeSnippet\(incoming\(\)\)[\s\S]*affectedKeys\(\)\.hasOnly\([\s\S]*isAdmin\(\);/);
   assert.match(rules, /match \/codeSnippets\/\{snippetId\}[\s\S]*allow delete: if isVerifiedUser\(\) && isValidId\(snippetId\) && isAdmin\(\);/);
+
+  // 15. Configurable booking availability, blackout dates, 7-day preferredDay, and expanded CMS copy are safely validated
+  assert.ok(rules.includes("'Tuesday'") && rules.includes("'Wednesday'") && rules.includes("'Thursday'"));
+  assert.ok(rules.includes("'operatingDays'"));
+  assert.ok(rules.includes("'bookingTimeSlots'"));
+  assert.ok(rules.includes("'blackoutDates'"));
+  assert.ok(rules.includes("'blackoutNotice'"));
+  assert.ok(rules.includes("'aiCustomInstructions'"));
+  assert.ok(rules.includes("'homeCardTitles'"));
+  assert.ok(rules.includes("'warrantyCoveredItems'"));
 });
+
 

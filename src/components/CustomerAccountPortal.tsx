@@ -46,6 +46,11 @@ import {
   type EmailAuthMode,
   type EmailAuthValidationErrors,
 } from '../utils/customerAuth';
+import {
+  BOOKING_STATUS_LABELS,
+  WORKFLOW_STATUS_STEPS,
+  getWorkflowStepIndex,
+} from '../utils/bookingStatus';
 import { BookingMessagesPanel } from './BookingMessagesPanel';
 
 interface CustomerAccountPortalProps {
@@ -53,22 +58,12 @@ interface CustomerAccountPortalProps {
   onNavigate: (route: AppRoute) => void;
 }
 
-const STATUS_STEPS: { id: BookingStatus; label: string }[] = [
-  { id: 'new', label: 'Requested' },
-  { id: 'confirmed', label: 'Confirmed' },
-  { id: 'in_progress', label: 'In Progress' },
-  { id: 'ongoing', label: 'Ongoing' },
-  { id: 'completed', label: 'Completed' },
-];
+const STATUS_STEPS: { id: BookingStatus; label: string }[] = WORKFLOW_STATUS_STEPS.map((id) => ({
+  id,
+  label: BOOKING_STATUS_LABELS[id],
+}));
 
-const STATUS_LABELS: Record<BookingStatus, string> = {
-  new: 'Requested',
-  confirmed: 'Confirmed',
-  in_progress: 'In Progress',
-  ongoing: 'Ongoing',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-};
+const STATUS_LABELS: Record<BookingStatus, string> = BOOKING_STATUS_LABELS;
 
 export function CustomerAccountPortal({
   settings,
@@ -343,7 +338,7 @@ export function CustomerAccountPortal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs text-[#27272A]">
               <div className="rounded-[12px] bg-white p-3 border border-black/10 space-y-1">
                 <div className="font-mono font-semibold text-[#121214]">01 · LIVE STATUS</div>
-                <p>See when your visit is confirmed, in progress, or completed.</p>
+                <p>Track pending, confirmed, ongoing, and completed repair stages live.</p>
               </div>
               <div className="rounded-[12px] bg-white p-3 border border-black/10 space-y-1">
                 <div className="font-mono font-semibold text-[#121214]">02 · DIRECT CHAT</div>
@@ -892,11 +887,9 @@ export function CustomerAccountPortal({
                           Message us below if you would like to reschedule.
                         </div>
                       ) : (
-                        <div className="grid grid-cols-5 gap-2">
+                        <div className="grid grid-cols-4 gap-2">
                           {STATUS_STEPS.map((step, idx) => {
-                            const currentIdx = STATUS_STEPS.findIndex(
-                              (s) => s.id === activeBooking.status,
-                            );
+                            const currentIdx = getWorkflowStepIndex(activeBooking.status);
                             const isComplete = idx <= currentIdx;
                             return (
                               <div key={step.id} className="space-y-1.5">

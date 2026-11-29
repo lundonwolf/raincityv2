@@ -23,7 +23,7 @@ const SAMPLE_BOOKING: BookingRecord = {
   estimatedMinutes: 45,
   notes: 'Rear brake squeaks',
   adminNotes: '',
-  status: 'new',
+  status: 'pending',
   createdAtIso: '2026-11-20T18:00:00.000Z',
   updatedAtIso: '2026-11-20T18:00:00.000Z',
 };

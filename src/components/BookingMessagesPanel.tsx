@@ -23,22 +23,22 @@ const REPAIR_UPDATE_PRESETS: {
   {
     label: 'On the way',
     text: 'On my way to your location — arriving shortly.',
-    suggestedStatus: 'in_progress',
+    suggestedStatus: 'ongoing',
   },
   {
     label: 'Inspecting',
     text: 'Started hands-on inspection of your scooter to verify parts and repair scope.',
-    suggestedStatus: 'in_progress',
+    suggestedStatus: 'ongoing',
   },
   {
     label: 'Tire / Tube',
     text: 'Working on tire/tube replacement, rim inspection, and PSI balance.',
-    suggestedStatus: 'in_progress',
+    suggestedStatus: 'ongoing',
   },
   {
     label: 'Brakes & Tune',
     text: 'Adjusting brakes, tightening stem/fasteners, and completing safety check.',
-    suggestedStatus: 'in_progress',
+    suggestedStatus: 'ongoing',
   },
   {
     label: 'Parts Ordered',
@@ -53,8 +53,8 @@ const REPAIR_UPDATE_PRESETS: {
 ];
 
 const UPDATE_STATUS_CHOICES: { value: BookingStatus; label: string }[] = [
+  { value: 'pending', label: 'Pending' },
   { value: 'confirmed', label: 'Confirmed' },
-  { value: 'in_progress', label: 'In Progress' },
   { value: 'ongoing', label: 'Ongoing' },
   { value: 'completed', label: 'Completed' },
 ];

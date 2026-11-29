@@ -93,7 +93,7 @@ test('deriveCustomersFromBookings merges saved CRM profiles with booking history
       estimatedMinutes: 45,
       notes: '',
       adminNotes: '',
-      status: 'new',
+      status: 'pending',
       createdAtIso: '2026-11-26T11:00:00Z',
       updatedAtIso: '2026-11-26T11:00:00Z',
     },
@@ -185,4 +185,60 @@ test('getSeattleScheduleStatus formats 12-hour time with AM and PM across midnig
   assert.equal(lateEvening.timeString, '11:32 PM');
   assert.equal(lateEvening.isOpenNow, false);
 });
+
+test('validateBookingForm and getSeattleScheduleStatus respect custom operatingDays, slots, and blackoutDates', () => {
+  const customAvailability = {
+    operatingDays: ['Tuesday', 'Saturday'],
+    bookingTimeSlots: ['9:00 AM – 11:00 AM', '5:00 PM – 7:00 PM'],
+    blackoutDates: ['2026-11-28'],
+    blackoutNotice: 'Shop closed for Thanksgiving weekend.',
+  };
+
+  // Saturday 2026-11-28 is blacked out
+  const blocked = validateBookingForm(
+    {
+      selectedServiceIds: ['silver-tune-up'],
+      scooterModel: 'Apollo City',
+      riderName: 'Jordan Lee',
+      contactEmail: 'jordan@example.com',
+      contactPhone: '(206) 555-0192',
+      address: '500 Pike St, Seattle, WA',
+      bookingDate: '2026-11-28',
+      preferredDay: 'Saturday',
+      preferredWindow: '5:00 PM – 7:00 PM',
+      notes: '',
+    },
+    customAvailability,
+  );
+  assert.equal(blocked.valid, false);
+  assert.equal(blocked.errors.bookingDate, 'Shop closed for Thanksgiving weekend.');
+
+  // Tuesday 2026-12-01 with custom slot is accepted
+  const openTuesday = validateBookingForm(
+    {
+      selectedServiceIds: ['silver-tune-up'],
+      scooterModel: 'Apollo City',
+      riderName: 'Jordan Lee',
+      contactEmail: 'jordan@example.com',
+      contactPhone: '(206) 555-0192',
+      address: '500 Pike St, Seattle, WA',
+      bookingDate: '2026-12-01',
+      preferredDay: 'Tuesday',
+      preferredWindow: '5:00 PM – 7:00 PM',
+      notes: '',
+    },
+    customAvailability,
+  );
+  assert.equal(openTuesday.valid, true);
+
+  // Schedule status shows closed on blackout Saturday at noon PT
+  const blackoutStatus = getSeattleScheduleStatus(
+    new Date('2026-11-28T20:15:00Z'),
+    customAvailability,
+  );
+  assert.equal(blackoutStatus.isBlackoutToday, true);
+  assert.equal(blackoutStatus.isOpenNow, false);
+  assert.match(blackoutStatus.statusLabel, /Blackout/i);
+});
+
 

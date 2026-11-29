@@ -43,7 +43,7 @@ export function BookingConfirmationModal({
 }: BookingConfirmationModalProps) {
   const [customNote, setCustomNote] = useState('');
   const [previewMode, setPreviewMode] = useState<'email' | 'sms'>('email');
-  const [setConfirmed, setSetConfirmed] = useState(booking.status === 'new');
+  const [setConfirmed, setSetConfirmed] = useState(booking.status === 'pending');
   const [copied, setCopied] = useState(false);
   const [sendingEmail, setSendingEmail] = useState(false);
   const [apiError, setApiError] = useState('');

@@ -28,10 +28,9 @@ import {
 } from '../utils/adminAnalytics';
 
 const STATUS_SWATCH_CLASS: Record<BookingStatus, string> = {
-  new: 'bg-[#E8452C]',
+  pending: 'bg-[#E8452C]',
   confirmed: 'bg-[#4A82E8]',
-  in_progress: 'bg-[#D9A441]',
-  ongoing: 'bg-[#A855F7]',
+  ongoing: 'bg-[#F59E0B]',
   completed: 'bg-[#22C55E]',
   cancelled: 'bg-[#71717A]',
 };

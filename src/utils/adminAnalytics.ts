@@ -1,10 +1,17 @@
 import {
+  ALL_WEEKDAYS,
   OPERATING_DAYS,
   type BookingRecord,
   type BookingStatus,
   type OperatingDay,
   type ScooterService,
 } from '../data/scooterData';
+import {
+  ALL_BOOKING_STATUSES,
+  BOOKING_STATUS_META,
+  isActiveBookingStatus,
+  normalizeBookingStatusValue,
+} from './bookingStatus';
 
 export type TimeRangeKey = '7d' | '14d' | '30d' | 'all';
 
@@ -65,17 +72,11 @@ export interface BookingAnalyticsSummary {
 
 const PACIFIC_TZ = 'America/Los_Angeles';
 
-const STATUS_META: Record<BookingStatus, { label: string; color: string }> = {
-  new: { label: 'New', color: '#E8452C' },
-  confirmed: { label: 'Confirmed', color: '#4A82E8' },
-  in_progress: { label: 'In Progress', color: '#D9A441' },
-  ongoing: { label: 'Ongoing', color: '#A855F7' },
-  completed: { label: 'Completed', color: '#22C55E' },
-  cancelled: { label: 'Cancelled', color: '#71717A' },
-};
-
 const SHORT_DAY_MAP: Record<OperatingDay, string> = {
   Monday: 'Mon',
+  Tuesday: 'Tue',
+  Wednesday: 'Wed',
+  Thursday: 'Thu',
   Friday: 'Fri',
   Saturday: 'Sat',
   Sunday: 'Sun',
@@ -320,7 +321,7 @@ export function buildOperatingDayDemand(
     { bookings: number; serviceRequests: number; estimatedMinutes: number }
   >();
 
-  for (const day of OPERATING_DAYS) {
+  for (const day of ALL_WEEKDAYS) {
     map.set(day, { bookings: 0, serviceRequests: 0, estimatedMinutes: 0 });
   }
 
@@ -334,7 +335,11 @@ export function buildOperatingDayDemand(
       : 0;
   }
 
-  return OPERATING_DAYS.map((day) => {
+  const includedDays = ALL_WEEKDAYS.filter(
+    (day) => OPERATING_DAYS.includes(day) || (map.get(day)?.bookings ?? 0) > 0,
+  );
+
+  return includedDays.map((day) => {
     const bucket = map.get(day)!;
     return {
       day,
@@ -353,27 +358,25 @@ export function buildStatusBreakdown(
 ): StatusBreakdownPoint[] {
   const filtered = filterBookingsByRange(bookings, range, now);
   const counts: Record<BookingStatus, number> = {
-    new: 0,
+    pending: 0,
     confirmed: 0,
-    in_progress: 0,
     ongoing: 0,
     completed: 0,
     cancelled: 0,
   };
 
   for (const booking of filtered) {
-    if (booking.status in counts) {
-      counts[booking.status] += 1;
-    }
+    const normalized = normalizeBookingStatusValue(booking.status);
+    counts[normalized] += 1;
   }
 
   const total = filtered.length;
-  return (Object.keys(STATUS_META) as BookingStatus[]).map((status) => ({
+  return ALL_BOOKING_STATUSES.map((status) => ({
     status,
-    label: STATUS_META[status].label,
+    label: BOOKING_STATUS_META[status].label,
     count: counts[status],
     sharePercent: total > 0 ? Math.round((counts[status] / total) * 100) : 0,
-    color: STATUS_META[status].color,
+    color: BOOKING_STATUS_META[status].analyticsColor,
   }));
 }
 
@@ -397,16 +400,12 @@ export function summarizeBookingAnalytics(
     totalMinutes += Number.isFinite(booking.estimatedMinutes)
       ? Math.max(0, booking.estimatedMinutes)
       : 0;
-    if (
-      booking.status === 'new' ||
-      booking.status === 'confirmed' ||
-      booking.status === 'in_progress' ||
-      booking.status === 'ongoing'
-    ) {
+    const normalizedStatus = normalizeBookingStatusValue(booking.status);
+    if (isActiveBookingStatus(normalizedStatus)) {
       activeBookings += 1;
-    } else if (booking.status === 'completed') {
+    } else if (normalizedStatus === 'completed') {
       completedBookings += 1;
-    } else if (booking.status === 'cancelled') {
+    } else if (normalizedStatus === 'cancelled') {
       cancelledBookings += 1;
     }
   }

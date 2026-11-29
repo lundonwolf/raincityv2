@@ -37,6 +37,11 @@ export interface SiteSettings {
   heroEyebrow: string;
   heroHeadline: string;
   heroSubcopy: string;
+  heroPrimaryCta: string;
+  heroSecondaryCta: string;
+  homeCardTitles: string[];
+  homeCardDescriptions: string[];
+  homeCardCtas: string[];
   studioKicker: string;
   studioHeadline: string;
   // Pricing page copy & lists
@@ -47,28 +52,46 @@ export interface SiteSettings {
   mobilityHourlyItems: string[];
   estimateRules: string[];
   // Reviews & brands page copy
+  reviewsEyebrow: string;
   reviewsHeadline: string;
   reviewsIntro: string;
+  reviewsWidgetKicker: string;
+  reviewsWidgetHeading: string;
   supportedBrands: string[];
-  // Booking page copy
+  // Booking page & availability
   bookingHeadline: string;
   bookingIntro: string;
+  bookingSubmitLabel: string;
+  bookingNoUpfrontNote: string;
+  operatingDays: OperatingDay[];
+  bookingTimeSlots: string[];
+  blackoutDates: string[];
+  blackoutNotice: string;
   // Policy pages copy
   policyEffectiveDate: string;
   warrantyHighlightNote: string;
+  warrantyCoveredItems: string[];
+  warrantyExcludedItems: string[];
+  warrantyPartsNote: string;
+  warrantyBatteriesNote: string;
   termsScopeNote: string;
   privacyIntroNote: string;
+  // AI Assistant custom knowledge
+  aiCustomInstructions: string;
   // Footer
   footerNote: string;
 }
 
-export type BookingStatus =
-  | 'new'
-  | 'confirmed'
-  | 'in_progress'
-  | 'ongoing'
-  | 'completed'
-  | 'cancelled';
+export const BOOKING_WORKFLOW_STATUSES = [
+  'pending',
+  'confirmed',
+  'ongoing',
+  'completed',
+] as const;
+
+export type BookingWorkflowStatus = (typeof BOOKING_WORKFLOW_STATUSES)[number];
+
+export type BookingStatus = BookingWorkflowStatus | 'cancelled';
 
 export interface BookingRecord {
   id: string;
@@ -149,15 +172,64 @@ export interface CodeSnippetRecord {
   updatedAtIso: string;
 }
 
-export const OPERATING_DAYS = ['Monday', 'Friday', 'Saturday', 'Sunday'] as const;
-export type OperatingDay = (typeof OPERATING_DAYS)[number];
+export const ALL_WEEKDAYS = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+] as const;
+export type OperatingDay = (typeof ALL_WEEKDAYS)[number];
+
+export const OPERATING_DAYS: readonly OperatingDay[] = [
+  'Monday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+] as const;
 
 export const TIME_WINDOWS = [
   '10:00 AM – 12:00 PM',
   '12:00 PM – 2:30 PM',
   '2:30 PM – 5:00 PM',
 ] as const;
-export type TimeWindow = (typeof TIME_WINDOWS)[number];
+export type TimeWindow = string;
+
+export const DEFAULT_HOME_CARD_TITLES = [
+  'Pricing & Labor Menu',
+  'Schedule Mobile Repair',
+  'Google Reviews & Brands',
+  'Warranty, Terms & Privacy',
+];
+
+export const DEFAULT_HOME_CARD_DESCRIPTIONS = [
+  '$30 basic inspection, $65 Silver tune-up, $110 Gold service, $45 electrical diagnosis, and $45/hour general labor with $0 travel fees.',
+  'Pick your service package or hourly labor, choose an operating day and arrival window, and confirm online with no upfront payment.',
+  'Verified customer reviews streamed live from Google Maps, plus supported electric and mobility scooter makes.',
+  '30-day workmanship warranty details, customer-supplied parts guidelines, transparent service terms, and data privacy policy.',
+];
+
+export const DEFAULT_HOME_CARD_CTAS = [
+  'Open Pricing',
+  'Book Repair',
+  'Read Reviews',
+  'Read Policies',
+];
+
+export const DEFAULT_WARRANTY_COVERED_ITEMS = [
+  'Improper component installation or incorrect assembly.',
+  'A fastener, brake caliper, or electrical connection improperly secured.',
+  'A repaired condition recurring because the original workmanship was defective.',
+];
+
+export const DEFAULT_WARRANTY_EXCLUDED_ITEMS = [
+  'New or unrelated failures, crashes, impacts, road debris, or punctures.',
+  'Normal wear and tear on brake pads, tires, tubes, or consumables.',
+  'Water exposure, corrosion, overloading, abuse, heat damage, or incompatible chargers.',
+  'Post-repair modifications by the owner or another repair provider, or continued riding after a known warning defect.',
+];
 
 export const STANDUP_HOURLY_ITEMS = [
   'Other diagnostic and inspection work',
@@ -217,6 +289,11 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   heroHeadline: 'Mobile scooter repair, engineered like an instrument.',
   heroSubcopy:
     'Independent mobile electric scooter repair. Basic inspection is $30, tune-ups start at $65, and general labor is $45/hour—with zero travel or dispatch fees.',
+  heroPrimaryCta: 'Book Mobile Repair',
+  heroSecondaryCta: 'View Pricing Menu',
+  homeCardTitles: DEFAULT_HOME_CARD_TITLES,
+  homeCardDescriptions: DEFAULT_HOME_CARD_DESCRIPTIONS,
+  homeCardCtas: DEFAULT_HOME_CARD_CTAS,
   studioKicker: 'ONE LOCAL MECHANIC',
   studioHeadline: 'Built for Seattle rain, hills, and daily electric commuting.',
   pricingEyebrow: 'Straightforward Labor Menu · Zero Travel Charges',
@@ -226,20 +303,37 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   standupHourlyItems: STANDUP_HOURLY_ITEMS,
   mobilityHourlyItems: MOBILITY_HOURLY_ITEMS,
   estimateRules: ESTIMATE_RULES,
+  reviewsEyebrow: 'Google Business Profile · Live Customer Reviews',
   reviewsHeadline: 'Real feedback from verified Google reviewers.',
   reviewsIntro:
     'Every rating and review below is fetched live from Google Maps—no fabricated quotes, no edited excerpts, and transparent pricing backed by our workmanship warranty.',
+  reviewsWidgetKicker: 'VERIFIED GOOGLE REVIEWS · LIVE FEED',
+  reviewsWidgetHeading: 'What Seattle riders say on Google',
   supportedBrands: SUPPORTED_BRANDS,
   bookingHeadline: 'Schedule your mobile repair visit.',
   bookingIntro:
     'No upfront payment required. We confirm component compatibility, repair scope, and arrival timing before dispatching.',
+  bookingSubmitLabel: 'Confirm Booking Request',
+  bookingNoUpfrontNote:
+    'No payment collected online. We confirm parts compatibility and arrival timing before dispatching.',
+  operatingDays: [...OPERATING_DAYS],
+  bookingTimeSlots: [...TIME_WINDOWS],
+  blackoutDates: [],
+  blackoutNotice: 'This date is unavailable (shop closed / blackout date). Please pick another open date.',
   policyEffectiveDate: 'September 24, 2026',
   warrantyHighlightNote:
     'Unless otherwise stated on your invoice, repair labor performed by Rain City Scooter carries a 30-day workmanship warranty beginning on the date the repair is completed. When a covered workmanship issue is confirmed, our first remedy is to correct or repeat the affected labor at no additional charge.',
+  warrantyCoveredItems: DEFAULT_WARRANTY_COVERED_ITEMS,
+  warrantyExcludedItems: DEFAULT_WARRANTY_EXCLUDED_ITEMS,
+  warrantyPartsNote:
+    'Replacement parts purchased through Rain City Scooter carry the warranty offered by the applicable manufacturer or distributor. Parts supplied by the customer carry no parts warranty; we warrant only our installation workmanship.',
+  warrantyBatteriesNote:
+    'Lithium-ion batteries naturally degrade with age, charge cycles, storage habits, and weather exposure. Complete OEM-compatible battery pack replacements are offered; internal cell rebuilding is outside our service menu. Special-order parts may require an approved deposit.',
   termsScopeNote:
     'Rain City Scooter is an independent mobile repair practice. We visit your location for on-site repairs and offer pickup by arrangement for complex bench work. We may decline, pause, or reschedule work whenever site safety, weather, electrical hazards, swollen or damaged lithium batteries, or unsafe equipment make mobile work unsafe.',
   privacyIntroNote:
     'Rain City Scooter collects only information reasonably required to schedule mobile visits, perform safe repairs, maintain warranty records, and communicate with you:',
+  aiCustomInstructions: '',
   footerNote: '',
 };
 

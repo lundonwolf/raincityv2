@@ -49,6 +49,10 @@ test('buildScooterAssistantSystemInstruction embeds live shop settings, pricing,
       hourlyRate: 50,
       warrantyDays: 45,
       phoneDisplay: '(425) 476-6177',
+      operatingDays: ['Tuesday', 'Saturday'],
+      bookingTimeSlots: ['9:00 AM – 11:00 AM', '3:00 PM – 5:00 PM'],
+      blackoutDates: ['2099-12-25'],
+      aiCustomInstructions: 'Segway Max G2 tubeless tires are in stock this week.',
     },
     undefined,
     'chat',
@@ -56,6 +60,10 @@ test('buildScooterAssistantSystemInstruction embeds live shop settings, pricing,
   assert.match(chatPrompt, /Rain City Scooter/);
   assert.match(chatPrompt, /\$50\/hr/);
   assert.match(chatPrompt, /45-day workmanship warranty/);
+  assert.match(chatPrompt, /Tuesday, Saturday/);
+  assert.match(chatPrompt, /9:00 AM – 11:00 AM/);
+  assert.match(chatPrompt, /2099-12-25/);
+  assert.match(chatPrompt, /Segway Max G2 tubeless tires are in stock/);
   assert.match(chatPrompt, /CHAT RESPONSE RULES/);
 
   const voicePrompt = buildScooterAssistantSystemInstruction(undefined, undefined, 'voice');
