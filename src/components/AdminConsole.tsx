@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import {
   Calendar,
+  CalendarPlus,
   Check,
+  CheckSquare,
   Code2,
   Loader2,
   LogOut,
@@ -31,7 +33,8 @@ import {
   type SiteSettings,
   type TimeWindow,
 } from '../data/scooterData';
-import { auth, BOOTSTRAPPED_ADMIN_EMAILS, googleProvider } from '../lib/firebase';
+import { auth, BOOTSTRAPPED_ADMIN_EMAILS } from '../lib/firebase';
+import { clearGoogleTasksAccessToken, signInWithGoogleTasks } from '../lib/googleTasksAuth';
 import {
   checkIsAdminDocument,
   deleteAdminBooking,
@@ -83,8 +86,10 @@ import { AdminCalendarPanel } from './AdminCalendarPanel';
 import { AdminCodeSnippetsPanel } from './AdminCodeSnippetsPanel';
 import { AdminImportPanel } from './AdminImportPanel';
 import { AdminSiteEditor, type SiteEditorSection } from './AdminSiteEditor';
+import { AdminTasksPanel } from './AdminTasksPanel';
 import { BookingConfirmationModal } from './BookingConfirmationModal';
 import { BookingMessagesPanel } from './BookingMessagesPanel';
+import { GoogleSignInButton } from './GoogleSignInButton';
 import { getBookingMessageKindLabel } from '../utils/bookingMessageHelpers';
 
 interface AdminConsoleProps {
@@ -96,7 +101,15 @@ interface AdminConsoleProps {
   onNavigate: (route: AppRoute) => void;
 }
 
-type AdminTab = 'bookings' | 'calendar' | 'analytics' | 'customers' | 'site' | 'snippets' | 'import';
+type AdminTab =
+  | 'bookings'
+  | 'calendar'
+  | 'tasks'
+  | 'analytics'
+  | 'customers'
+  | 'site'
+  | 'snippets'
+  | 'import';
 
 const BOOKING_STATUSES: readonly BookingStatus[] = ALL_BOOKING_STATUSES;
 const STATUS_LABELS: Record<BookingStatus, string> = BOOKING_STATUS_LABELS;
@@ -116,6 +129,8 @@ export function AdminConsole({
   const [signingIn, setSigningIn] = useState(false);
 
   const [activeTab, setActiveTab] = useState<AdminTab>('bookings');
+  const [pendingTaskBooking, setPendingTaskBooking] = useState<BookingRecord | null>(null);
+  const [pendingCalendarBooking, setPendingCalendarBooking] = useState<BookingRecord | null>(null);
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [customers, setCustomers] = useState<CustomerProfileRecord[]>([]);
   const [dataError, setDataError] = useState('');
@@ -217,7 +232,7 @@ export function AdminConsole({
     setSigningIn(true);
     setAuthError('');
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithGoogleTasks();
     } catch (err) {
       setAuthError(
         err instanceof Error ? err.message : 'Google sign-in was cancelled or blocked.',
@@ -228,10 +243,13 @@ export function AdminConsole({
   };
 
   const handleSignOut = async () => {
+    clearGoogleTasksAccessToken();
     await signOut(auth);
     setEditingBooking(null);
     setEditingCustomer(null);
     setEditingService(null);
+    setPendingTaskBooking(null);
+    setPendingCalendarBooking(null);
   };
 
   const filteredBookings = useMemo(() => {
@@ -895,15 +913,12 @@ export function AdminConsole({
               </p>
             )}
 
-            <button
-              type="button"
+            <GoogleSignInButton
               onClick={handleGoogleSignIn}
-              disabled={signingIn}
-              className="w-full min-h-[48px] px-5 py-3 rounded-[12px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-            >
-              {signingIn && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-              Sign in with Google
-            </button>
+              loading={signingIn}
+              label="Sign in with Google"
+              fullWidth
+            />
           </div>
         </div>
       </section>
@@ -941,6 +956,7 @@ export function AdminConsole({
                 [
                   { id: 'bookings', label: `Bookings (${bookings.length})` },
                   { id: 'calendar', label: 'Calendar' },
+                  { id: 'tasks', label: 'Tasks' },
                   { id: 'analytics', label: 'Analytics' },
                   { id: 'customers', label: `Customers (${aggregatedCustomers.length})` },
                   { id: 'site', label: 'Site Editor & Pricing' },
@@ -961,6 +977,7 @@ export function AdminConsole({
                   }`}
                 >
                   {tab.id === 'calendar' && <Calendar className="w-3.5 h-3.5" aria-hidden="true" />}
+                  {tab.id === 'tasks' && <CheckSquare className="w-3.5 h-3.5" aria-hidden="true" />}
                   {tab.id === 'snippets' && <Code2 className="w-3.5 h-3.5" aria-hidden="true" />}
                   {tab.label}
                 </button>
@@ -1375,6 +1392,32 @@ export function AdminConsole({
                             {isMessagesOpen ? 'Hide Updates' : 'Updates & Chat'}
                           </button>
 
+                          {/* Add to Google Tasks Button */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPendingTaskBooking(b);
+                              setActiveTab('tasks');
+                            }}
+                            className="min-h-[38px] px-3.5 py-1.5 rounded-[10px] border border-white/15 text-[#F4F4F0] hover:bg-white/10 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                          >
+                            <CheckSquare className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+                            Add to Tasks
+                          </button>
+
+                          {/* Add to Google Calendar Button */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPendingCalendarBooking(b);
+                              setActiveTab('calendar');
+                            }}
+                            className="min-h-[38px] px-3.5 py-1.5 rounded-[10px] border border-white/15 text-[#F4F4F0] hover:bg-white/10 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                          >
+                            <CalendarPlus className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+                            Add to Calendar
+                          </button>
+
                           <button
                             type="button"
                             onClick={() => {
@@ -1730,6 +1773,9 @@ export function AdminConsole({
             settings={settings}
             updatingStatusId={updatingStatusId}
             togglingBlackout={savingSettings}
+            initialBookingForGoogleCalendar={pendingCalendarBooking}
+            onConsumeInitialBookingForGoogleCalendar={() => setPendingCalendarBooking(null)}
+            onNotify={showToast}
             onToggleBlackoutDate={handleToggleBlackoutDate}
             onOpenAvailability={() => {
               setSiteEditorSection('availability');
@@ -1767,7 +1813,17 @@ export function AdminConsole({
           />
         )}
 
-        {/* TAB 3: BOOKING & SERVICE ANALYTICS */}
+        {/* TAB 3: GOOGLE TASKS */}
+        {activeTab === 'tasks' && (
+          <AdminTasksPanel
+            bookings={bookings}
+            initialBookingForTask={pendingTaskBooking}
+            onConsumeInitialBooking={() => setPendingTaskBooking(null)}
+            onNotify={showToast}
+          />
+        )}
+
+        {/* TAB 4: BOOKING & SERVICE ANALYTICS */}
         {activeTab === 'analytics' && (
           <AdminAnalyticsPanel
             bookings={bookings}

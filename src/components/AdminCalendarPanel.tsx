@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Ban,
   Calendar as CalendarIcon,
   CalendarClock,
+  CalendarPlus,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -12,6 +13,7 @@ import {
   Trash2,
   Wrench,
 } from 'lucide-react';
+import { AdminGoogleCalendarPanel } from './AdminGoogleCalendarPanel';
 import type { BookingRecord, BookingStatus, SiteSettings } from '../data/scooterData';
 import {
   buildMonthCalendarGrid,
@@ -37,6 +39,9 @@ interface AdminCalendarPanelProps {
   settings: SiteSettings;
   updatingStatusId: string | null;
   togglingBlackout?: boolean;
+  initialBookingForGoogleCalendar?: BookingRecord | null;
+  onConsumeInitialBookingForGoogleCalendar?: () => void;
+  onNotify?: (msg: string) => void;
   onToggleBlackoutDate?: (dateKey: string) => Promise<void>;
   onOpenAvailability?: () => void;
   onQuickStatusChange: (booking: BookingRecord, nextStatus: BookingStatus) => Promise<void>;
@@ -82,6 +87,9 @@ export function AdminCalendarPanel({
   settings,
   updatingStatusId,
   togglingBlackout = false,
+  initialBookingForGoogleCalendar = null,
+  onConsumeInitialBookingForGoogleCalendar,
+  onNotify,
   onToggleBlackoutDate,
   onOpenAvailability,
   onQuickStatusChange,
@@ -96,11 +104,21 @@ export function AdminCalendarPanel({
     return [y, m - 1];
   }, [todayKey]);
 
+  const [calendarSubView, setCalendarSubView] = useState<'dispatch' | 'google'>('dispatch');
+  const [pendingGoogleBooking, setPendingGoogleBooking] = useState<BookingRecord | null>(null);
   const [viewYear, setViewYear] = useState(todayYear);
   const [viewMonth, setViewMonth] = useState(todayMonth);
   const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
   const [statusFilter, setStatusFilter] = useState<'active' | 'all' | BookingStatus>('active');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialBookingForGoogleCalendar) {
+      setPendingGoogleBooking(initialBookingForGoogleCalendar);
+      setCalendarSubView('google');
+      onConsumeInitialBookingForGoogleCalendar?.();
+    }
+  }, [initialBookingForGoogleCalendar, onConsumeInitialBookingForGoogleCalendar]);
 
   const visibleBookings = useMemo(() => {
     if (statusFilter === 'all') return bookings;
@@ -174,6 +192,53 @@ export function AdminCalendarPanel({
 
   return (
     <div className="space-y-6">
+      {/* Sub-view Switcher: Dispatch Calendar vs Google Calendar Sync */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Calendar views"
+          className="inline-flex items-center gap-1 p-1 rounded-[12px] bg-[#141418] border border-white/10"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={calendarSubView === 'dispatch'}
+            onClick={() => setCalendarSubView('dispatch')}
+            className={`min-h-[36px] px-3.5 py-1.5 rounded-[9px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+              calendarSubView === 'dispatch'
+                ? 'bg-[#F4F4F0] text-[#121214]'
+                : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+            }`}
+          >
+            <CalendarIcon className="w-3.5 h-3.5" aria-hidden="true" />
+            Dispatch Calendar
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={calendarSubView === 'google'}
+            onClick={() => setCalendarSubView('google')}
+            className={`min-h-[36px] px-3.5 py-1.5 rounded-[9px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+              calendarSubView === 'google'
+                ? 'bg-[#F4F4F0] text-[#121214]'
+                : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+            }`}
+          >
+            <CalendarPlus className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+            Google Calendar Sync
+          </button>
+        </div>
+      </div>
+
+      {calendarSubView === 'google' ? (
+        <AdminGoogleCalendarPanel
+          bookings={bookings}
+          initialBookingForCalendar={pendingGoogleBooking}
+          onConsumeInitialBooking={() => setPendingGoogleBooking(null)}
+          onNotify={(msg) => onNotify?.(msg)}
+        />
+      ) : (
+      <>
       {/* Calendar Header & Controls */}
       <div className="rounded-[20px] bg-[#131316] border border-white/10 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -497,6 +562,18 @@ export function AdminCalendarPanel({
                         Edit
                       </button>
 
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPendingGoogleBooking(b);
+                          setCalendarSubView('google');
+                        }}
+                        className="min-h-[34px] px-2.5 py-1 rounded-[8px] border border-black/15 hover:bg-black/5 text-xs font-semibold text-[#121214] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <CalendarPlus className="w-3 h-3 text-[#E8452C]" aria-hidden="true" />
+                        Google Cal
+                      </button>
+
                       {confirmDeleteId === b.id ? (
                         <div className="flex items-center gap-1 ml-auto">
                           <button
@@ -680,6 +757,8 @@ export function AdminCalendarPanel({
           )}
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, Check, Plus } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import scooterHubBrakeImg from '../assets/images/scooter_hub_brake_detail_1795691530712.jpg';
 import type {
   ScooterService,
   ServiceCategory,
@@ -14,6 +13,17 @@ import {
   formatServicePrice,
   type RepairEstimate,
 } from '../utils/repairCalculator';
+import {
+  CORE_SERVICE_SPECIALTIES,
+  getServiceIconAlt,
+  resolveServiceIconKey,
+} from '../utils/serviceIcons';
+import { SERVICE_ICON_SRC } from '../utils/serviceIconAssets';
+import {
+  getServicePhotoMeta,
+  resolveServicePhotoKey,
+} from '../utils/serviceImages';
+import { SERVICE_PHOTO_SRC } from '../utils/serviceImageAssets';
 import { SafeImage } from './SafeImage';
 
 interface ServiceMatrixProps {
@@ -147,6 +157,73 @@ export function ServiceMatrix({
           </div>
         </div>
 
+        {/* Core Services Visual Overview — Interactive Specialty Selector */}
+        <div
+          aria-label="Core repair specialties"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+        >
+          {CORE_SERVICE_SPECIALTIES.map((specialty) => {
+            const targetService = services.find(
+              (s) => s.id === specialty.targetServiceId && s.active,
+            );
+            const isSelected = targetService
+              ? selectedServiceIds.includes(targetService.id)
+              : false;
+            const rateLabel = targetService
+              ? formatServicePrice(targetService)
+              : `$${settings.hourlyRate}/hr`;
+
+            return (
+              <button
+                key={specialty.key}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => {
+                  if (targetService) {
+                    onToggleService(targetService.id);
+                  } else {
+                    setActiveCategory(specialty.targetCategory);
+                  }
+                }}
+                className={`group rounded-[18px] p-4 border text-left flex items-center gap-3.5 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8452C] ${
+                  isSelected
+                    ? 'bg-[#17171D] border-[#E8452C] ring-1 ring-[#E8452C]'
+                    : 'bg-[#131316] border-white/10 hover:border-white/25'
+                }`}
+              >
+                <div className="w-14 h-14 rounded-[12px] overflow-hidden border border-white/12 bg-[#121216] shrink-0">
+                  <SafeImage
+                    src={SERVICE_ICON_SRC[specialty.key]}
+                    alt={specialty.alt}
+                    fallbackTitle={specialty.title}
+                    loading="eager"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-[#F4F4F0] leading-snug">
+                      {specialty.title}
+                    </span>
+                    {isSelected && (
+                      <span className="font-mono text-[11px] font-semibold text-[#E8452C] shrink-0">
+                        Added
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-[#A1A1AA] leading-snug truncate">
+                    <span className="font-mono text-[#D4D4D8] tabular-nums">{rateLabel}</span>
+                    <span className="mx-1.5 text-white/25" aria-hidden="true">
+                      ·
+                    </span>
+                    <span>{specialty.fallbackSummary}</span>
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Service Packages & Selectable Labor Cards */}
         <motion.div
           layout
@@ -156,12 +233,16 @@ export function ServiceMatrix({
             {visibleServices.map((service, index) => {
               const isSelected = selectedServiceIds.includes(service.id);
               const isLightTile = service.featuredTone === 'light';
+              const iconKey = resolveServiceIconKey(service);
+              const photoKey = resolveServicePhotoKey(service);
+              const photoMeta = getServicePhotoMeta(photoKey);
               const spanHeroWide = activeCategory === 'all' && index === 0;
               const remainderCount = visibleServices.length % 3;
               const spanLastWide =
                 activeCategory === 'all' &&
                 index === visibleServices.length - 1 &&
                 remainderCount === 2;
+              const isWideCard = spanHeroWide || spanLastWide;
 
               return (
                 <motion.article
@@ -202,9 +283,9 @@ export function ServiceMatrix({
                           layout: { duration: 0.26, ease: EASE_OUT_EXPO },
                         }
                   }
-                  className={`rounded-[22px] p-6 flex flex-col justify-between gap-6 transition-colors border ${
-                    spanHeroWide ? 'md:col-span-2 lg:col-span-2' : ''
-                  } ${spanLastWide ? 'md:col-span-2 lg:col-span-2' : ''} ${
+                  className={`group rounded-[22px] p-5 sm:p-6 flex flex-col justify-between gap-6 transition-colors border ${
+                    isWideCard ? 'md:col-span-2 lg:col-span-2' : ''
+                  } ${
                     isLightTile
                       ? isSelected
                         ? 'bg-[#F4F4F0] text-[#121214] border-[#E8452C] ring-1 ring-[#E8452C]'
@@ -216,11 +297,27 @@ export function ServiceMatrix({
                 >
                   <div
                     className={
-                      spanHeroWide
-                        ? 'grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6 items-stretch'
-                        : 'space-y-5'
+                      isWideCard
+                        ? 'grid grid-cols-1 lg:grid-cols-[1.05fr_1.15fr] gap-6 items-stretch flex-1'
+                        : 'space-y-4 flex-1'
                     }
                   >
+                    {!isWideCard && (
+                      <div
+                        className={`rounded-[14px] overflow-hidden border bg-[#09090B] aspect-[4/3] w-full ${
+                          isLightTile ? 'border-black/10' : 'border-white/10'
+                        }`}
+                      >
+                        <SafeImage
+                          src={SERVICE_PHOTO_SRC[photoKey]}
+                          alt={photoMeta.alt}
+                          fallbackTitle={photoMeta.fallbackTitle}
+                          loading={index < 3 ? 'eager' : 'lazy'}
+                          className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
+                        />
+                      </div>
+                    )}
+
                     <div className="space-y-4 flex flex-col justify-between">
                       <div className="space-y-3">
                         <div
@@ -236,9 +333,24 @@ export function ServiceMatrix({
                           </span>
                         </div>
 
-                        <h2 className="text-xl font-semibold tracking-tight leading-snug">
-                          {service.title}
-                        </h2>
+                        <div className="flex items-start gap-3.5">
+                          <div
+                            className={`w-11 h-11 rounded-[11px] overflow-hidden border bg-[#121216] shrink-0 ${
+                              isLightTile ? 'border-black/15' : 'border-white/12'
+                            }`}
+                          >
+                            <SafeImage
+                              src={SERVICE_ICON_SRC[iconKey]}
+                              alt={getServiceIconAlt(iconKey)}
+                              fallbackTitle={service.shortLabel}
+                              loading="lazy"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <h2 className="text-xl font-semibold tracking-tight leading-snug pt-0.5">
+                            {service.title}
+                          </h2>
+                        </div>
 
                         <p
                           className={`text-sm leading-relaxed ${
@@ -250,7 +362,7 @@ export function ServiceMatrix({
                       </div>
 
                       <ul
-                        className={`space-y-2 text-xs leading-relaxed pt-2 border-t ${
+                        className={`space-y-2 text-xs leading-relaxed pt-3 border-t ${
                           isLightTile
                             ? 'border-black/10 text-[#27272A]'
                             : 'border-white/10 text-[#D4D4D8]'
@@ -268,14 +380,18 @@ export function ServiceMatrix({
                       </ul>
                     </div>
 
-                    {spanHeroWide && (
-                      <div className="rounded-[14px] overflow-hidden border border-black/10 bg-[#09090B] min-h-[220px]">
+                    {isWideCard && (
+                      <div
+                        className={`rounded-[14px] overflow-hidden border bg-[#09090B] aspect-[4/3] lg:aspect-auto lg:h-full lg:min-h-[320px] ${
+                          isLightTile ? 'border-black/10' : 'border-white/10'
+                        }`}
+                      >
                         <SafeImage
-                          src={scooterHubBrakeImg}
-                          alt="Electric scooter hub motor wheel, slotted hydraulic brake rotor, and tubeless tire"
-                          fallbackTitle="Hub Motor & Brake Assembly"
-                          loading="lazy"
-                          className="w-full h-full object-cover"
+                          src={SERVICE_PHOTO_SRC[photoKey]}
+                          alt={photoMeta.alt}
+                          fallbackTitle={photoMeta.fallbackTitle}
+                          loading={index < 3 ? 'eager' : 'lazy'}
+                          className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
                         />
                       </div>
                     )}
