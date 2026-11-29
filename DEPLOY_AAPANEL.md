@@ -217,6 +217,15 @@ location /api/ {
     proxy_read_timeout 300s;
 }
 
+# Optional: Serve live /ads.txt, /robots.txt, and /sitemap.xml from Node server.ts so /admin edits apply immediately without rebuilding dist/
+location ~ ^/(ads\.txt|robots\.txt|sitemap\.xml)$ {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+
 # Never cache index.html so new deployments appear immediately
 location = /index.html {
     add_header Cache-Control "no-cache, no-store, must-revalidate";

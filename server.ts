@@ -311,19 +311,43 @@ async function startServer() {
     res.status(200).send(xml);
   });
 
-  // Dynamic ads.txt backed by admin-editable siteSettings/seo (returns 404 plain text until configured)
+  // Dynamic ads.txt backed by admin-editable siteSettings/seo with static dist/public fallback
   app.get('/ads.txt', async (_req: Request, res: Response) => {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    const readStaticAdsTxt = (): string => {
+      for (const candidate of [
+        path.resolve(__dirname, 'dist', 'ads.txt'),
+        path.resolve(__dirname, 'public', 'ads.txt'),
+      ]) {
+        try {
+          if (fs.existsSync(candidate)) {
+            const content = fs.readFileSync(candidate, 'utf8').trim();
+            if (content) return content;
+          }
+        } catch {
+          // ignore read error and try next fallback
+        }
+      }
+      return '';
+    };
+
     try {
       const seo = await getLiveSeoRuntime();
-      if (!seo.adsTxt) {
+      const body = (seo.adsTxt || '').trim() || readStaticAdsTxt();
+      if (!body) {
         res.setHeader('Cache-Control', 'no-cache');
         res.status(404).send('# ads.txt is not configured yet. Add your AdSense line in /admin -> Snippets & SEO.\n');
         return;
       }
       res.setHeader('Cache-Control', 'public, max-age=60');
-      res.status(200).send(`${seo.adsTxt}\n`);
+      res.status(200).send(`${body}\n`);
     } catch {
+      const fallback = readStaticAdsTxt();
+      if (fallback) {
+        res.setHeader('Cache-Control', 'public, max-age=60');
+        res.status(200).send(`${fallback}\n`);
+        return;
+      }
       res.setHeader('Cache-Control', 'no-cache');
       res.status(404).send('# ads.txt is not configured yet.\n');
     }
