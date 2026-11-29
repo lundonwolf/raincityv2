@@ -7,6 +7,7 @@ import {
   ROBOTS_TXT_PRESETS,
   injectHeadHtmlIntoTemplate,
   isAdminRequestPath,
+  normalizeHtmlTagSpacing,
   sanitizeAdsTxt,
   sanitizeHeadHtmlForSsr,
   sanitizeRobotsTxt,
@@ -88,14 +89,34 @@ test('sanitizeHeadHtmlForSsr strips breakout tags and blocks javascript: URLs', 
   assert.equal(sanitizeHeadHtmlForSsr('<a href="javascript:alert(1)">x</a>'), '');
 });
 
-test('injectHeadHtmlIntoTemplate injects tags before </head> idempotently', () => {
+test('normalizeHtmlTagSpacing repairs missing space between quoted attributes without corrupting valid tags', () => {
+  const malformedAdSense =
+    '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9078895917597314"crossorigin="anonymous"></script>';
+  const expectedAdSense =
+    '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9078895917597314" crossorigin="anonymous"></script>';
+  assert.equal(normalizeHtmlTagSpacing(malformedAdSense), expectedAdSense);
+  assert.equal(sanitizeHeadHtmlForSsr(malformedAdSense), expectedAdSense);
+
+  const validMeta = '<meta name="google-adsense-account" content="ca-pub-9078895917597314" />';
+  assert.equal(normalizeHtmlTagSpacing(validMeta), validMeta);
+
+  const chainedAttrs = '<link rel="preconnect"href=\'https://example.com\'crossorigin="anonymous" />';
+  assert.equal(
+    normalizeHtmlTagSpacing(chainedAttrs),
+    '<link rel="preconnect" href=\'https://example.com\' crossorigin="anonymous" />',
+  );
+});
+
+test('injectHeadHtmlIntoTemplate injects tags before </head> idempotently and deduplicates identical fragments', () => {
   const base = '<!doctype html><html><head><title>Test</title></head><body></body></html>';
   const injected = injectHeadHtmlIntoTemplate(base, [
     '<meta name="google-site-verification" content="token-1" />',
+    '<meta name="google-site-verification"   content="token-1" />',
     '<meta name="google-adsense-account" content="ca-pub-1234" />',
   ]);
   assert.ok(injected.includes('<!-- rcs-ssr-head-start -->'));
   assert.ok(injected.includes('name="google-site-verification" content="token-1"'));
+  assert.equal((injected.match(/token-1/g) ?? []).length, 1);
   assert.ok(injected.includes('name="google-adsense-account" content="ca-pub-1234"'));
   assert.ok(injected.indexOf('token-1') < injected.indexOf('</head>'));
 

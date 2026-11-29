@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig, loadEnv} from 'vite';
+import {getLiveSeoRuntime} from './server/seoRuntime';
+import {DEFAULT_ROBOTS_TXT, injectHeadHtmlIntoTemplate} from './src/utils/seoVerification';
 
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -35,6 +37,37 @@ export default defineConfig(({mode}) => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+        },
+      },
+      // Bakes live Firestore <head> verification tags, enabled <head> code snippets,
+      // robots.txt, and ads.txt directly into dist/ so static Nginx deployments serve them
+      // identically to server.ts SSR for Google AdSense, Search Console, and Analytics crawlers.
+      {
+        name: 'sync-live-seo-to-dist',
+        apply: 'build',
+        async closeBundle(error?: Error): Promise<void> {
+          if (error) return;
+          const distDir = path.resolve(__dirname, 'dist');
+          const distIndex = path.join(distDir, 'index.html');
+          if (!fs.existsSync(distIndex)) return;
+          try {
+            const seo = await getLiveSeoRuntime();
+            if (seo.headFragments.length > 0) {
+              const currentHtml = fs.readFileSync(distIndex, 'utf8');
+              const updatedHtml = injectHeadHtmlIntoTemplate(currentHtml, seo.headFragments);
+              fs.writeFileSync(distIndex, updatedHtml, 'utf8');
+            }
+            const robotsBody = (seo.robotsTxt || DEFAULT_ROBOTS_TXT).trim();
+            const robotsWithSitemap = /^\s*sitemap\s*:/im.test(robotsBody)
+              ? `${robotsBody}\n`
+              : `${robotsBody}\n\nSitemap: https://raincityscooter.com/sitemap.xml\n`;
+            fs.writeFileSync(path.join(distDir, 'robots.txt'), robotsWithSitemap, 'utf8');
+            if (seo.adsTxt) {
+              fs.writeFileSync(path.join(distDir, 'ads.txt'), `${seo.adsTxt.trim()}\n`, 'utf8');
+            }
+          } catch {
+            // Keep static public/ and index.html fallback assets intact if offline during build
           }
         },
       },

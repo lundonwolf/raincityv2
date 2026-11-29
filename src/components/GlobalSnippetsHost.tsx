@@ -6,6 +6,7 @@ import {
   isBlockedSnippetAttr,
   isSafeSnippetUrl,
 } from '../utils/codeSnippets';
+import { normalizeHtmlTagSpacing } from '../utils/seoVerification';
 
 function sanitizeClonedElement(el: Element): void {
   for (const attr of Array.from(el.attributes)) {
@@ -42,7 +43,28 @@ function isSameScriptAlreadyLoaded(target: HTMLElement, src: string): boolean {
   }
 }
 
-function removeSsrHeadNonScriptNodes(): void {
+function isSameMetaAlreadyPresent(target: HTMLElement, el: Element): boolean {
+  if (el.tagName.toUpperCase() !== 'META') return false;
+  const name = el.getAttribute('name')?.trim().toLowerCase();
+  const property = el.getAttribute('property')?.trim().toLowerCase();
+  const content = el.getAttribute('content') ?? '';
+  if (!name && !property) return false;
+
+  const existingMetas = Array.from(target.querySelectorAll('meta'));
+  return existingMetas.some((existing) => {
+    const existingContent = existing.getAttribute('content') ?? '';
+    if (existingContent !== content) return false;
+    if (name && existing.getAttribute('name')?.trim().toLowerCase() === name) {
+      return true;
+    }
+    if (property && existing.getAttribute('property')?.trim().toLowerCase() === property) {
+      return true;
+    }
+    return false;
+  });
+}
+
+function removeSsrHeadNonScriptNodes(keepAdSenseMeta: boolean): void {
   const head = document.head;
   let insideBlock = false;
   const toRemove: Node[] = [];
@@ -60,11 +82,18 @@ function removeSsrHeadNonScriptNodes(): void {
       }
     }
     if (insideBlock && child.nodeType === Node.ELEMENT_NODE) {
-      const tag = (child as Element).tagName.toUpperCase();
+      const el = child as Element;
+      const tag = el.tagName.toUpperCase();
       // Keep SSR <script> elements in place so external scripts (e.g., adsbygoogle.js) do not execute twice
-      if (tag !== 'SCRIPT') {
-        toRemove.push(child);
+      if (tag === 'SCRIPT') continue;
+      if (
+        keepAdSenseMeta &&
+        tag === 'META' &&
+        el.getAttribute('name')?.trim().toLowerCase() === 'google-adsense-account'
+      ) {
+        continue;
       }
+      toRemove.push(child);
     }
   }
 
@@ -82,7 +111,7 @@ function mountNodesIntoTarget(
   const parser = new DOMParser();
 
   for (const snippet of snippets) {
-    const parsedDoc = parser.parseFromString(snippet.code, 'text/html');
+    const parsedDoc = parser.parseFromString(normalizeHtmlTagSpacing(snippet.code), 'text/html');
     const nodes = [
       ...Array.from(parsedDoc.head.childNodes),
       ...Array.from(parsedDoc.body.childNodes),
@@ -125,6 +154,9 @@ function mountNodesIntoTarget(
       } else {
         const cloned = document.importNode(el, true) as Element;
         sanitizeClonedElement(cloned);
+        if (isSameMetaAlreadyPresent(target, cloned)) {
+          continue;
+        }
         cloned.setAttribute(markerAttr, snippet.id);
         target.appendChild(cloned);
         appended.push(cloned);
@@ -175,11 +207,14 @@ export function GlobalSnippetsHost({
 
   useEffect(() => {
     if (isAdminRoute) {
-      removeSsrHeadNonScriptNodes();
+      removeSsrHeadNonScriptNodes(false);
       return;
     }
     if (headSnippets.length === 0) return;
-    removeSsrHeadNonScriptNodes();
+    const hasExplicitAdSenseMeta = headSnippets.some((s) =>
+      /name\s*=\s*['"]google-adsense-account['"]/i.test(s.code),
+    );
+    removeSsrHeadNonScriptNodes(!hasExplicitAdSenseMeta);
     return mountNodesIntoTarget(document.head, headSnippets, 'data-rcs-head-snippet');
   }, [headKey, isAdminRoute]);
 

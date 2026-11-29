@@ -255,12 +255,31 @@ export function validateHeadVerificationInput(raw: string): HeadVerificationVali
   return { valid: true };
 }
 
+/**
+ * Repairs missing whitespace between quoted HTML attribute values and the next attribute name
+ * (for example `src="...ca-pub-123"crossorigin="anonymous"` -> `src="...ca-pub-123" crossorigin="anonymous"`),
+ * which otherwise causes HTML5 parse errors and failed Google AdSense / Search Console detection.
+ */
+export function normalizeHtmlTagSpacing(rawHtml: string): string {
+  return rawHtml.replace(
+    /<([a-zA-Z][a-zA-Z0-9:-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g,
+    (_full, tagName: string, attrs: string) => {
+      const fixedAttrs = attrs.replace(
+        /([a-zA-Z_:@][a-zA-Z0-9_.:@-]*\s*=\s*(?:"[^"]*"|'[^']*'))(?=[a-zA-Z_:@-])/g,
+        '$1 ',
+      );
+      return `<${tagName}${fixedAttrs}>`;
+    },
+  );
+}
+
 export function sanitizeHeadHtmlForSsr(rawHtml: string, maxLen: number = 10000): string {
-  const cleaned = rawHtml
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
-    .replace(/<\/?(?:head|body|html)\b[^>]*>/gi, '')
-    .trim()
-    .slice(0, maxLen);
+  const cleaned = normalizeHtmlTagSpacing(
+    rawHtml
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+      .replace(/<\/?(?:head|body|html)\b[^>]*>/gi, '')
+      .trim(),
+  ).slice(0, maxLen);
 
   if (!cleaned) return '';
   if (/(?:href|src)\s*=\s*['"]?\s*(?:javascript|vbscript):/i.test(cleaned)) {
@@ -278,9 +297,16 @@ const SSR_HEAD_START = '<!-- rcs-ssr-head-start -->';
 const SSR_HEAD_END = '<!-- rcs-ssr-head-end -->';
 
 export function injectHeadHtmlIntoTemplate(html: string, rawHeadFragments: string[]): string {
-  const safeFragments = rawHeadFragments
-    .map((fragment) => sanitizeHeadHtmlForSsr(fragment))
-    .filter(Boolean);
+  const seen = new Set<string>();
+  const safeFragments: string[] = [];
+  for (const fragment of rawHeadFragments) {
+    const clean = sanitizeHeadHtmlForSsr(fragment);
+    if (!clean) continue;
+    const dedupeKey = clean.replace(/\s+/g, ' ');
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    safeFragments.push(clean);
+  }
 
   // Strip any previously injected block to keep injection idempotent
   const startIdx = html.indexOf(SSR_HEAD_START);

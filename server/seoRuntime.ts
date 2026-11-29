@@ -38,8 +38,8 @@ interface FirestoreRestDocument {
   fields?: Record<string, FirestoreRestValue>;
 }
 
-interface FirestoreRestListResponse {
-  documents?: FirestoreRestDocument[];
+interface FirestoreRestRunQueryItem {
+  document?: FirestoreRestDocument;
 }
 
 export interface LiveSeoRuntimeData {
@@ -210,6 +210,53 @@ async function fetchJsonWithTimeout<T>(url: string): Promise<T | null> {
   }
 }
 
+async function queryCollectionWithTimeout(
+  baseUrl: string,
+  collectionId: string,
+  limit: number,
+): Promise<FirestoreRestDocument[]> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${baseUrl}:runQuery`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId }],
+          limit,
+        },
+      }),
+      signal: controller.signal,
+    });
+    if (!response.ok) return [];
+    const rows = (await response.json()) as FirestoreRestRunQueryItem[];
+    if (!Array.isArray(rows)) return [];
+    return rows
+      .map((row) => row?.document)
+      .filter((doc): doc is FirestoreRestDocument => Boolean(doc && doc.fields));
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function extractAdSenseAccountId(fragments: string[], adsTxt: string): string | null {
+  for (const frag of fragments) {
+    const caMatch = /ca-pub-\d{10,20}/i.exec(frag);
+    if (caMatch) return caMatch[0].toLowerCase();
+  }
+  const pubMatch = /\bpub-(\d{10,20})\b/i.exec(adsTxt);
+  if (pubMatch) {
+    return `ca-pub-${pubMatch[1]}`;
+  }
+  return null;
+}
+
 async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
   const fallback: LiveSeoRuntimeData = {
     robotsTxt: DEFAULT_ROBOTS_TXT,
@@ -227,15 +274,15 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     config.projectId,
   )}/databases/${encodeURIComponent(config.databaseId)}/documents`;
 
-  const [seoDoc, mainDoc, availDoc, homePricingDoc, reviewsDoc, snippetsList, servicesList] =
+  const [seoDoc, mainDoc, availDoc, homePricingDoc, reviewsDoc, snippetDocs, serviceDocs] =
     await Promise.all([
       fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/seo`),
       fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/main`),
       fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/availability`),
       fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/homePricing`),
       fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/reviewsPolicies`),
-      fetchJsonWithTimeout<FirestoreRestListResponse>(`${baseUrl}/codeSnippets?pageSize=100`),
-      fetchJsonWithTimeout<FirestoreRestListResponse>(`${baseUrl}/services?pageSize=50`),
+      queryCollectionWithTimeout(baseUrl, 'codeSnippets', 100),
+      queryCollectionWithTimeout(baseUrl, 'services', 50),
     ]);
 
   const rawRobots = readStringField(seoDoc?.fields, 'robotsTxt');
@@ -253,7 +300,7 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     headFragments.push(dedicatedHeadTags);
   }
 
-  const headSnippetItems = (snippetsList?.documents ?? [])
+  const headSnippetItems = snippetDocs
     .map((doc) => {
       const f = doc.fields;
       return {
@@ -274,6 +321,15 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     }
   }
 
+  // Ensure the Google AdSense meta verification tag is present whenever an AdSense client/publisher ID is configured
+  const combinedHead = headFragments.join('\n');
+  const adSenseAccountId = extractAdSenseAccountId(headFragments, adsTxt);
+  if (adSenseAccountId && !/name\s*=\s*['"]google-adsense-account['"]/i.test(combinedHead)) {
+    headFragments.unshift(
+      `<meta name="google-adsense-account" content="${adSenseAccountId}" />`,
+    );
+  }
+
   const siteSettings = mergeSiteSettingsDocs({
     main: decodeFirestoreFields(mainDoc?.fields),
     availability: decodeFirestoreFields(availDoc?.fields),
@@ -281,7 +337,7 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     reviewsPolicies: decodeFirestoreFields(reviewsDoc?.fields),
   });
 
-  const parsedServices = (servicesList?.documents ?? [])
+  const parsedServices = serviceDocs
     .map((doc) => parseServiceDoc(doc))
     .filter((svc): svc is ScooterService => svc !== null)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title));
