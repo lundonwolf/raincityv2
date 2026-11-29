@@ -10,6 +10,22 @@ export interface SnippetPlacementMeta {
 
 export const CODE_SNIPPET_PLACEMENTS: SnippetPlacementMeta[] = [
   {
+    id: 'top_banner',
+    label: 'Top of Site · Banner / AdSense Slot',
+    shortBadge: 'TOP BANNER',
+    description:
+      'Renders centered directly below the top navigation bar on all public pages (automatically hidden inside /admin). Ideal for Google AdSense horizontal display ads.',
+    examples: 'Google AdSense top banner unit, horizontal display ad',
+  },
+  {
+    id: 'bottom_banner',
+    label: 'Bottom of Site · Banner / AdSense Slot',
+    shortBadge: 'BOTTOM BANNER',
+    description:
+      'Renders centered directly above the site footer on all public pages (automatically hidden inside /admin). Ideal for Google AdSense bottom display ads.',
+    examples: 'Google AdSense bottom banner unit, horizontal display ad',
+  },
+  {
     id: 'reviews_section',
     label: 'Reviews Page · Live Reviews Box',
     shortBadge: 'REVIEWS PAGE',
@@ -19,11 +35,11 @@ export const CODE_SNIPPET_PLACEMENTS: SnippetPlacementMeta[] = [
   },
   {
     id: 'head',
-    label: 'Site-Wide <head> (Analytics & Meta)',
+    label: 'Site-Wide <head> (AdSense, Analytics & Meta)',
     shortBadge: 'GLOBAL <HEAD>',
     description:
       'Injected into the page <head> on all public pages (automatically paused inside /admin for safety).',
-    examples: 'Google Analytics (GA4), Google Search Console meta tag, Meta Pixel, custom CSS',
+    examples: 'Google AdSense verification script, Google Analytics (GA4), Search Console meta tag',
   },
   {
     id: 'body_end',
@@ -57,6 +73,55 @@ export const SNIPPET_STARTER_TEMPLATES: {
   placement: CodeSnippetPlacement;
   code: string;
 }[] = [
+  {
+    id: 'adsense-top',
+    label: 'AdSense Top Banner',
+    name: 'Google AdSense · Top Banner',
+    placement: 'top_banner',
+    code: `<!-- Replace ca-pub-XXXXXXXXXXXXXXXX and 1234567890 with your AdSense unit code -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+<ins class="adsbygoogle"
+     style="display:block"
+     data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+     data-ad-slot="1234567890"
+     data-ad-format="horizontal"
+     data-full-width-responsive="true"></ins>
+<script>
+     (adsbygoogle = window.adsbygoogle || []).push({});
+</script>`,
+  },
+  {
+    id: 'adsense-bottom',
+    label: 'AdSense Bottom Banner',
+    name: 'Google AdSense · Bottom Banner',
+    placement: 'bottom_banner',
+    code: `<!-- Replace ca-pub-XXXXXXXXXXXXXXXX and 1234567890 with your AdSense unit code -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+<ins class="adsbygoogle"
+     style="display:block"
+     data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+     data-ad-slot="1234567890"
+     data-ad-format="horizontal"
+     data-full-width-responsive="true"></ins>
+<script>
+     (adsbygoogle = window.adsbygoogle || []).push({});
+</script>`,
+  },
+  {
+    id: 'adsense-head',
+    label: 'AdSense <head> Tag',
+    name: 'Google AdSense Verification Script',
+    placement: 'head',
+    code: `<!-- Replace ca-pub-XXXXXXXXXXXXXXXX with your AdSense Publisher ID -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>`,
+  },
+  {
+    id: 'search-console-meta',
+    label: 'Search Console <meta>',
+    name: 'Google Search Console Verification',
+    placement: 'head',
+    code: '<meta name="google-site-verification" content="YOUR_VERIFICATION_CODE" />',
+  },
   {
     id: 'trustindex',
     label: 'Trustindex Reviews',

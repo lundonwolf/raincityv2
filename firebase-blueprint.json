@@ -144,6 +144,17 @@
         "updatedAt"
       ]
     },
+    "SiteSettingsSeo": {
+      "title": "SiteSettingsSeo",
+      "description": "Admin-managed site verification <head> tags (AdSense, Search Console, Bing) and dynamic robots.txt directives.",
+      "type": "object",
+      "properties": {
+        "headVerificationTags": { "type": "string", "maxLength": 5000 },
+        "robotsTxt": { "type": "string", "maxLength": 4000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["headVerificationTags", "robotsTxt", "updatedAt"]
+    },
     "ServicePackage": {
       "title": "ServicePackage",
       "description": "Editable repair package or labor service displayed on the Pricing & Services page.",
@@ -302,7 +313,7 @@
         "name": { "type": "string", "minLength": 2, "maxLength": 100 },
         "placement": {
           "type": "string",
-          "enum": ["reviews_section", "head", "body_end", "home_section", "booking_section"]
+          "enum": ["reviews_section", "head", "body_end", "home_section", "booking_section", "top_banner", "bottom_banner"]
         },
         "code": { "type": "string", "maxLength": 10000 },
         "enabled": { "type": "boolean" },
@@ -339,6 +350,10 @@
     "/siteSettings/reviewsPolicies": {
       "schema": { "$ref": "#/entities/SiteSettingsReviewsPolicies" },
       "description": "Publicly readable, verified-admin-writable Reviews, Brands, Warranty, Terms, and Privacy copy."
+    },
+    "/siteSettings/seo": {
+      "schema": { "$ref": "#/entities/SiteSettingsSeo" },
+      "description": "Publicly readable, verified-admin-writable <head> verification tags and robots.txt rules."
     },
     "/services/{serviceId}": {
       "schema": { "$ref": "#/entities/ServicePackage" },

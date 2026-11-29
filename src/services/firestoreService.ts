@@ -39,6 +39,13 @@ import {
 import { normalizeBookingStatusValue } from '../utils/bookingStatus';
 import { isValidSnippetPlacement } from '../utils/codeSnippets';
 import {
+  DEFAULT_ROBOTS_TXT,
+  DEFAULT_SEO_VERIFICATION_SETTINGS,
+  MAX_HEAD_VERIFICATION_LENGTH,
+  sanitizeRobotsTxt,
+  type SeoVerificationSettings,
+} from '../utils/seoVerification';
+import {
   mergeSiteSettingsDocs,
   partitionSiteSettingsForFirestore,
   SITE_SETTINGS_DOC_IDS,
@@ -887,4 +894,64 @@ export async function deleteCodeSnippet(snippetId: string): Promise<void> {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
+
+export function subscribeSeoVerificationSettings(
+  onData: (seo: SeoVerificationSettings) => void,
+): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'siteSettings', 'seo'),
+    (snap) => {
+      if (!snap.exists()) {
+        onData(DEFAULT_SEO_VERIFICATION_SETTINGS);
+        return;
+      }
+      const d = snap.data();
+      const rawRobots = typeof d.robotsTxt === 'string' ? sanitizeRobotsTxt(d.robotsTxt) : '';
+      onData({
+        headVerificationTags:
+          typeof d.headVerificationTags === 'string'
+            ? d.headVerificationTags.slice(0, MAX_HEAD_VERIFICATION_LENGTH)
+            : '',
+        robotsTxt: rawRobots || DEFAULT_ROBOTS_TXT,
+      });
+    },
+    (error) => {
+      console.warn('SiteSettings (seo) listener fallback:', error.message);
+      onData(DEFAULT_SEO_VERIFICATION_SETTINGS);
+    },
+  );
+}
+
+export async function saveSeoVerificationSettings(
+  seo: SeoVerificationSettings,
+): Promise<void> {
+  const path = 'siteSettings/seo';
+  const cleanHead = seo.headVerificationTags.trim().slice(0, MAX_HEAD_VERIFICATION_LENGTH);
+  const cleanRobots = sanitizeRobotsTxt(seo.robotsTxt);
+
+  try {
+    await setDoc(doc(db, 'siteSettings', 'seo'), {
+      headVerificationTags: cleanHead,
+      robotsTxt: cleanRobots,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function refreshServerSeoCache(idToken: string | undefined): Promise<void> {
+  if (!idToken) return;
+  try {
+    await fetch('/api/seo-cache/refresh', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+      },
+    });
+  } catch {
+    // Non-blocking: server cache also auto-refreshes after 30s
+  }
+}
+
 

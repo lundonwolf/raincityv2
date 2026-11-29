@@ -20,10 +20,14 @@ import {
   getSnippetCodePreview,
   validateCodeSnippetInput,
 } from '../utils/codeSnippets';
+import type { SeoVerificationSettings } from '../utils/seoVerification';
+import { AdminSeoVerificationCard } from './AdminSeoVerificationCard';
 
 interface AdminCodeSnippetsPanelProps {
   snippets: CodeSnippetRecord[];
   isFromFirestore: boolean;
+  seoSettings: SeoVerificationSettings;
+  onSaveSeoSettings: (next: SeoVerificationSettings) => Promise<void>;
   onSaveSnippet: (snippet: Omit<CodeSnippetRecord, 'updatedAtIso'>) => Promise<void>;
   onDeleteSnippet: (snippetId: string) => Promise<void>;
   onNavigate: (route: AppRoute) => void;
@@ -52,6 +56,8 @@ function getPreviewRouteForPlacement(placement: CodeSnippetPlacement): AppRoute 
 export function AdminCodeSnippetsPanel({
   snippets,
   isFromFirestore,
+  seoSettings,
+  onSaveSeoSettings,
   onSaveSnippet,
   onDeleteSnippet,
   onNavigate,
@@ -275,8 +281,9 @@ export function AdminCodeSnippetsPanel({
             Paste, edit, or swap embed scripts anytime
           </h2>
           <p className="text-xs text-[#3F3F46] leading-relaxed">
-            Manage your Trustindex Google Reviews code, analytics tags, chat widgets, or custom HTML
-            embeds without touching code files. Changes publish immediately to the live site.
+            Manage Google AdSense top or bottom banners, your Trustindex Google Reviews widget,
+            analytics tags, or custom HTML embeds without touching code files. Changes publish
+            immediately to the live site.
           </p>
         </div>
 
@@ -290,14 +297,21 @@ export function AdminCodeSnippetsPanel({
         </button>
       </div>
 
+      {/* Dedicated Site Verification (<head>) & robots.txt Editor */}
+      <AdminSeoVerificationCard
+        seoSettings={seoSettings}
+        onSaveSeoSettings={onSaveSeoSettings}
+      />
+
       {/* Admin Safety Note */}
       <div className="rounded-[14px] bg-[#131316] border border-white/10 px-4 py-3 flex items-start gap-2.5 text-xs text-[#A1A1AA]">
         <ShieldAlert className="w-4 h-4 text-[#E8452C] shrink-0 mt-0.5" aria-hidden="true" />
         <p className="leading-relaxed">
           <strong className="text-[#F4F4F0]">Admin lockout protection:</strong> Global{' '}
-          <code className="text-[#F4F4F0]">&lt;head&gt;</code> and footer scripts are automatically
-          paused while you are inside <code className="text-[#F4F4F0]">/admin</code>, so you can
-          always pause or remove a broken snippet safely.
+          <code className="text-[#F4F4F0]">&lt;head&gt;</code>, top/bottom AdSense banners, and
+          footer scripts are automatically paused while you are inside{' '}
+          <code className="text-[#F4F4F0]">/admin</code>, so you can always pause or remove a
+          broken snippet safely.
         </p>
       </div>
 

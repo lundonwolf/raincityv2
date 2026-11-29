@@ -11,6 +11,7 @@ import { AssistantWidget } from './components/AssistantWidget';
 import { CustomerAccountPortal } from './components/CustomerAccountPortal';
 import { Footer } from './components/Footer';
 import { GlobalSnippetsHost } from './components/GlobalSnippetsHost';
+import { SiteBannerSlots } from './components/SiteBannerSlots';
 import {
   DEFAULT_CODE_SNIPPETS,
   DEFAULT_SITE_SETTINGS,
@@ -21,11 +22,16 @@ import {
 } from './data/scooterData';
 import {
   subscribeCodeSnippets,
+  subscribeSeoVerificationSettings,
   subscribeServices,
   subscribeSiteSettings,
 } from './services/firestoreService';
 import { normalizeRoute, type AppRoute } from './types/routes';
 import { calculateRepairEstimate } from './utils/repairCalculator';
+import {
+  DEFAULT_SEO_VERIFICATION_SETTINGS,
+  type SeoVerificationSettings,
+} from './utils/seoVerification';
 
 const STORAGE_KEY_BOOKING = 'rain_city_scooter_confirmed_booking_v2';
 const STORAGE_KEY_SERVICES = 'rain_city_scooter_selected_services_v2';
@@ -47,6 +53,9 @@ export default function App() {
     normalizeRoute(window.location.pathname),
   );
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
+  const [seoSettings, setSeoSettings] = useState<SeoVerificationSettings>(
+    DEFAULT_SEO_VERIFICATION_SETTINGS,
+  );
   const [services, setServices] = useState<ScooterService[]>(SCOOTER_SERVICES);
   const [codeSnippets, setCodeSnippets] = useState<CodeSnippetRecord[]>(DEFAULT_CODE_SNIPPETS);
   const [codeSnippetsFromFirestore, setCodeSnippetsFromFirestore] = useState(false);
@@ -76,9 +85,10 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Subscribe to public Firestore SiteSettings, Services & Code Snippets so admin edits reflect live
+  // Subscribe to public Firestore SiteSettings, SEO Verification, Services & Code Snippets so admin edits reflect live
   useEffect(() => {
     const unsubSettings = subscribeSiteSettings(setSettings);
+    const unsubSeo = subscribeSeoVerificationSettings(setSeoSettings);
     const unsubServices = subscribeServices(setServices);
     const unsubSnippets = subscribeCodeSnippets((nextSnippets, fromFirestore) => {
       setCodeSnippets(nextSnippets);
@@ -86,6 +96,7 @@ export default function App() {
     });
     return () => {
       unsubSettings();
+      unsubSeo();
       unsubServices();
       unsubSnippets();
     };
@@ -134,7 +145,11 @@ export default function App() {
 
   const appShell = (
     <div id="top" className="min-h-screen flex flex-col bg-[#09090B] text-[#F4F4F0]">
-      <GlobalSnippetsHost snippets={codeSnippets} currentRoute={currentRoute} />
+      <GlobalSnippetsHost
+        snippets={codeSnippets}
+        headVerificationTags={seoSettings.headVerificationTags}
+        currentRoute={currentRoute}
+      />
 
       {quotaExceeded && (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
@@ -165,6 +180,12 @@ export default function App() {
           {settings.announcement}
         </div>
       )}
+
+      <SiteBannerSlots
+        placement="top_banner"
+        snippets={codeSnippets}
+        currentRoute={currentRoute}
+      />
 
       <main className="flex-1">
         {currentRoute === '/' && (
@@ -230,12 +251,19 @@ export default function App() {
           <AdminConsole
             services={services}
             settings={settings}
+            seoSettings={seoSettings}
             codeSnippets={codeSnippets}
             codeSnippetsFromFirestore={codeSnippetsFromFirestore}
             onNavigate={navigate}
           />
         )}
       </main>
+
+      <SiteBannerSlots
+        placement="bottom_banner"
+        snippets={codeSnippets}
+        currentRoute={currentRoute}
+      />
 
       <Footer settings={settings} onNavigate={navigate} />
 

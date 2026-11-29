@@ -40,8 +40,10 @@ import {
   deleteCodeSnippet,
   deleteServiceItem,
   markBookingConfirmationSent,
+  refreshServerSeoCache,
   saveAdminCustomer,
   saveCodeSnippet,
+  saveSeoVerificationSettings,
   saveServiceItem,
   saveSiteSettings,
   seedDefaultServicesToFirestore,
@@ -75,6 +77,7 @@ import {
   formatServicePrice,
   type AggregatedCustomer,
 } from '../utils/repairCalculator';
+import type { SeoVerificationSettings } from '../utils/seoVerification';
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
 import { AdminCalendarPanel } from './AdminCalendarPanel';
 import { AdminCodeSnippetsPanel } from './AdminCodeSnippetsPanel';
@@ -86,6 +89,7 @@ import { BookingMessagesPanel } from './BookingMessagesPanel';
 interface AdminConsoleProps {
   services: ScooterService[];
   settings: SiteSettings;
+  seoSettings: SeoVerificationSettings;
   codeSnippets: CodeSnippetRecord[];
   codeSnippetsFromFirestore: boolean;
   onNavigate: (route: AppRoute) => void;
@@ -99,6 +103,7 @@ const STATUS_LABELS: Record<BookingStatus, string> = BOOKING_STATUS_LABELS;
 export function AdminConsole({
   services,
   settings,
+  seoSettings,
   codeSnippets,
   codeSnippetsFromFirestore,
   onNavigate,
@@ -934,7 +939,7 @@ export function AdminConsole({
                   { id: 'analytics', label: 'Analytics' },
                   { id: 'customers', label: `Customers (${aggregatedCustomers.length})` },
                   { id: 'site', label: 'Site Editor & Pricing' },
-                  { id: 'snippets', label: `Code Snippets (${codeSnippets.length})` },
+                  { id: 'snippets', label: `Snippets & SEO (${codeSnippets.length})` },
                   { id: 'import', label: 'Import Data' },
                 ] as { id: AdminTab; label: string }[]
               ).map((tab) => (
@@ -2889,17 +2894,27 @@ export function AdminConsole({
           </div>
         )}
 
-        {/* TAB 5: CODE SNIPPETS & EMBED MANAGER */}
+        {/* TAB 5: CODE SNIPPETS, VERIFICATION & ROBOTS.TXT */}
         {activeTab === 'snippets' && (
           <AdminCodeSnippetsPanel
             snippets={codeSnippets}
             isFromFirestore={codeSnippetsFromFirestore}
+            seoSettings={seoSettings}
+            onSaveSeoSettings={async (nextSeo) => {
+              await saveSeoVerificationSettings(nextSeo);
+              await refreshServerSeoCache(await user?.getIdToken());
+              showToast('Saved <head> verification tags & robots.txt live.');
+            }}
             onSaveSnippet={async (snippet) => {
               await saveCodeSnippet(snippet);
+              if (snippet.placement === 'head') {
+                await refreshServerSeoCache(await user?.getIdToken());
+              }
               showToast(`Saved snippet "${snippet.name}" live.`);
             }}
             onDeleteSnippet={async (snippetId) => {
               await deleteCodeSnippet(snippetId);
+              await refreshServerSeoCache(await user?.getIdToken());
               showToast('Deleted code snippet.');
             }}
             onNavigate={onNavigate}

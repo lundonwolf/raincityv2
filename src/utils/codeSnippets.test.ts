@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_CODE_SNIPPETS, type CodeSnippetRecord } from '../data/scooterData';
 import {
+  SNIPPET_STARTER_TEMPLATES,
   generateSnippetId,
   getEnabledSnippetsForPlacement,
   getSnippetCodePreview,
   isSafeSnippetUrl,
+  isValidSnippetPlacement,
   validateCodeSnippetInput,
 } from './codeSnippets';
 
@@ -20,6 +22,12 @@ test('generateSnippetId creates Firestore-safe alphanumeric hyphenated IDs', () 
 
 test('isSafeSnippetUrl permits https/http/relative URLs and blocks javascript/data/vbscript', () => {
   assert.equal(isSafeSnippetUrl('https://cdn.trustindex.io/loader.js?abc'), true);
+  assert.equal(
+    isSafeSnippetUrl(
+      'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1234567890123456',
+    ),
+    true,
+  );
   assert.equal(isSafeSnippetUrl('//cdn.example.com/widget.js'), true);
   assert.equal(isSafeSnippetUrl('/assets/embed.js'), true);
   assert.equal(isSafeSnippetUrl('javascript:alert(1)'), false);
@@ -56,6 +64,39 @@ test('validateCodeSnippetInput validates name, placement, length, and unsafe URL
   assert.deepEqual(good.errors, {});
 });
 
+test('top_banner and bottom_banner support Google AdSense display ad snippets', () => {
+  assert.equal(isValidSnippetPlacement('top_banner'), true);
+  assert.equal(isValidSnippetPlacement('bottom_banner'), true);
+  assert.equal(isValidSnippetPlacement('sidebar_ad'), false);
+
+  const adsenseCode = `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1234567890123456" crossorigin="anonymous"></script>
+<ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-1234567890123456" data-ad-slot="1234567890" data-ad-format="horizontal" data-full-width-responsive="true"></ins>
+<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>`;
+
+  assert.equal(
+    validateCodeSnippetInput({
+      name: 'AdSense Top Banner',
+      placement: 'top_banner',
+      code: adsenseCode,
+    }).valid,
+    true,
+  );
+
+  assert.equal(
+    validateCodeSnippetInput({
+      name: 'AdSense Bottom Banner',
+      placement: 'bottom_banner',
+      code: adsenseCode,
+    }).valid,
+    true,
+  );
+
+  const topTpl = SNIPPET_STARTER_TEMPLATES.find((t) => t.id === 'adsense-top');
+  const bottomTpl = SNIPPET_STARTER_TEMPLATES.find((t) => t.id === 'adsense-bottom');
+  assert.equal(topTpl?.placement, 'top_banner');
+  assert.equal(bottomTpl?.placement, 'bottom_banner');
+});
+
 test('getEnabledSnippetsForPlacement filters enabled snippets and sorts by sortOrder', () => {
   const list: CodeSnippetRecord[] = [
     ...DEFAULT_CODE_SNIPPETS,
@@ -77,6 +118,24 @@ test('getEnabledSnippetsForPlacement filters enabled snippets and sorts by sortO
       sortOrder: 2,
       updatedAtIso: '',
     },
+    {
+      id: 'adsense-top-1',
+      name: 'AdSense Top',
+      placement: 'top_banner',
+      code: '<ins class="adsbygoogle"></ins>',
+      enabled: true,
+      sortOrder: 1,
+      updatedAtIso: '',
+    },
+    {
+      id: 'adsense-bottom-1',
+      name: 'AdSense Bottom',
+      placement: 'bottom_banner',
+      code: '<ins class="adsbygoogle"></ins>',
+      enabled: true,
+      sortOrder: 1,
+      updatedAtIso: '',
+    },
   ];
 
   const reviews = getEnabledSnippetsForPlacement(list, 'reviews_section');
@@ -86,6 +145,14 @@ test('getEnabledSnippetsForPlacement filters enabled snippets and sorts by sortO
   const head = getEnabledSnippetsForPlacement(list, 'head');
   assert.equal(head.length, 1);
   assert.equal(head[0].id, 'ga4-head');
+
+  const top = getEnabledSnippetsForPlacement(list, 'top_banner');
+  assert.equal(top.length, 1);
+  assert.equal(top[0].id, 'adsense-top-1');
+
+  const bottom = getEnabledSnippetsForPlacement(list, 'bottom_banner');
+  assert.equal(bottom.length, 1);
+  assert.equal(bottom[0].id, 'adsense-bottom-1');
 
   assert.equal(getSnippetCodePreview('<div>  hello \n world </div>', 20), '<div> hello world <…');
 });

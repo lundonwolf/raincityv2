@@ -12,7 +12,13 @@ import {
   parseChatRequestBody,
   streamScooterChat,
 } from './server/geminiAssistant';
+import { getLiveSeoRuntime, invalidateSeoRuntimeCache } from './server/seoRuntime';
 import { formatGeminiErrorMessage } from './src/utils/assistantUtils';
+import {
+  DEFAULT_ROBOTS_TXT,
+  injectHeadHtmlIntoTemplate,
+  isAdminRequestPath,
+} from './src/utils/seoVerification';
 
 dotenv.config({ path: '.env' });
 dotenv.config({ path: '.env.production' });
@@ -135,6 +141,33 @@ async function startServer() {
   // Health check
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ ok: true, mailProvider: 'mock-mail-service' });
+  });
+
+  // Dynamic robots.txt backed by admin-editable siteSettings/seo with safe default fallback
+  app.get('/robots.txt', async (_req: Request, res: Response) => {
+    try {
+      const seo = await getLiveSeoRuntime();
+      const body = seo.robotsTxt || DEFAULT_ROBOTS_TXT;
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'public, max-age=60');
+      res.status(200).send(`${body}\n`);
+    } catch {
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.status(200).send(`${DEFAULT_ROBOTS_TXT}\n`);
+    }
+  });
+
+  // Protected Admin API: Immediately refresh server-side robots.txt and <head> verification cache
+  app.post('/api/seo-cache/refresh', async (req: Request, res: Response) => {
+    const adminUser = await verifyAdminIdToken(req.headers.authorization);
+    if (!adminUser) {
+      res.status(401).json({ ok: false, error: 'Verified admin authentication required.' });
+      return;
+    }
+    invalidateSeoRuntimeCache();
+    res.status(200).json({ ok: true });
   });
 
   // Assistant capabilities metadata
@@ -273,14 +306,54 @@ async function startServer() {
   if (!IS_PROD) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
-      appType: 'spa',
+      appType: 'custom',
     });
     app.use(vite.middlewares);
+
+    app.get('*', async (req: Request, res: Response, next) => {
+      if (
+        req.path.startsWith('/api/') ||
+        req.path.startsWith('/assets/') ||
+        /\.[a-zA-Z0-9]{1,8}$/.test(req.path)
+      ) {
+        next();
+        return;
+      }
+      try {
+        const templatePath = path.resolve(__dirname, 'index.html');
+        let html = fs.readFileSync(templatePath, 'utf8');
+        html = await vite.transformIndexHtml(req.originalUrl, html);
+        if (!isAdminRequestPath(req.path)) {
+          const seo = await getLiveSeoRuntime();
+          html = injectHeadHtmlIntoTemplate(html, seo.headFragments);
+        }
+        res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).send(html);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        next(err);
+      }
+    });
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req: Request, res: Response) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    app.use(express.static(distDir, { index: false }));
+    app.get('*', async (req: Request, res: Response) => {
+      const indexPath = path.join(distDir, 'index.html');
+      try {
+        let html = fs.readFileSync(indexPath, 'utf8');
+        if (!isAdminRequestPath(req.path)) {
+          const seo = await getLiveSeoRuntime();
+          html = injectHeadHtmlIntoTemplate(html, seo.headFragments);
+        }
+        res
+          .status(200)
+          .set({
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+          })
+          .send(html);
+      } catch {
+        res.sendFile(indexPath);
+      }
     });
   }
 

@@ -75,6 +75,7 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
 
   // 14. Admin-managed codeSnippets collection enforces strict schema and verified admin-only writes
   assert.ok(rules.includes('function isValidCodeSnippet('));
+  assert.ok(rules.includes("'top_banner'") && rules.includes("'bottom_banner'"));
   assert.match(rules, /match \/codeSnippets\/\{snippetId\}[\s\S]*allow create: if isVerifiedUser\(\) && isValidId\(snippetId\)[\s\S]*isValidCodeSnippet\(incoming\(\)\)[\s\S]*isAdmin\(\);/);
   assert.match(rules, /match \/codeSnippets\/\{snippetId\}[\s\S]*allow update: if isVerifiedUser\(\) && isValidId\(snippetId\)[\s\S]*isValidCodeSnippet\(incoming\(\)\)[\s\S]*affectedKeys\(\)\.hasOnly\([\s\S]*isAdmin\(\);/);
   assert.match(rules, /match \/codeSnippets\/\{snippetId\}[\s\S]*allow delete: if isVerifiedUser\(\) && isValidId\(snippetId\) && isAdmin\(\);/);
@@ -89,15 +90,18 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.ok(rules.includes("'homeCardTitles'"));
   assert.ok(rules.includes("'warrantyCoveredItems'"));
 
-  // 16. siteSettings is partitioned into 4 dedicated documents with strict schemas to stay well under Firestore's 1,000-expression limit
+  // 16. siteSettings is partitioned into dedicated documents with strict schemas to stay well under Firestore's 1,000-expression limit
   assert.match(rules, /match \/siteSettings\/main\b/);
   assert.match(rules, /match \/siteSettings\/availability\b/);
   assert.match(rules, /match \/siteSettings\/homePricing\b/);
   assert.match(rules, /match \/siteSettings\/reviewsPolicies\b/);
+  assert.match(rules, /match \/siteSettings\/seo\b/);
   assert.ok(rules.includes('function isValidSiteSettingsMain('));
   assert.ok(rules.includes('function isValidSiteSettingsAvailability('));
   assert.ok(rules.includes('function isValidSiteSettingsHomePricing('));
   assert.ok(rules.includes('function isValidSiteSettingsReviewsPolicies('));
+  assert.ok(rules.includes('function isValidSiteSettingsSeo('));
+  assert.ok(rules.includes("'headVerificationTags'") && rules.includes("'robotsTxt'"));
 
   // Ensure no validator approaches Firestore's 1,000-expression runtime ceiling
   for (const m of rules.matchAll(/function (isValid[A-Za-z0-9_]+)\([\s\S]*?^\s{4}\}/gm)) {

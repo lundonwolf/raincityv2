@@ -5,7 +5,57 @@ import { getEnabledSnippetsForPlacement, isSafeSnippetUrl } from '../utils/codeS
 
 interface GlobalSnippetsHostProps {
   snippets: CodeSnippetRecord[];
+  headVerificationTags?: string;
   currentRoute: AppRoute;
+}
+
+function isSameScriptAlreadyLoaded(target: HTMLElement, src: string): boolean {
+  try {
+    const resolved = new URL(src, window.location.origin).href;
+    const existingScripts = Array.from(target.querySelectorAll('script[src]'));
+    return existingScripts.some((el) => {
+      const raw = el.getAttribute('src');
+      if (!raw) return false;
+      try {
+        return new URL(raw, window.location.origin).href === resolved;
+      } catch {
+        return raw === src;
+      }
+    });
+  } catch {
+    return false;
+  }
+}
+
+function removeSsrHeadNonScriptNodes(): void {
+  const head = document.head;
+  let insideBlock = false;
+  const toRemove: Node[] = [];
+
+  for (const child of Array.from(head.childNodes)) {
+    if (child.nodeType === Node.COMMENT_NODE) {
+      const text = child.textContent?.trim();
+      if (text === 'rcs-ssr-head-start') {
+        insideBlock = true;
+        continue;
+      }
+      if (text === 'rcs-ssr-head-end') {
+        insideBlock = false;
+        continue;
+      }
+    }
+    if (insideBlock && child.nodeType === Node.ELEMENT_NODE) {
+      const tag = (child as Element).tagName.toUpperCase();
+      // Keep SSR <script> elements in place so external scripts (e.g., adsbygoogle.js) do not execute twice
+      if (tag !== 'SCRIPT') {
+        toRemove.push(child);
+      }
+    }
+  }
+
+  for (const node of toRemove) {
+    node.parentNode?.removeChild(node);
+  }
 }
 
 function mountNodesIntoTarget(
@@ -48,6 +98,9 @@ function mountNodesIntoTarget(
           }
         }
         if (!valid) continue;
+        if (scriptEl.src && isSameScriptAlreadyLoaded(target, scriptEl.src)) {
+          continue;
+        }
         if (el.textContent && !scriptEl.src) {
           scriptEl.textContent = el.textContent;
         }
@@ -77,21 +130,48 @@ function mountNodesIntoTarget(
 }
 
 /**
- * Mounts site-wide <head> and body-end snippets on all public routes.
+ * Mounts site-wide <head> verification tags, <head> snippets, and body-end snippets on all public routes.
  * Automatically pauses inside /admin so a faulty third-party snippet can never lock out the admin console.
  */
-export function GlobalSnippetsHost({ snippets, currentRoute }: GlobalSnippetsHostProps) {
+export function GlobalSnippetsHost({
+  snippets,
+  headVerificationTags = '',
+  currentRoute,
+}: GlobalSnippetsHostProps) {
   const isAdminRoute = currentRoute === '/admin';
-  const headSnippets = isAdminRoute ? [] : getEnabledSnippetsForPlacement(snippets, 'head');
+  const trimmedVerification = headVerificationTags.trim();
+  const verificationSnippet: CodeSnippetRecord[] =
+    !isAdminRoute && trimmedVerification.length > 0
+      ? [
+          {
+            id: 'seo-head-verification',
+            name: 'Site Verification Tags',
+            placement: 'head',
+            code: trimmedVerification,
+            enabled: true,
+            sortOrder: -1,
+            updatedAtIso: '',
+          },
+        ]
+      : [];
+
+  const headSnippets = isAdminRoute
+    ? []
+    : [...verificationSnippet, ...getEnabledSnippetsForPlacement(snippets, 'head')];
   const bodySnippets = isAdminRoute ? [] : getEnabledSnippetsForPlacement(snippets, 'body_end');
 
   const headKey = headSnippets.map((s) => `${s.id}:${s.code}`).join('|');
   const bodyKey = bodySnippets.map((s) => `${s.id}:${s.code}`).join('|');
 
   useEffect(() => {
+    if (isAdminRoute) {
+      removeSsrHeadNonScriptNodes();
+      return;
+    }
     if (headSnippets.length === 0) return;
+    removeSsrHeadNonScriptNodes();
     return mountNodesIntoTarget(document.head, headSnippets, 'data-rcs-head-snippet');
-  }, [headKey]);
+  }, [headKey, isAdminRoute]);
 
   useEffect(() => {
     if (bodySnippets.length === 0) return;

@@ -160,7 +160,9 @@ export type CodeSnippetPlacement =
   | 'head'
   | 'body_end'
   | 'home_section'
-  | 'booking_section';
+  | 'booking_section'
+  | 'top_banner'
+  | 'bottom_banner';
 
 export interface CodeSnippetRecord {
   id: string;

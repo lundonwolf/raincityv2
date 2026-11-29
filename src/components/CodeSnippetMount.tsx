@@ -9,6 +9,8 @@ interface CodeSnippetMountProps {
   dockFloatingWidgets?: boolean;
   /** Light or dark surface styling for loading/error states */
   surface?: 'light' | 'dark';
+  /** 'banner' suppresses skeleton/ad-blocker error banners for top/bottom AdSense slots */
+  variant?: 'card' | 'banner';
 }
 
 function sanitizeClonedElement(el: Element): void {
@@ -24,13 +26,20 @@ function sanitizeClonedElement(el: Element): void {
   }
 }
 
+function isAdSenseLoaderSrc(src: string): boolean {
+  return /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/i.test(src);
+}
+
 export function CodeSnippetMount({
   snippet,
   dockFloatingWidgets = false,
   surface = 'light',
+  variant = 'card',
 }: CodeSnippetMountProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(
+    variant === 'banner' ? 'ready' : 'loading',
+  );
   const [reloadNonce, setReloadNonce] = useState(0);
 
   useEffect(() => {
@@ -38,7 +47,7 @@ export function CodeSnippetMount({
     if (!container) return;
 
     let cancelled = false;
-    setStatus('loading');
+    setStatus(variant === 'banner' ? 'ready' : 'loading');
     container.replaceChildren();
 
     const preExistingBodyWidgets = dockFloatingWidgets
@@ -100,6 +109,16 @@ export function CodeSnippetMount({
       if (node.nodeType === Node.ELEMENT_NODE) {
         const el = node as Element;
         if (el.tagName.toUpperCase() === 'SCRIPT') {
+          const rawSrc = el.getAttribute('src');
+          // Avoid injecting duplicate adsbygoogle.js loaders when already present in <head> or another slot
+          if (
+            rawSrc &&
+            isAdSenseLoaderSrc(rawSrc) &&
+            document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')
+          ) {
+            continue;
+          }
+
           const scriptEl = document.createElement('script');
           let validScript = true;
 
@@ -144,7 +163,11 @@ export function CodeSnippetMount({
             scriptEl.onerror = () => {
               externalScriptsFailed += 1;
               if (cancelled) return;
-              if (externalScriptsLoaded === 0 && externalScriptsFailed >= externalScriptCount) {
+              if (
+                variant !== 'banner' &&
+                externalScriptsLoaded === 0 &&
+                externalScriptsFailed >= externalScriptCount
+              ) {
                 setStatus('error');
               }
             };
@@ -174,11 +197,11 @@ export function CodeSnippetMount({
       }
       container.replaceChildren();
     };
-  }, [snippet.id, snippet.code, dockFloatingWidgets, reloadNonce]);
+  }, [snippet.id, snippet.code, dockFloatingWidgets, variant, reloadNonce]);
 
   return (
-    <div className="space-y-3 w-full">
-      {status === 'loading' && (
+    <div className={variant === 'banner' ? 'w-full' : 'space-y-3 w-full'}>
+      {variant !== 'banner' && status === 'loading' && (
         <div
           aria-busy="true"
           aria-label={`Loading ${snippet.name}`}
@@ -220,7 +243,7 @@ export function CodeSnippetMount({
         </div>
       )}
 
-      {status === 'error' && (
+      {variant !== 'banner' && status === 'error' && (
         <div
           role="alert"
           className="rounded-[14px] bg-[#E8452C]/10 border border-[#E8452C]/30 p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[#991B1B]"
@@ -246,7 +269,13 @@ export function CodeSnippetMount({
       <div
         ref={containerRef}
         data-testid={`code-snippet-${snippet.id}`}
-        className={dockFloatingWidgets ? 'trustindex-docked w-full flex justify-center' : 'w-full'}
+        className={
+          dockFloatingWidgets
+            ? 'trustindex-docked w-full flex justify-center'
+            : variant === 'banner'
+              ? 'w-full overflow-hidden text-center'
+              : 'w-full'
+        }
       />
     </div>
   );
