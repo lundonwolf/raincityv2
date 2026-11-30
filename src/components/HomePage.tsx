@@ -1,14 +1,18 @@
-import type { MouseEvent } from 'react';
+import { useMemo, type MouseEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   DEFAULT_SITE_SETTINGS,
   type CodeSnippetRecord,
   type ScooterService,
+  type ServiceCategory,
   type SiteSettings,
 } from '../data/scooterData';
 import type { AppRoute } from '../types/routes';
 import { getEnabledSnippetsForPlacement } from '../utils/codeSnippets';
 import { DEFAULT_HERO_IMAGE_SRC, resolveHeroImageSrc } from '../utils/heroImageAssets';
+import { filterServicesByCategory, formatServicePrice } from '../utils/repairCalculator';
+import { CategoryRotaryDial, type CategoryDialOption } from './CategoryRotaryDial';
 import { ClockWidget } from './ClockWidget';
 import { CockpitDeck } from './CockpitDeck';
 import { CodeSnippetMount } from './CodeSnippetMount';
@@ -20,9 +24,19 @@ interface HomePageProps {
   settings: SiteSettings;
   codeSnippets?: CodeSnippetRecord[];
   selectedServiceIds: string[];
+  activeCategory: ServiceCategory;
+  onSelectCategory: (category: ServiceCategory) => void;
   onToggleService: (serviceId: string) => void;
   onNavigate: (route: AppRoute) => void;
 }
+
+const HOME_DIAL_CATEGORIES: { id: ServiceCategory; label: string; shortLabel: string }[] = [
+  { id: 'all', label: 'All Services', shortLabel: 'All' },
+  { id: 'packages', label: 'Service Packages', shortLabel: 'Packages' },
+  { id: 'standup', label: 'Stand-Up Labor', shortLabel: 'Stand-Up' },
+  { id: 'electrical', label: 'Electrical & Power', shortLabel: 'Electrical' },
+  { id: 'mobility', label: 'Mobility Scooters', shortLabel: 'Mobility' },
+];
 
 const PAGE_DIRECTORY: {
   index: string;
@@ -75,10 +89,27 @@ export function HomePage({
   settings,
   codeSnippets = [],
   selectedServiceIds,
+  activeCategory,
+  onSelectCategory,
   onToggleService,
   onNavigate,
 }: HomePageProps) {
+  const shouldReduceMotion = useReducedMotion();
   const homeSnippets = getEnabledSnippetsForPlacement(codeSnippets, 'home_section');
+
+  const dialOptions: CategoryDialOption[] = useMemo(
+    () =>
+      HOME_DIAL_CATEGORIES.map((cat) => ({
+        ...cat,
+        count: filterServicesByCategory(services, cat.id).length,
+      })),
+    [services],
+  );
+
+  const activeCategoryServices = useMemo(
+    () => filterServicesByCategory(services, activeCategory),
+    [services, activeCategory],
+  );
 
   const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>, route: AppRoute) => {
     event.preventDefault();
@@ -130,9 +161,73 @@ export function HomePage({
             services={services}
             settings={settings}
             selectedServiceIds={selectedServiceIds}
+            activeCategory={activeCategory}
             onToggleService={onToggleService}
             onJumpToBooking={() => onNavigate('/book')}
           />
+        </div>
+
+        {/* Companion Hardware Bar: Draggable Category Rotary Dial + Animated Quick Service Preview */}
+        <div
+          data-testid="home-instrument-rack"
+          className="hw-chassis rounded-[22px] p-4 sm:p-5 text-[#121214] border border-white/60 flex flex-col lg:flex-row items-stretch gap-5"
+        >
+          <div className="flex-1 min-w-0 flex items-center">
+            <CategoryRotaryDial
+              options={dialOptions}
+              activeCategory={activeCategory}
+              onSelectCategory={onSelectCategory}
+              onOpenMenu={() => onNavigate('/pricing')}
+            />
+          </div>
+
+          <div className="hidden lg:block w-px bg-black/10 self-stretch" aria-hidden="true" />
+
+          <div className="w-full lg:w-[390px] xl:w-[420px] shrink-0 flex flex-col justify-center">
+            <div className="oled-well rounded-[14px] border border-black p-3.5 text-[#F4F4F0] overflow-hidden">
+              <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-white/10">
+                <span className="font-mono text-[11px] text-[#A1A1AA]">
+                  Quick Jump · {activeCategoryServices.length}{' '}
+                  {activeCategoryServices.length === 1 ? 'service' : 'services'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/pricing')}
+                  className="font-mono text-[11px] text-[#E8452C] hover:text-white transition-colors cursor-pointer"
+                >
+                  View all →
+                </button>
+              </div>
+
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.ul
+                  key={activeCategory}
+                  initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                  className="divide-y divide-white/8"
+                >
+                  {activeCategoryServices.slice(0, 3).map((service) => (
+                    <li key={service.id}>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('/pricing')}
+                        className="w-full py-2 text-left flex items-center justify-between gap-3 group cursor-pointer"
+                      >
+                        <span className="text-xs font-medium text-[#E4E4E7] group-hover:text-white truncate transition-colors">
+                          {service.title}
+                        </span>
+                        <span className="font-mono text-xs text-[#A1A1AA] group-hover:text-[#E8452C] shrink-0 tabular-nums transition-colors">
+                          {formatServicePrice(service)}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </motion.ul>
+              </AnimatePresence>
+            </div>
+          </div>
         </div>
 
         {/* Full-Width 16:9 Architectural Hero Studio Backdrop */}

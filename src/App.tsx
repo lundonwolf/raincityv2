@@ -18,6 +18,7 @@ import {
   SCOOTER_SERVICES,
   type CodeSnippetRecord,
   type ScooterService,
+  type ServiceCategory,
   type SiteSettings,
 } from './data/scooterData';
 import {
@@ -61,6 +62,7 @@ export default function App() {
   const [codeSnippets, setCodeSnippets] = useState<CodeSnippetRecord[]>(DEFAULT_CODE_SNIPPETS);
   const [codeSnippetsFromFirestore, setCodeSnippetsFromFirestore] = useState(false);
   const [quotaExceeded, setQuotaExceeded] = useState(false);
+  const [activeServiceCategory, setActiveServiceCategory] = useState<ServiceCategory>('all');
 
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>(() =>
     readStoredJson<string[]>(STORAGE_KEY_SERVICES, ['silver-tune-up']),
@@ -233,6 +235,8 @@ export default function App() {
             settings={settings}
             codeSnippets={codeSnippets}
             selectedServiceIds={selectedServiceIds}
+            activeCategory={activeServiceCategory}
+            onSelectCategory={setActiveServiceCategory}
             onToggleService={handleToggleService}
             onNavigate={navigate}
           />
@@ -243,6 +247,8 @@ export default function App() {
             services={services}
             settings={settings}
             selectedServiceIds={selectedServiceIds}
+            activeCategory={activeServiceCategory}
+            onSelectCategory={setActiveServiceCategory}
             estimate={estimate}
             onToggleService={handleToggleService}
             onProceedToBook={() => navigate('/book')}

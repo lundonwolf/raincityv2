@@ -1,5 +1,5 @@
 /**
- * Pure state helpers for the single-column Services Menu accordion list.
+ * Pure state helpers for the single-column Services Menu OS accordion rack.
  */
 
 export function toggleServiceAccordionRow(expandedIds: string[], targetId: string): string[] {
@@ -44,4 +44,18 @@ export function toggleExpandAllVisibleServices(
     return [];
   }
   return [...visibleIds];
+}
+
+export function stepNextAccordionRow(expandedIds: string[], visibleIds: string[]): string[] {
+  if (visibleIds.length === 0) return [];
+  const currentId = expandedIds[0];
+  const currentIndex = currentId ? visibleIds.indexOf(currentId) : -1;
+  const nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % visibleIds.length;
+  return [visibleIds[nextIndex]];
+}
+
+export function cycleListValue<T>(items: readonly T[], current: T): T {
+  if (items.length === 0) return current;
+  const idx = items.indexOf(current);
+  return items[(idx + 1 + items.length) % items.length];
 }

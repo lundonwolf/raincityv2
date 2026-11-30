@@ -1,12 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, Plus, RotateCw } from 'lucide-react';
-import type { ScooterService, SiteSettings } from '../data/scooterData';
-import { formatDuration, formatServicePrice } from '../utils/repairCalculator';
+import type { ScooterService, ServiceCategory, SiteSettings } from '../data/scooterData';
+import {
+  filterServicesByCategory,
+  formatDuration,
+  formatServicePrice,
+} from '../utils/repairCalculator';
 
 interface CockpitDeckProps {
   services: ScooterService[];
   settings: SiteSettings;
   selectedServiceIds: string[];
+  activeCategory?: ServiceCategory;
   onToggleService: (serviceId: string) => void;
   onJumpToBooking: () => void;
 }
@@ -17,15 +22,22 @@ export function CockpitDeck({
   services,
   settings,
   selectedServiceIds,
+  activeCategory = 'all',
   onToggleService,
   onJumpToBooking,
 }: CockpitDeckProps) {
-  const deckServices = useMemo(
-    () => services.filter((service) => service.active !== false).slice(0, 4),
-    [services],
-  );
+  const deckServices = useMemo(() => {
+    const filtered = filterServicesByCategory(services, activeCategory);
+    const pool = filtered.length > 0 ? filtered : services.filter((s) => s.active !== false);
+    return pool.slice(0, 4);
+  }, [services, activeCategory]);
 
   const [activeIdx, setActiveIdx] = useState(0);
+
+  useEffect(() => {
+    setActiveIdx(0);
+  }, [activeCategory]);
+
   const safeIdx = deckServices.length > 0 ? activeIdx % deckServices.length : 0;
   const active = deckServices[safeIdx];
 

@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   areAllVisibleServicesExpanded,
+  cycleListValue,
   reconcileExpandedServiceIds,
+  stepNextAccordionRow,
   toggleExpandAllVisibleServices,
   toggleServiceAccordionRow,
 } from './serviceAccordion';
@@ -42,4 +44,16 @@ test('toggleExpandAllVisibleServices and areAllVisibleServicesExpanded toggle cl
   assert.deepEqual(allOpen, visible);
   assert.equal(areAllVisibleServicesExpanded(allOpen, visible), true);
   assert.deepEqual(toggleExpandAllVisibleServices(allOpen, visible), []);
+});
+
+test('stepNextAccordionRow and cycleListValue step through channels and banks cyclically', () => {
+  const visible = ['basic', 'silver', 'gold'];
+  assert.deepEqual(stepNextAccordionRow([], visible), ['basic']);
+  assert.deepEqual(stepNextAccordionRow(['basic'], visible), ['silver']);
+  assert.deepEqual(stepNextAccordionRow(['gold'], visible), ['basic']);
+  assert.deepEqual(stepNextAccordionRow(['basic'], []), []);
+
+  const banks = ['all', 'packages', 'standup'] as const;
+  assert.equal(cycleListValue(banks, 'all'), 'packages');
+  assert.equal(cycleListValue(banks, 'standup'), 'all');
 });
