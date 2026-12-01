@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="chassis" x1="32" y1="2" x2="32" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F4F4F0" />
+      <stop offset="100%" stop-color="#DEDED8" />
+    </linearGradient>
+    <linearGradient id="oled" x1="32" y1="8" x2="32" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#131318" />
+      <stop offset="100%" stop-color="#08080A" />
+    </linearGradient>
+  </defs>
+
+  <!-- Anodized Aluminum Hardware Bezel -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#chassis)" stroke="#121214" stroke-opacity="0.22" stroke-width="1.5" />
+
+  <!-- Recessed Obsidian OLED Display Well -->
+  <rect x="7.5" y="7.5" width="49" height="49" rx="10.5" fill="url(#oled)" stroke="#000000" stroke-width="1.5" />
+
+  <!-- OS Window Hardware Accent Dots (Vermilion, Ochre, Signal Blue) -->
+  <circle cx="15" cy="14.5" r="2.1" fill="#E8452C" />
+  <circle cx="21.5" cy="14.5" r="2.1" fill="#C79B5E" />
+  <circle cx="28" cy="14.5" r="2.1" fill="#4A82E8" />
+
+  <!-- Minimalist Electric Scooter Silhouette (Optimized for 16px-64px clarity) -->
+  <!-- Deck + Angled Stem + Handlebar -->
+  <path
+    d="M19 42.5 H38.5 L42.5 22.5 H35.5"
+    stroke="#F4F4F0"
+    stroke-width="4.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Front Fork to Front Axle -->
+  <path
+    d="M39.5 37 L44.5 44"
+    stroke="#F4F4F0"
+    stroke-width="3.8"
+    stroke-linecap="round"
+  />
+  <!-- Vermilion Headlight / Power Indicator -->
+  <circle cx="46.5" cy="22.5" r="2.8" fill="#E8452C" />
+
+  <!-- Rear & Front Motorized Scooter Wheels with Vermilion Hubs -->
+  <circle cx="19.5" cy="44" r="6" fill="#0B0B0E" stroke="#F4F4F0" stroke-width="3.2" />
+  <circle cx="19.5" cy="44" r="2" fill="#E8452C" />
+
+  <circle cx="44.5" cy="44" r="6" fill="#0B0B0E" stroke="#F4F4F0" stroke-width="3.2" />
+  <circle cx="44.5" cy="44" r="2" fill="#E8452C" />
+</svg>
