@@ -32,8 +32,8 @@ export function SiteBannerSlots({ placement, snippets, currentRoute }: SiteBanne
       data-testid={`site-banner-${placement}`}
       className={
         isTop
-          ? 'w-full bg-[#09090B] border-b border-white/8'
-          : 'w-full bg-[#09090B] border-t border-white/8'
+          ? 'w-full bg-canvas border-b border-[#E2EEFF]/10'
+          : 'w-full bg-canvas border-t border-[#E2EEFF]/10'
       }
     >
       <div className="max-w-[1200px] mx-auto px-5 sm:px-8 py-3 space-y-2">

@@ -334,11 +334,11 @@ export function BookingMessagesPanel({
                   className={`rounded-[12px] p-3.5 border text-xs space-y-1.5 ${
                     isLight
                       ? 'bg-white border-black/12 text-[#18181B]'
-                      : 'bg-[#17171D] border-[#E8452C]/30 text-[#F4F4F0]'
+                      : 'bg-[#17171D] border-accent/30 text-[#F4F4F0]'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#E8452C]">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-accent">
                       <Wrench className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       REPAIR UPDATE
                     </span>
@@ -361,7 +361,7 @@ export function BookingMessagesPanel({
                 <div
                   className={`max-w-[85%] rounded-[14px] px-3.5 py-2.5 text-xs space-y-1 ${
                     isOwnMessage
-                      ? 'bg-[#E8452C] text-white'
+                      ? 'bg-accent text-white'
                       : isLight
                         ? 'bg-white text-[#121214] border border-black/10'
                         : 'bg-[#1A1A22] text-[#F4F4F0] border border-white/10'
@@ -385,7 +385,7 @@ export function BookingMessagesPanel({
       </div>
 
       {error && (
-        <p role="alert" className="text-xs text-[#E8452C]">
+        <p role="alert" className="text-xs text-accent">
           {error}
         </p>
       )}
@@ -454,7 +454,7 @@ export function BookingMessagesPanel({
                   key={preset.label}
                   type="button"
                   onClick={() => handleApplyPreset(preset)}
-                  className="min-h-[28px] px-2.5 py-1 rounded-[8px] bg-white border border-black/12 hover:border-[#E8452C] hover:text-[#E8452C] text-[11px] font-semibold text-[#27272A] transition-colors cursor-pointer"
+                  className="min-h-[28px] px-2.5 py-1 rounded-[8px] bg-white border border-black/12 hover:border-accent hover:text-accent text-[11px] font-semibold text-[#27272A] transition-colors cursor-pointer"
                 >
                   + {preset.label}
                 </button>
@@ -489,7 +489,7 @@ export function BookingMessagesPanel({
               <button
                 type="submit"
                 disabled={sending || !draft.trim()}
-                className="min-h-[40px] px-4 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="min-h-[40px] px-4 py-2 rounded-[10px] bg-accent hover:bg-accent-hover disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 {sending ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -522,7 +522,7 @@ export function BookingMessagesPanel({
             <button
               type="submit"
               disabled={sending || !draft.trim()}
-              className="min-h-[42px] px-4 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="min-h-[42px] px-4 py-2 rounded-[10px] bg-accent hover:bg-accent-hover disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               {sending ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />

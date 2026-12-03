@@ -26,6 +26,7 @@ interface HomePageProps {
   selectedServiceIds: string[];
   activeCategory: ServiceCategory;
   onSelectCategory: (category: ServiceCategory) => void;
+  onInspectService?: (serviceId: string) => void;
   onToggleService: (serviceId: string) => void;
   onNavigate: (route: AppRoute) => void;
 }
@@ -91,6 +92,7 @@ export function HomePage({
   selectedServiceIds,
   activeCategory,
   onSelectCategory,
+  onInspectService,
   onToggleService,
   onNavigate,
 }: HomePageProps) {
@@ -212,7 +214,9 @@ export function HomePage({
                     <li key={service.id}>
                       <button
                         type="button"
-                        onClick={() => onNavigate('/pricing')}
+                        onClick={() =>
+                          onInspectService ? onInspectService(service.id) : onNavigate('/pricing')
+                        }
                         className="w-full py-2 text-left flex items-center justify-between gap-3 group cursor-pointer"
                       >
                         <span className="text-xs font-medium text-[#E2E8F0] group-hover:text-white truncate transition-colors">

@@ -4,6 +4,7 @@ import {
   canCustomerCancelBooking,
   canCustomerDeleteBooking,
   getCustomerEmailQueryVariants,
+  isConfirmedBookingDifferentAccount,
   normalizeBookingEmail,
   reconcileSelectedBookingId,
   shouldClearConfirmedBookingFromLiveList,
@@ -86,4 +87,29 @@ test('customer booking action permissions match workflow stages safely', () => {
   assert.equal(canCustomerDeleteBooking('confirmed'), false);
   assert.equal(canCustomerDeleteBooking('ongoing'), false);
   assert.equal(canCustomerDeleteBooking('completed'), false);
+});
+
+test('isConfirmedBookingDifferentAccount detects when cached ticket belongs to another email', () => {
+  assert.equal(
+    isConfirmedBookingDifferentAccount(
+      { contactEmail: 'iglenn343@outlook.com' },
+      { uid: 'u1', email: 'Lundonwolf@gmail.com' },
+    ),
+    true,
+  );
+  assert.equal(
+    isConfirmedBookingDifferentAccount(
+      { contactEmail: 'iglenn343@outlook.com', customerUid: 'u1' },
+      { uid: 'u1', email: 'Lundonwolf@gmail.com' },
+    ),
+    false,
+  );
+  assert.equal(
+    isConfirmedBookingDifferentAccount(
+      { contactEmail: 'lundonwolf@gmail.com' },
+      { uid: 'u1', email: 'Lundonwolf@gmail.com' },
+    ),
+    false,
+  );
+  assert.equal(isConfirmedBookingDifferentAccount(null, { uid: 'u1', email: 'a@b.com' }), false);
 });

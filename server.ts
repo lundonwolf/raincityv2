@@ -126,7 +126,30 @@ async function verifyAdminIdToken(authHeader: string | undefined): Promise<Verif
     }
 
     if (!ADMIN_ALLOWLIST.has(user.email.toLowerCase())) {
-      return null;
+      // Also honor additional verified admins listed in Firestore /admins/{uid}
+      const configPath = path.resolve(__dirname, 'firebase-applet-config.json');
+      let hasAdminDoc = false;
+      try {
+        const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8')) as {
+          projectId?: string;
+          firestoreDatabaseId?: string;
+        };
+        const projectId = cfg.projectId?.trim();
+        const databaseId = cfg.firestoreDatabaseId?.trim() || '(default)';
+        if (projectId) {
+          const adminDocUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/admins/${encodeURIComponent(user.localId)}`;
+          const adminCheckRes = await fetch(adminDocUrl, {
+            headers: { Authorization: `Bearer ${idToken}` },
+          });
+          hasAdminDoc = adminCheckRes.ok;
+        }
+      } catch {
+        hasAdminDoc = false;
+      }
+
+      if (!hasAdminDoc) {
+        return null;
+      }
     }
 
     return {
@@ -558,9 +581,10 @@ async function startServer() {
         const origin = getSafeRequestOrigin(req);
         const seo = await getLiveSeoRuntime();
         html = applyRouteSeoToHtml(html, req.path, origin, seo.siteSettings, seo.services);
-        if (!isAdminRequestPath(req.path)) {
-          html = injectHeadHtmlIntoTemplate(html, seo.headFragments);
-        }
+        html = injectHeadHtmlIntoTemplate(
+          html,
+          isAdminRequestPath(req.path) ? [] : seo.headFragments,
+        );
         res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).send(html);
       } catch (err) {
         vite.ssrFixStacktrace(err as Error);
@@ -571,15 +595,24 @@ async function startServer() {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir, { index: false }));
     app.get('*', async (req: Request, res: Response) => {
+      if (req.path.startsWith('/api/')) {
+        res.status(404).json({ ok: false, error: 'API endpoint not found.' });
+        return;
+      }
+      if (req.path.startsWith('/assets/') || /\.[a-zA-Z0-9]{1,8}$/.test(req.path)) {
+        res.status(404).type('text/plain').send('Not Found');
+        return;
+      }
       const indexPath = path.join(distDir, 'index.html');
       try {
         let html = fs.readFileSync(indexPath, 'utf8');
         const origin = getSafeRequestOrigin(req);
         const seo = await getLiveSeoRuntime();
         html = applyRouteSeoToHtml(html, req.path, origin, seo.siteSettings, seo.services);
-        if (!isAdminRequestPath(req.path)) {
-          html = injectHeadHtmlIntoTemplate(html, seo.headFragments);
-        }
+        html = injectHeadHtmlIntoTemplate(
+          html,
+          isAdminRequestPath(req.path) ? [] : seo.headFragments,
+        );
         res
           .status(200)
           .set({

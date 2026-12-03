@@ -1,9 +1,12 @@
-import type { SiteSettings } from '../data/scooterData';
+import { SCOOTER_SERVICES, type ScooterService, type SiteSettings } from '../data/scooterData';
 import type { AppRoute } from '../types/routes';
+import { formatPhoneHref } from '../utils/phoneLinks';
+import { formatServicePrice } from '../utils/repairCalculator';
 
 interface PolicyPagesProps {
   activePolicy: '/warranty' | '/terms' | '/privacy';
   settings: SiteSettings;
+  services?: ScooterService[];
   onNavigate: (route: AppRoute) => void;
 }
 
@@ -13,8 +16,17 @@ const POLICY_TABS: { route: '/warranty' | '/terms' | '/privacy'; label: string }
   { route: '/privacy', label: 'Privacy & Data' },
 ];
 
-export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesProps) {
-  const phoneHref = `tel:+1${settings.phoneDisplay.replace(/\D/g, '')}`;
+export function PolicyPages({
+  activePolicy,
+  settings,
+  services = SCOOTER_SERVICES,
+  onNavigate,
+}: PolicyPagesProps) {
+  const phoneHref = formatPhoneHref(settings.phoneDisplay);
+  const priceOf = (id: string, fallback: string): string => {
+    const match = services.find((svc) => svc.id === id);
+    return match ? formatServicePrice(match) : fallback;
+  };
 
   return (
     <section className="py-14 sm:py-20">
@@ -149,10 +161,12 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
               <p className="text-sm text-[#CBD5E1] leading-relaxed">
                 General repair labor is billed at <strong>${settings.hourlyRate}/hour</strong>{' '}
                 whenever a fixed-price service package is not selected. Fixed packages include Basic
-                Inspection ($30), Silver Essential Tune-Up ($65), Gold Commuter Service ($110),
-                Comprehensive Service (from $175), and Electrical Diagnosis ($45 for up to 40
-                minutes, credited when an approved repair quote includes the same troubleshooting
-                work).
+                Inspection ({priceOf('basic-inspection', '$30')}), Silver Essential Tune-Up (
+                {priceOf('silver-tune-up', '$65')}), Gold Commuter Service (
+                {priceOf('gold-commuter', '$110')}), Comprehensive Service (
+                {priceOf('comprehensive-service', 'from $175')}), and Electrical Diagnosis (
+                {priceOf('electrical-diagnosis', '$45')} for up to 40 minutes, credited when an
+                approved repair quote includes the same troubleshooting work).
               </p>
               <p className="text-sm text-[#94A3B8] leading-relaxed">
                 {settings.dispatchPolicyNote} Prices cover labor only; replacement parts, materials,

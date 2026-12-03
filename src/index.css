@@ -289,6 +289,23 @@
   display: none !important;
 }
 
+/* Collapse unfilled Google AdSense slots and prevent blank white flashes on dark surfaces */
+ins.adsbygoogle[data-ad-status="unfilled"] {
+  display: none !important;
+}
+
+ins.adsbygoogle:not([data-ad-status="filled"]),
+ins.adsbygoogle:not([data-ad-status="filled"]) iframe {
+  background-color: transparent !important;
+  color-scheme: dark;
+}
+
+aside[data-testid^="site-banner-"]:has(ins.adsbygoogle[data-ad-status="unfilled"]):not(
+    :has(ins.adsbygoogle:not([data-ad-status="unfilled"]))
+  ) {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

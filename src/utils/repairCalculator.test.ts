@@ -8,6 +8,7 @@ import {
   formatDuration,
   formatServicePrice,
   getSeattleScheduleStatus,
+  reconcileSelectedServiceIds,
   validateBookingForm,
 } from './repairCalculator';
 
@@ -240,5 +241,43 @@ test('validateBookingForm and getSeattleScheduleStatus respect custom operatingD
   assert.equal(blackoutStatus.isOpenNow, false);
   assert.match(blackoutStatus.statusLabel, /Blackout/i);
 });
+
+test('reconcileSelectedServiceIds and calculateRepairEstimate exclude deleted and inactive services', () => {
+  const customCatalog = SCOOTER_SERVICES.map((svc) =>
+    svc.id === 'silver-tune-up' ? { ...svc, active: false } : svc,
+  );
+
+  const reconciled = reconcileSelectedServiceIds(
+    ['silver-tune-up', 'gold-commuter', 'deleted-service', 'gold-commuter'],
+    customCatalog,
+  );
+  assert.deepEqual(reconciled, ['gold-commuter']);
+
+  const est = calculateRepairEstimate(['silver-tune-up', 'gold-commuter'], customCatalog);
+  assert.equal(est.selectedServices.length, 1);
+  assert.equal(est.selectedServices[0].id, 'gold-commuter');
+  assert.equal(est.estimatedLaborTotal, 110);
+});
+
+test('validateBookingForm rejects past dates when todayDateKey is provided', () => {
+  const past = validateBookingForm(
+    {
+      selectedServiceIds: ['gold-commuter'],
+      scooterModel: 'Segway Max G2',
+      riderName: 'Alex Rider',
+      contactEmail: 'alex@example.com',
+      contactPhone: '(206) 555-0144',
+      address: '100 Main St, Seattle, WA',
+      bookingDate: '2026-11-30',
+      preferredDay: 'Monday',
+      preferredWindow: '10:00 AM – 12:00 PM',
+      notes: '',
+    },
+    { todayDateKey: '2026-12-02' },
+  );
+  assert.equal(past.valid, false);
+  assert.match(past.errors.bookingDate ?? '', /upcoming|today/i);
+});
+
 
 

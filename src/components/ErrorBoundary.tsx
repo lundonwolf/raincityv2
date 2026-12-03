@@ -31,13 +31,13 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return (
         <div className="min-h-screen bg-[#09090B] text-[#F4F4F0] flex items-center justify-center p-6">
           <div className="max-w-lg w-full rounded-[22px] bg-[#131316] border border-white/15 p-6 space-y-4">
-            <div className="font-mono text-xs text-[#E8452C]">SYSTEM RECOVERY</div>
+            <div className="font-mono text-xs text-accent">SYSTEM RECOVERY</div>
             <h1 className="text-xl font-semibold">Something interrupted the cockpit view.</h1>
             <p className="text-sm text-[#A1A1AA] break-words">{this.state.message}</p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="min-h-[42px] px-4 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-sm font-semibold cursor-pointer"
+              className="min-h-[42px] px-4 py-2 rounded-[10px] bg-accent hover:bg-accent-hover text-white text-sm font-semibold cursor-pointer"
             >
               Reload Application
             </button>

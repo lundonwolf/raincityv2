@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ALL_WEEKDAYS, type SiteSettings } from '../data/scooterData';
 import { formatOperatingDaysSummary } from '../utils/bookingDates';
 import { getSeattleScheduleStatus } from '../utils/repairCalculator';
+import { formatPhoneHref } from '../utils/phoneLinks';
 import { DotGlyph } from './DotGlyph';
 
 interface ClockWidgetProps {
@@ -22,7 +23,7 @@ export function ClockWidget({ settings }: ClockWidgetProps) {
     operatingDays: settings.operatingDays,
     blackoutDates: settings.blackoutDates,
   });
-  const phoneHref = `tel:+1${settings.phoneDisplay.replace(/\D/g, '')}`;
+  const phoneHref = formatPhoneHref(settings.phoneDisplay);
   const openSet = new Set(settings.operatingDays);
 
   return (

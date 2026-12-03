@@ -364,7 +364,7 @@ export function LiveVoicePanel({ onNavigateBook }: LiveVoicePanelProps) {
         <div className="flex items-center justify-between gap-3">
           <div className="space-y-0.5">
             <div className="font-mono text-[10px] tracking-wider text-[#A1A1AA] uppercase">
-              Gemini 3.8 Live · Real-Time Audio
+              Live Voice Diagnostics · Real-Time Audio
             </div>
             <div className="text-sm font-semibold text-[#F4F4F0] flex items-center gap-2">
               <span
@@ -507,9 +507,9 @@ export function LiveVoicePanel({ onNavigateBook }: LiveVoicePanelProps) {
         {errorMessage && (
           <div
             role="alert"
-            className="rounded-[12px] bg-[#E8452C]/15 border border-[#E8452C]/40 px-3 py-2.5 flex items-start gap-2 text-xs text-[#FCA5A5]"
+            className="rounded-[12px] bg-accent/15 border border-accent/40 px-3 py-2.5 flex items-start gap-2 text-xs text-accent-soft"
           >
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#E8452C]" aria-hidden="true" />
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-accent" aria-hidden="true" />
             <span className="leading-relaxed">{errorMessage}</span>
           </div>
         )}

@@ -54,6 +54,7 @@ export interface BookingAvailabilityConfig {
   bookingTimeSlots?: readonly string[];
   blackoutDates?: readonly string[];
   blackoutNotice?: string;
+  todayDateKey?: string;
 }
 
 export interface SeattleScheduleStatus {
@@ -105,12 +106,32 @@ export function formatServicePrice(service: Pick<ScooterService, 'pricingType' |
   return formatted;
 }
 
+export function reconcileSelectedServiceIds(
+  selectedServiceIds: readonly string[],
+  catalog: readonly ScooterService[] = SCOOTER_SERVICES,
+): string[] {
+  const activeIds = new Set(
+    catalog.filter((service) => service.active !== false).map((service) => service.id),
+  );
+  const next: string[] = [];
+  const seen = new Set<string>();
+  for (const id of selectedServiceIds) {
+    if (activeIds.has(id) && !seen.has(id)) {
+      seen.add(id);
+      next.push(id);
+    }
+  }
+  return next;
+}
+
 export function calculateRepairEstimate(
   selectedServiceIds: string[],
   catalog: ScooterService[] = SCOOTER_SERVICES,
 ): RepairEstimate {
   const uniqueIds = Array.from(new Set(selectedServiceIds));
-  const selectedServices = catalog.filter((service) => uniqueIds.includes(service.id));
+  const selectedServices = catalog.filter(
+    (service) => service.active !== false && uniqueIds.includes(service.id),
+  );
 
   const hasElectricalDiagnosis = selectedServices.some(
     (service) => service.id === 'electrical-diagnosis',
@@ -229,6 +250,12 @@ export function validateBookingForm(
     const trimmedDate = input.bookingDate.trim();
     if (!trimmedDate || !isValidDateKey(trimmedDate)) {
       errors.bookingDate = 'Choose a valid appointment date.';
+    } else if (
+      availability?.todayDateKey &&
+      isValidDateKey(availability.todayDateKey) &&
+      trimmedDate < availability.todayDateKey
+    ) {
+      errors.bookingDate = 'Please choose today or an upcoming appointment date.';
     } else if (isBlackoutDate(trimmedDate, activeBlackoutDates)) {
       errors.bookingDate =
         availability?.blackoutNotice?.trim() ||

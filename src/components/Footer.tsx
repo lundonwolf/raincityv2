@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react';
 import type { SiteSettings } from '../data/scooterData';
 import type { AppRoute } from '../types/routes';
+import { formatPhoneHref } from '../utils/phoneLinks';
 
 interface FooterProps {
   settings: SiteSettings;
@@ -8,7 +9,7 @@ interface FooterProps {
 }
 
 export function Footer({ settings, onNavigate }: FooterProps) {
-  const phoneHref = `tel:+1${settings.phoneDisplay.replace(/\D/g, '')}`;
+  const phoneHref = formatPhoneHref(settings.phoneDisplay);
 
   const go = (event: MouseEvent<HTMLAnchorElement>, route: AppRoute) => {
     event.preventDefault();

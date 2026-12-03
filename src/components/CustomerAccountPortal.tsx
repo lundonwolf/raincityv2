@@ -58,6 +58,7 @@ import {
 import {
   canCustomerCancelBooking,
   canCustomerDeleteBooking,
+  isConfirmedBookingDifferentAccount,
   reconcileSelectedBookingId,
   shouldClearConfirmedBookingFromLiveList,
   shouldClearConfirmedBookingOnDelete,
@@ -392,7 +393,7 @@ export function CustomerAccountPortal({
     return (
       <section className="py-20">
         <div className="max-w-md mx-auto px-5 text-center space-y-3">
-          <Loader2 className="w-6 h-6 animate-spin text-[#E8452C] mx-auto" aria-hidden="true" />
+          <Loader2 className="w-6 h-6 animate-spin text-accent mx-auto" aria-hidden="true" />
           <p className="font-mono text-xs text-[#A1A1AA]">LOADING RIDER ACCOUNT...</p>
         </div>
       </section>
@@ -486,7 +487,7 @@ export function CustomerAccountPortal({
             {authError && (
               <p
                 role="alert"
-                className="rounded-[10px] bg-[#E8452C]/15 border border-[#E8452C]/45 px-4 py-3 text-xs font-medium text-[#FFB4A8]"
+                className="rounded-[10px] bg-accent/15 border border-accent/45 px-4 py-3 text-xs font-medium text-accent-soft"
               >
                 {authError}
               </p>
@@ -681,7 +682,7 @@ export function CustomerAccountPortal({
         <div className="max-w-lg mx-auto px-5">
           <div className="rounded-[24px] bg-[#F4F4F0] text-[#121214] p-7 sm:p-9 border border-black/10 space-y-6">
             <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-[12px] bg-[#E8452C]/12 text-[#E8452C] flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-[12px] bg-accent/12 text-accent flex items-center justify-center shrink-0">
                 <MailCheck className="w-5 h-5" aria-hidden="true" />
               </div>
               <div className="space-y-1.5">
@@ -701,7 +702,7 @@ export function CustomerAccountPortal({
             {authError && (
               <p
                 role="alert"
-                className="rounded-[10px] bg-[#E8452C]/10 border border-[#E8452C]/35 px-4 py-3 text-xs font-medium text-[#991B1B]"
+                className="rounded-[10px] bg-accent/10 border border-accent/35 px-4 py-3 text-xs font-medium text-[#991B1B]"
               >
                 {authError}
               </p>
@@ -721,7 +722,7 @@ export function CustomerAccountPortal({
                 type="button"
                 onClick={handleCheckVerification}
                 disabled={checkingVerification}
-                className="w-full min-h-[46px] px-5 py-2.5 rounded-[12px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[46px] px-5 py-2.5 rounded-[12px] bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 {checkingVerification ? (
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -828,7 +829,7 @@ export function CustomerAccountPortal({
         {dataError && (
           <div
             role="alert"
-            className="rounded-[12px] bg-[#E8452C]/15 border border-[#E8452C]/40 text-[#FCA5A5] px-4 py-3 text-xs"
+            className="rounded-[12px] bg-accent/15 border border-accent/40 text-accent-soft px-4 py-3 text-xs"
           >
             {dataError}
           </div>
@@ -839,7 +840,7 @@ export function CustomerAccountPortal({
             role="status"
             className="rounded-[12px] bg-[#F4F4F0] text-[#121214] px-4 py-3 text-xs font-semibold flex items-center gap-2"
           >
-            <Check className="w-4 h-4 text-[#E8452C]" aria-hidden="true" />
+            <Check className="w-4 h-4 text-accent" aria-hidden="true" />
             {profileSavedToast}
           </div>
         )}
@@ -856,10 +857,49 @@ export function CustomerAccountPortal({
                   Any mobile repair you book while signed in—or booked previously with this email
                   address—will automatically appear here with live updates and messaging.
                 </p>
+
+                {confirmedBooking && isConfirmedBookingDifferentAccount(confirmedBooking, user) && (
+                  <div
+                    role="status"
+                    className="max-w-lg mx-auto rounded-[14px] bg-[#0B0F18] border border-amber-400/30 p-4 text-left space-y-3"
+                  >
+                    <div className="font-mono text-[11px] text-amber-300 uppercase">
+                      DIFFERENT EMAIL ON RECENT BOOKING
+                    </div>
+                    <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                      Booking <strong className="text-white">{confirmedBooking.referenceId}</strong>{' '}
+                      was booked under{' '}
+                      <strong className="text-white">{confirmedBooking.contactEmail}</strong>, while
+                      you are currently signed in as{' '}
+                      <strong className="text-white">{user.email}</strong>. Sign in with{' '}
+                      <strong className="text-white">{confirmedBooking.contactEmail}</strong> to
+                      view and manage it here, or dismiss that saved confirmation ticket.
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleSignOut}
+                        className="min-h-[36px] px-3.5 py-1.5 rounded-[10px] bg-white/10 hover:bg-white/15 text-xs font-semibold text-white cursor-pointer"
+                      >
+                        Switch Account
+                      </button>
+                      {onClearConfirmedBooking && (
+                        <button
+                          type="button"
+                          onClick={onClearConfirmedBooking}
+                          className="min-h-[36px] px-3.5 py-1.5 rounded-[10px] border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#CBD5E1] cursor-pointer"
+                        >
+                          Dismiss Saved Ticket
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={() => onNavigate('/book')}
-                  className="min-h-[44px] px-6 py-2.5 rounded-[12px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+                  className="min-h-[44px] px-6 py-2.5 rounded-[12px] bg-accent hover:bg-accent-hover text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
                 >
                   Schedule Mobile Repair
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -874,7 +914,7 @@ export function CustomerAccountPortal({
                     <button
                       type="button"
                       onClick={() => onNavigate('/book')}
-                      className="text-xs font-semibold text-[#E8452C] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-accent-soft hover:underline cursor-pointer"
                     >
                       + New Booking
                     </button>
@@ -890,7 +930,7 @@ export function CustomerAccountPortal({
                         onClick={() => setSelectedBookingId(b.id)}
                         className={`w-full text-left rounded-[18px] p-5 border transition-colors cursor-pointer space-y-2.5 ${
                           isSelected
-                            ? 'bg-[#F4F4F0] text-[#121214] border-[#E8452C] ring-1 ring-[#E8452C]'
+                            ? 'bg-[#F4F4F0] text-[#121214] border-accent ring-1 ring-accent'
                             : 'bg-[#131316] text-[#F4F4F0] border-white/10 hover:border-white/25'
                         }`}
                       >
@@ -908,7 +948,7 @@ export function CustomerAccountPortal({
                                     : 'text-amber-400'
                                   : b.status === 'cancelled'
                                     ? 'text-[#71717A]'
-                                    : 'text-[#E8452C]'
+                                    : 'text-accent'
                             }`}
                           >
                             {STATUS_LABELS[b.status].toUpperCase()}
@@ -981,7 +1021,7 @@ export function CustomerAccountPortal({
                                     isComplete
                                       ? activeBooking.status === 'ongoing' && step.id === 'ongoing'
                                         ? 'bg-amber-400'
-                                        : 'bg-[#E8452C]'
+                                        : 'bg-accent'
                                       : 'bg-white/12'
                                   }`}
                                 />
@@ -995,7 +1035,7 @@ export function CustomerAccountPortal({
                                       className={`w-3 h-3 shrink-0 ${
                                         activeBooking.status === 'ongoing' && step.id === 'ongoing'
                                           ? 'text-amber-400'
-                                          : 'text-[#E8452C]'
+                                          : 'text-accent'
                                       }`}
                                       aria-hidden="true"
                                     />
@@ -1206,7 +1246,7 @@ export function CustomerAccountPortal({
               <button
                 type="submit"
                 disabled={savingProfile}
-                className="min-h-[42px] px-5 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+                className="min-h-[42px] px-5 py-2 rounded-[10px] bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" aria-hidden="true" />
                 {savingProfile ? 'Saving...' : 'Save Rider Profile'}

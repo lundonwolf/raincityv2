@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import { APIProvider } from '@vis.gl/react-google-maps';
 import { TopBar } from './components/TopBar';
 import { HomePage } from './components/HomePage';
@@ -21,14 +22,19 @@ import {
   type ServiceCategory,
   type SiteSettings,
 } from './data/scooterData';
+import { auth } from './lib/firebase';
 import {
+  subscribeBookingById,
   subscribeCodeSnippets,
   subscribeSeoVerificationSettings,
   subscribeServices,
   subscribeSiteSettings,
 } from './services/firestoreService';
 import { normalizeRoute, type AppRoute } from './types/routes';
-import { calculateRepairEstimate } from './utils/repairCalculator';
+import {
+  calculateRepairEstimate,
+  reconcileSelectedServiceIds,
+} from './utils/repairCalculator';
 import { getRouteSeoMetadata } from './utils/seoMetadata';
 import {
   DEFAULT_SEO_VERIFICATION_SETTINGS,
@@ -65,6 +71,7 @@ export default function App() {
   const [codeSnippetsFromFirestore, setCodeSnippetsFromFirestore] = useState(false);
   const [quotaExceeded, setQuotaExceeded] = useState(false);
   const [activeServiceCategory, setActiveServiceCategory] = useState<ServiceCategory>('all');
+  const [focusedServiceId, setFocusedServiceId] = useState<string>('');
 
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>(() =>
     readStoredJson<string[]>(STORAGE_KEY_SERVICES, ['silver-tune-up']),
@@ -72,6 +79,8 @@ export default function App() {
   const [confirmedBooking, setConfirmedBooking] = useState<ConfirmedBooking | null>(() =>
     readStoredJson<ConfirmedBooking | null>(STORAGE_KEY_BOOKING, null),
   );
+  const [signedInUser, setSignedInUser] = useState<User | null>(null);
+  const [removedBookingNotice, setRemovedBookingNotice] = useState('');
 
   // Listen for Google Maps Platform Demo Key quota exhaustion events at top-level app state
   useEffect(() => {
@@ -150,6 +159,20 @@ export default function App() {
     applyThemePaletteToDocument(settings.colorPalette);
   }, [settings.colorPalette]);
 
+  // Prune any deleted or deactivated service IDs from cached selection when live catalog updates
+  useEffect(() => {
+    setSelectedServiceIds((prev) => {
+      const reconciled = reconcileSelectedServiceIds(prev, services);
+      if (
+        reconciled.length === prev.length &&
+        reconciled.every((id, idx) => id === prev[idx])
+      ) {
+        return prev;
+      }
+      return reconciled;
+    });
+  }, [services]);
+
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY_SERVICES, JSON.stringify(selectedServiceIds));
@@ -170,6 +193,51 @@ export default function App() {
     }
   }, [confirmedBooking]);
 
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (nextUser) => {
+      setSignedInUser(nextUser);
+    });
+    return () => unsub();
+  }, []);
+
+  // Reconcile cached confirmedBooking against Firestore whenever a verified user is signed in,
+  // regardless of route or email mismatch, so deleted bookings never remain stuck in localStorage.
+  useEffect(() => {
+    const refId = confirmedBooking?.referenceId;
+    if (!refId || !signedInUser?.emailVerified) return;
+
+    const unsub = subscribeBookingById(
+      refId,
+      (record) => {
+        if (!record) {
+          setRemovedBookingNotice(
+            `Booking ${refId} was removed from dispatch. You can schedule a new repair below.`,
+          );
+          setConfirmedBooking(null);
+          return;
+        }
+        setRemovedBookingNotice('');
+        setConfirmedBooking((prev) => {
+          if (!prev || prev.referenceId !== refId) return prev;
+          const nextCustomerUid = record.customerUid ?? prev.customerUid;
+          if (prev.status === record.status && prev.customerUid === nextCustomerUid) {
+            return prev;
+          }
+          return {
+            ...prev,
+            status: record.status,
+            customerUid: nextCustomerUid,
+          };
+        });
+      },
+      () => {
+        // Non-blocking: booking exists under a different non-owned account
+      },
+    );
+
+    return () => unsub();
+  }, [confirmedBooking?.referenceId, signedInUser?.uid, signedInUser?.emailVerified]);
+
   const navigate = (route: AppRoute) => {
     if (window.location.pathname !== route) {
       window.history.pushState({}, '', route);
@@ -187,6 +255,11 @@ export default function App() {
     setSelectedServiceIds((prev) =>
       prev.includes(serviceId) ? prev.filter((id) => id !== serviceId) : [...prev, serviceId],
     );
+  };
+
+  const handleInspectService = (serviceId: string) => {
+    setFocusedServiceId(serviceId);
+    navigate('/pricing');
   };
 
   const handleBookingsDeleted = (deletedIds: string[]) => {
@@ -224,7 +297,7 @@ export default function App() {
 
       <TopBar
         currentRoute={currentRoute}
-        selectedCount={selectedServiceIds.length}
+        selectedCount={estimate.selectedServices.length}
         settings={settings}
         onNavigate={navigate}
       />
@@ -250,6 +323,7 @@ export default function App() {
             selectedServiceIds={selectedServiceIds}
             activeCategory={activeServiceCategory}
             onSelectCategory={setActiveServiceCategory}
+            onInspectService={handleInspectService}
             onToggleService={handleToggleService}
             onNavigate={navigate}
           />
@@ -261,6 +335,7 @@ export default function App() {
             settings={settings}
             selectedServiceIds={selectedServiceIds}
             activeCategory={activeServiceCategory}
+            initialFocusedServiceId={focusedServiceId}
             onSelectCategory={setActiveServiceCategory}
             estimate={estimate}
             onToggleService={handleToggleService}
@@ -284,8 +359,13 @@ export default function App() {
             selectedServiceIds={selectedServiceIds}
             estimate={estimate}
             confirmedBooking={confirmedBooking}
+            removedBookingNotice={removedBookingNotice}
+            onDismissRemovedNotice={() => setRemovedBookingNotice('')}
             onToggleService={handleToggleService}
-            onConfirmBooking={(booking) => setConfirmedBooking(booking)}
+            onConfirmBooking={(booking) => {
+              setRemovedBookingNotice('');
+              setConfirmedBooking(booking);
+            }}
             onResetBooking={() => setConfirmedBooking(null)}
             onNavigate={navigate}
           />
@@ -297,6 +377,7 @@ export default function App() {
           <PolicyPages
             activePolicy={currentRoute}
             settings={settings}
+            services={services}
             onNavigate={navigate}
           />
         )}

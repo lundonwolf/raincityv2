@@ -40,6 +40,7 @@ interface ServiceMatrixProps {
   settings: SiteSettings;
   selectedServiceIds: string[];
   activeCategory?: ServiceCategory;
+  initialFocusedServiceId?: string;
   onSelectCategory?: (category: ServiceCategory) => void;
   estimate: RepairEstimate;
   onToggleService: (serviceId: string) => void;
@@ -70,6 +71,7 @@ export function ServiceMatrix({
   settings,
   selectedServiceIds,
   activeCategory: controlledCategory,
+  initialFocusedServiceId,
   onSelectCategory,
   estimate,
   onToggleService,
@@ -101,9 +103,23 @@ export function ServiceMatrix({
     [categoryServices, searchQuery],
   );
 
-  const [focusedServiceId, setFocusedServiceId] = useState<string>(
-    () => filterServicesByCategory(services, activeCategory)[0]?.id ?? '',
-  );
+  const [focusedServiceId, setFocusedServiceId] = useState<string>(() => {
+    const list = filterServicesByCategory(services, activeCategory);
+    if (initialFocusedServiceId && list.some((s) => s.id === initialFocusedServiceId)) {
+      return initialFocusedServiceId;
+    }
+    return list[0]?.id ?? '';
+  });
+
+  useEffect(() => {
+    if (
+      initialFocusedServiceId &&
+      visibleServices.some((s) => s.id === initialFocusedServiceId)
+    ) {
+      setActiveWindowTab('services');
+      setFocusedServiceId(initialFocusedServiceId);
+    }
+  }, [initialFocusedServiceId]);
 
   useEffect(() => {
     if (visibleServices.length === 0) return;
@@ -205,7 +221,7 @@ export function ServiceMatrix({
             <div className="px-4 sm:px-5 py-3 bg-[#0A0E17] border-b border-[#E2EEFF]/12 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#E8452C]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-accent" />
                   <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" />
                   <span className="w-2.5 h-2.5 rounded-full bg-[#22C55E]" />
                 </div>
@@ -233,7 +249,7 @@ export function ServiceMatrix({
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setActiveWindowTab(tab.id)}
-                      className={`relative min-h-[32px] px-3 py-1 rounded-[8px] font-mono text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8452C] ${
+                      className={`relative min-h-[32px] px-3 py-1 rounded-[8px] font-mono text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                         isActive ? 'text-white' : 'text-[#94A3B8] hover:text-[#EEF4FF]'
                       }`}
                     >
@@ -241,7 +257,7 @@ export function ServiceMatrix({
                         <motion.span
                           layoutId={shouldReduceMotion ? undefined : 'os-window-view-pill'}
                           transition={SPRING_SNAPPY}
-                          className="absolute inset-0 rounded-[8px] bg-[#E8452C]"
+                          className="absolute inset-0 rounded-[8px] bg-accent"
                         />
                       )}
                       <span className="relative z-10">{tab.label}</span>
@@ -277,7 +293,7 @@ export function ServiceMatrix({
                             role="tab"
                             aria-selected={isActive}
                             onClick={() => handleSelectCategory(tab.id)}
-                            className={`relative py-2.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8452C] ${
+                            className={`relative py-2.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                               isActive
                                 ? 'text-white'
                                 : 'text-[#94A3B8] hover:text-[#E2E8F0]'
@@ -290,7 +306,7 @@ export function ServiceMatrix({
                                   shouldReduceMotion ? undefined : 'os-category-underline'
                                 }
                                 transition={SPRING_SNAPPY}
-                                className="absolute left-0 right-0 bottom-0 h-[2px] bg-[#E8452C]"
+                                className="absolute left-0 right-0 bottom-0 h-[2px] bg-accent"
                               />
                             )}
                           </button>

@@ -68,3 +68,14 @@ export function canCustomerDeleteBooking(status: BookingStatus | string): boolea
   const normalized = normalizeBookingStatusValue(status);
   return normalized === 'pending' || normalized === 'cancelled';
 }
+
+export function isConfirmedBookingDifferentAccount(
+  confirmed: { contactEmail: string; customerUid?: string } | null | undefined,
+  user: { uid: string; email?: string | null } | null | undefined,
+): boolean {
+  if (!confirmed || !user?.email) return false;
+  if (confirmed.customerUid && confirmed.customerUid === user.uid) {
+    return false;
+  }
+  return normalizeBookingEmail(confirmed.contactEmail) !== normalizeBookingEmail(user.email);
+}

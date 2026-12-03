@@ -13,7 +13,6 @@ import {
 import { auth } from '../lib/firebase';
 import {
   createPublicBooking,
-  subscribeBookingById,
   subscribeUserAccount,
 } from '../services/firestoreService';
 import type { AppRoute } from '../types/routes';
@@ -23,7 +22,9 @@ import {
   getWorkflowStepIndex,
   normalizeBookingStatusValue,
 } from '../utils/bookingStatus';
+import { isConfirmedBookingDifferentAccount } from '../utils/bookingSync';
 import { getEnabledSnippetsForPlacement } from '../utils/codeSnippets';
+import { formatPhoneHref } from '../utils/phoneLinks';
 import { CodeSnippetMount } from './CodeSnippetMount';
 import {
   formatCurrency,
@@ -60,6 +61,7 @@ export interface ConfirmedBooking {
   modeLabel: string;
   notes: string;
   status?: BookingStatus;
+  customerUid?: string;
   syncedToCloud: boolean;
 }
 
@@ -70,6 +72,8 @@ interface BookingConsoleProps {
   selectedServiceIds: string[];
   estimate: RepairEstimate;
   confirmedBooking: ConfirmedBooking | null;
+  removedBookingNotice?: string;
+  onDismissRemovedNotice?: () => void;
   onToggleService: (serviceId: string) => void;
   onConfirmBooking: (booking: ConfirmedBooking) => void;
   onResetBooking: () => void;
@@ -83,6 +87,8 @@ export function BookingConsole({
   selectedServiceIds,
   estimate,
   confirmedBooking,
+  removedBookingNotice = '',
+  onDismissRemovedNotice,
   onToggleService,
   onConfirmBooking,
   onResetBooking,
@@ -119,11 +125,9 @@ export function BookingConsole({
   );
   const [notes, setNotes] = useState('');
   const [signedInUser, setSignedInUser] = useState<User | null>(null);
-  const [liveBookingStatus, setLiveBookingStatus] = useState<BookingStatus | null>(null);
   const [errors, setErrors] = useState<Partial<Record<keyof BookingFormInput, string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const [removedBookingNotice, setRemovedBookingNotice] = useState('');
 
   // Keep selected date and arrival slot synced if live settings update from Firestore
   useEffect(() => {
@@ -161,6 +165,14 @@ export function BookingConsole({
     setBookingDate(nextDateKey);
     if (!nextDateKey) {
       setPreferredDay('');
+      return;
+    }
+    if (nextDateKey < todayDateKey) {
+      setPreferredDay('');
+      setErrors((prev) => ({
+        ...prev,
+        bookingDate: 'Please choose today or an upcoming appointment date.',
+      }));
       return;
     }
     const check = isDateBookable(nextDateKey, activeOperatingDays, activeBlackoutDates);
@@ -221,49 +233,8 @@ export function BookingConsole({
     };
   }, []);
 
-  // Subscribe to live status transitions (pending -> confirmed -> ongoing -> completed) for signed-in verified riders
-  useEffect(() => {
-    setLiveBookingStatus(null);
-    if (!confirmedBooking || !signedInUser?.emailVerified) return;
-    const ownerEmailMatch =
-      signedInUser.email?.trim().toLowerCase() ===
-      confirmedBooking.contactEmail.trim().toLowerCase();
-    if (!ownerEmailMatch) return;
-
-    const unsub = subscribeBookingById(
-      confirmedBooking.referenceId,
-      (record) => {
-        if (!record) {
-          setRemovedBookingNotice(
-            `Booking ${confirmedBooking.referenceId} was removed from dispatch. You can schedule a new repair below.`,
-          );
-          onResetBooking();
-          return;
-        }
-        setRemovedBookingNotice('');
-        setLiveBookingStatus(record.status);
-        if (record.status !== confirmedBooking.status) {
-          onConfirmBooking({
-            ...confirmedBooking,
-            status: record.status,
-          });
-        }
-      },
-      () => {
-        // Non-blocking: fall back to locally recorded status if listener cannot attach
-      },
-    );
-    return () => unsub();
-  }, [
-    confirmedBooking?.referenceId,
-    confirmedBooking?.contactEmail,
-    signedInUser?.uid,
-    signedInUser?.email,
-    signedInUser?.emailVerified,
-  ]);
-
   const activeServices = services.filter((s) => s.active !== false);
-  const phoneHref = `tel:+1${settings.phoneDisplay.replace(/\D/g, '')}`;
+  const phoneHref = formatPhoneHref(settings.phoneDisplay);
 
   const goPolicy = (event: MouseEvent<HTMLAnchorElement>, route: AppRoute) => {
     event.preventDefault();
@@ -273,7 +244,7 @@ export function BookingConsole({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitError('');
-    setRemovedBookingNotice('');
+    onDismissRemovedNotice?.();
 
     const dateCheck = isDateBookable(bookingDate, activeOperatingDays, activeBlackoutDates);
     const derivedDay = dateCheck.ok && dateCheck.dayName ? dateCheck.dayName : preferredDay;
@@ -296,6 +267,7 @@ export function BookingConsole({
       bookingTimeSlots: activeTimeSlots,
       blackoutDates: activeBlackoutDates,
       blackoutNotice: settings.blackoutNotice,
+      todayDateKey,
     });
     if (!validation.valid) {
       setErrors(validation.errors);
@@ -347,6 +319,7 @@ export function BookingConsole({
             : 'On-Site Assessment / Pickup by Arrangement',
         notes: notes.trim(),
         status: 'pending',
+        customerUid: signedInUser?.emailVerified ? signedInUser.uid : undefined,
         syncedToCloud: true,
       };
 
@@ -388,7 +361,7 @@ export function BookingConsole({
             <span>{removedBookingNotice}</span>
             <button
               type="button"
-              onClick={() => setRemovedBookingNotice('')}
+              onClick={() => onDismissRemovedNotice?.()}
               className="font-mono text-[11px] text-[#94A3B8] hover:text-white cursor-pointer shrink-0"
             >
               Dismiss
@@ -398,10 +371,14 @@ export function BookingConsole({
 
         {confirmedBooking ? (() => {
           const currentStatus = normalizeBookingStatusValue(
-            liveBookingStatus ?? confirmedBooking.status ?? 'pending',
+            confirmedBooking.status ?? 'pending',
           );
           const statusMeta = BOOKING_STATUS_META[currentStatus];
           const currentStepIdx = getWorkflowStepIndex(currentStatus);
+          const differentAccountSignedIn = isConfirmedBookingDifferentAccount(
+            confirmedBooking,
+            signedInUser,
+          );
 
           return (
           <div
@@ -411,7 +388,7 @@ export function BookingConsole({
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2EEFF]/12 pb-5">
               <div className="flex items-center gap-3">
-                <CheckCircle2 className="w-7 h-7 text-[#E8452C] shrink-0" aria-hidden="true" />
+                <CheckCircle2 className="w-7 h-7 text-accent shrink-0" aria-hidden="true" />
                 <div>
                   <div className="font-mono text-xs text-[#94A3B8] flex flex-wrap items-center gap-2">
                     <span>DISPATCH REQUEST RECORDED</span>
@@ -426,7 +403,7 @@ export function BookingConsole({
                               ? 'bg-slate-700 text-slate-200'
                               : currentStatus === 'cancelled'
                                 ? 'bg-slate-800 text-slate-400'
-                                : 'bg-[#E8452C]/20 text-[#FF8573]'
+                                : 'bg-accent/20 text-accent-soft'
                       }`}
                     >
                       <span
@@ -487,7 +464,7 @@ export function BookingConsole({
                                     ? 'bg-amber-400'
                                     : step === 'completed'
                                       ? 'bg-emerald-400'
-                                      : 'bg-[#E8452C]'
+                                      : 'bg-accent'
                                   : 'bg-white/12'
                               }`}
                             />
@@ -539,7 +516,7 @@ export function BookingConsole({
                   <ul className="space-y-1 text-sm text-[#E2E8F0]">
                     {confirmedBooking.serviceTitles.map((title) => (
                       <li key={title} className="flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#E8452C]" aria-hidden="true" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-accent" aria-hidden="true" />
                         {title}
                       </li>
                     ))}
@@ -573,6 +550,19 @@ export function BookingConsole({
                     Confirmation logged for <strong className="text-white">{confirmedBooking.contactEmail}</strong> and
                     SMS updates to <strong className="text-white">{confirmedBooking.contactPhone}</strong>.
                   </p>
+                  {differentAccountSignedIn && signedInUser?.email && (
+                    <div
+                      role="status"
+                      className="rounded-[10px] bg-amber-500/10 border border-amber-400/30 p-3 text-[11px] text-amber-100 leading-relaxed space-y-1.5"
+                    >
+                      <p>
+                        You&apos;re signed in as <strong>{signedInUser.email}</strong>, which differs
+                        from <strong>{confirmedBooking.contactEmail}</strong>. Sign in with{' '}
+                        <strong>{confirmedBooking.contactEmail}</strong> to manage this booking in
+                        My Account, or click <strong>Schedule Another Repair</strong> above.
+                      </p>
+                    </div>
+                  )}
                   <button
                     type="button"
                     onClick={() => onNavigate('/account')}
@@ -900,7 +890,7 @@ export function BookingConsole({
               {submitError && (
                 <p
                   role="alert"
-                  className="rounded-[10px] bg-[#E8452C]/15 border border-[#E8452C]/45 px-4 py-3 text-xs font-medium text-[#FFB4A8]"
+                  className="rounded-[10px] bg-accent/15 border border-accent/45 px-4 py-3 text-xs font-medium text-accent-soft"
                 >
                   {submitError}
                 </p>
