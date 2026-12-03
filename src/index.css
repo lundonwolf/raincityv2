@@ -1,29 +1,61 @@
 @import "tailwindcss";
 
-@theme {
+:root {
+  --cockpit-canvas: #06080e;
+  --cockpit-canvas-elevated: #0d1119;
+  --cockpit-nav-bg: rgba(6, 8, 14, 0.92);
+  --cockpit-bezel-top: #171c26;
+  --cockpit-bezel-mid: #0e1219;
+  --cockpit-bezel-bot: #0a0d13;
+  --cockpit-lcd-top: #090e18;
+  --cockpit-lcd-mid: #04060b;
+  --cockpit-lcd-bot: #070b13;
+  --cockpit-lcd-sheen-rgb: 147, 197, 253;
+  --cockpit-lcd-glow-rgb: 147, 197, 253;
+  --cockpit-panel-top: #121620;
+  --cockpit-panel-bot: #0d1017;
+  --cockpit-accent: #e8452c;
+  --cockpit-accent-hover: #d53a22;
+  --cockpit-accent-soft: #ff6b57;
+  --cockpit-accent-rgb: 232, 69, 44;
+  --cockpit-eco: #4ade80;
+  --cockpit-eco-rgb: 34, 197, 94;
+}
+
+@theme inline {
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-dot: "Doto", "JetBrains Mono", monospace;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-obsidian: #09090b;
-  --color-panel: #131316;
-  --color-chalk: #f2f2ee;
-  --color-anodized: #e5e5e0;
-  --color-ink: #121214;
+  --color-canvas: var(--cockpit-canvas);
+  --color-canvas-elevated: var(--cockpit-canvas-elevated);
+  --color-accent: var(--cockpit-accent);
+  --color-accent-hover: var(--cockpit-accent-hover);
+  --color-accent-soft: var(--cockpit-accent-soft);
+  --color-eco: var(--cockpit-eco);
+
+  --color-obsidian: #06080e;
+  --color-panel: #0f131b;
+  --color-chalk: #eef4ff;
+  --color-anodized: #181e2a;
+  --color-ink: #0b0e14;
   --color-vermilion: #e8452c;
-  --color-signal-blue: #4a82e8;
-  --color-ochre: #c79b5e;
+  --color-signal-blue: #60a5fa;
+  --color-eco-green: #22c55e;
+  --color-ochre: #f59e0b;
 }
 
 @layer base {
   html {
-    background-color: #09090b;
-    color: #f4f4f0;
+    background-color: var(--cockpit-canvas);
+    color: #eef4ff;
     font-family: var(--font-sans);
+    color-scheme: dark;
+    transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   :focus-visible {
-    outline: 2px solid #e8452c;
+    outline: 2px solid var(--cockpit-accent);
     outline-offset: 2px;
   }
 }
@@ -37,59 +69,208 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Tactile Teenage Engineering OP-1 inspired hardware keycap */
-.hw-key {
-  background: linear-gradient(180deg, #fafaf7 0%, #ededeb 100%);
+/* Matte-black molded CNC scooter cockpit housing bezel */
+.hw-chassis,
+.scooter-bezel {
+  background: linear-gradient(
+    180deg,
+    var(--cockpit-bezel-top) 0%,
+    var(--cockpit-bezel-mid) 52%,
+    var(--cockpit-bezel-bot) 100%
+  );
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 2px 4px rgba(0, 0, 0, 0.14),
-    0 0 0 1px rgba(18, 18, 20, 0.12);
+    inset 0 1px 0 rgba(226, 238, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.72),
+    0 24px 56px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(226, 238, 255, 0.08);
+}
+
+/* Subtle anodized accent trim echoing handlebar display ring */
+.scooter-bezel-crimson {
+  box-shadow:
+    inset 0 1px 0 rgba(var(--cockpit-accent-rgb), 0.36),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.75),
+    0 24px 56px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(var(--cockpit-accent-rgb), 0.32);
+}
+
+/* Smoked midnight-black VA-LCD display glass well */
+.oled-well,
+.lcd-screen {
+  position: relative;
+  background:
+    radial-gradient(
+      120% 90% at 18% 0%,
+      rgba(var(--cockpit-lcd-sheen-rgb), 0.08) 0%,
+      transparent 55%
+    ),
+    linear-gradient(
+      165deg,
+      var(--cockpit-lcd-top) 0%,
+      var(--cockpit-lcd-mid) 58%,
+      var(--cockpit-lcd-bot) 100%
+    );
+  box-shadow:
+    inset 0 3px 14px rgba(0, 0, 0, 0.92),
+    inset 0 0 0 1px rgba(226, 238, 255, 0.08),
+    0 1px 0 rgba(226, 238, 255, 0.08);
+}
+
+/* Crisp chamfered-look VA-LCD luminous white readout frame (SPEED / TRIP / TEMP motif) */
+.lcd-frame {
+  border: 1.5px solid rgba(226, 238, 255, 0.34);
+  background: rgba(11, 18, 32, 0.52);
+  box-shadow:
+    inset 0 0 14px rgba(var(--cockpit-lcd-sheen-rgb), 0.07),
+    0 0 10px rgba(var(--cockpit-lcd-glow-rgb), 0.08);
+}
+
+/* Authentic backlit VA-LCD ice-white numeral glow (restrained, high legibility) */
+.lcd-glow {
+  color: #f4f8ff;
+  text-shadow:
+    0 0 12px rgba(var(--cockpit-lcd-glow-rgb), 0.34),
+    0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+.lcd-glow-red {
+  color: var(--cockpit-accent-soft);
+  text-shadow: 0 0 10px rgba(var(--cockpit-accent-rgb), 0.4);
+}
+
+.lcd-glow-green {
+  color: var(--cockpit-eco);
+  text-shadow: 0 0 10px rgba(var(--cockpit-eco-rgb), 0.34);
+}
+
+/* Ghosted unlit VA-LCD segment state */
+.lcd-ghost {
+  color: rgba(203, 213, 225, 0.22);
+}
+
+/* Tactile matte-black handlebar membrane switch */
+.hw-key {
+  background: linear-gradient(180deg, var(--cockpit-bezel-top) 0%, var(--cockpit-bezel-mid) 100%);
+  color: #e2e8f0;
+  box-shadow:
+    inset 0 1px 0 rgba(226, 238, 255, 0.12),
+    0 2px 6px rgba(0, 0, 0, 0.48),
+    0 0 0 1px rgba(226, 238, 255, 0.11);
   transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+    background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hw-key:hover {
-  background: linear-gradient(180deg, #ffffff 0%, #f1f1ed 100%);
+  background: linear-gradient(180deg, #232b3b 0%, var(--cockpit-bezel-top) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(226, 238, 255, 0.2),
+    0 3px 8px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(226, 238, 255, 0.22);
 }
 
 .hw-key:active,
 .hw-key-active {
   transform: translateY(1px);
+  background: linear-gradient(180deg, var(--cockpit-lcd-top) 0%, var(--cockpit-bezel-bot) 100%);
   box-shadow:
-    inset 0 2px 4px rgba(0, 0, 0, 0.14),
-    0 0 0 1px rgba(232, 69, 44, 0.55);
+    inset 0 2px 6px rgba(0, 0, 0, 0.72),
+    0 0 0 1.5px rgba(var(--cockpit-accent-rgb), 0.85),
+    0 0 14px rgba(var(--cockpit-accent-rgb), 0.22);
 }
 
-/* Anodized aluminum hardware deck surface */
-.hw-chassis {
-  background: linear-gradient(180deg, #f1f1ed 0%, #e4e4df 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 20px 50px rgba(0, 0, 0, 0.45);
-}
-
-/* Speaker grille perforation pattern */
-.hw-grille {
-  background-image: radial-gradient(circle, rgba(18, 18, 20, 0.42) 1.5px, transparent 1.7px);
-  background-size: 7px 7px;
-}
-
-/* Recessed OLED display well */
-.oled-well {
-  background: #08080a;
-  box-shadow:
-    inset 0 2px 8px rgba(0, 0, 0, 0.85),
-    0 1px 0 rgba(255, 255, 255, 0.75);
-}
-
-/* Recessed aluminum socket for draggable rotary dial */
+/* Circular CNC handlebar throttle dial housing with anodized accent ring + drag tension response */
 .hw-dial-socket {
-  background: radial-gradient(circle at 35% 30%, #dadad4 0%, #c9c9c2 100%);
+  --throttle-tension: 0;
+  background: radial-gradient(
+    circle at 35% 28%,
+    var(--cockpit-bezel-top) 0%,
+    var(--cockpit-bezel-mid) 78%,
+    var(--cockpit-bezel-bot) 100%
+  );
   box-shadow:
-    inset 0 3px 8px rgba(0, 0, 0, 0.22),
-    inset 0 -1px 2px rgba(255, 255, 255, 0.85),
-    0 1px 0 rgba(255, 255, 255, 0.9);
+    inset 0 4px 12px rgba(0, 0, 0, 0.88),
+    0 0 0 2.5px var(--cockpit-accent),
+    0 0 0 6px var(--cockpit-bezel-mid),
+    0 0 calc(16px + var(--throttle-tension) * 14px)
+      rgba(var(--cockpit-accent-rgb), calc(0.22 + var(--throttle-tension) * 0.34));
+  transition: box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hw-dial-socket[data-dragging="true"] {
+  animation: throttle-tension-hum 380ms ease-in-out infinite;
+}
+
+.hw-dial-socket[data-endstop="true"] {
+  animation: throttle-endstop-bump 220ms cubic-bezier(0.22, 1.4, 0.36, 1) 1;
+}
+
+.throttle-knob {
+  background:
+    repeating-conic-gradient(
+      from 0deg,
+      rgba(226, 238, 255, 0.045) 0deg 6deg,
+      transparent 6deg 12deg
+    ),
+    radial-gradient(circle at 32% 24%, var(--cockpit-bezel-top) 0%, var(--cockpit-lcd-mid) 84%);
+  will-change: transform;
+}
+
+.throttle-knob[data-dragging="true"] {
+  transition: transform 55ms cubic-bezier(0.25, 0.85, 0.4, 1);
+}
+
+.throttle-knob[data-dragging="false"] {
+  transition: transform 320ms cubic-bezier(0.22, 1.38, 0.36, 1);
+}
+
+.throttle-knob[data-detent-pulse="true"] {
+  animation: throttle-detent-notch 180ms cubic-bezier(0.22, 1.35, 0.36, 1) 1;
+}
+
+@keyframes throttle-tension-hum {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.988);
+  }
+}
+
+@keyframes throttle-endstop-bump {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(0.955);
+  }
+  70% {
+    transform: scale(1.022);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes throttle-detent-notch {
+  0% {
+    filter: brightness(1);
+  }
+  45% {
+    filter: brightness(1.16);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
+/* Subtle anodized dark panel surface for secondary sections & cards */
+.cockpit-panel {
+  background: linear-gradient(180deg, var(--cockpit-panel-top) 0%, var(--cockpit-panel-bot) 100%);
+  border: 1px solid rgba(226, 238, 255, 0.1);
 }
 
 /* Dock Trustindex floating review widgets cleanly inside the Reviews section */
@@ -118,4 +299,3 @@
     scroll-behavior: auto !important;
   }
 }
-

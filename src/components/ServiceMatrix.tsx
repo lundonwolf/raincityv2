@@ -178,38 +178,38 @@ export function ServiceMatrix({
           <div className="space-y-1.5">
             <h1
               id="services-heading"
-              className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#F4F4F0] [text-wrap:balance]"
+              className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#EEF4FF] [text-wrap:balance]"
             >
               {settings.pricingHeadline}
             </h1>
-            <p className="text-sm text-[#A1A1AA] max-w-[60ch]">
+            <p className="text-sm text-[#94A3B8] max-w-[60ch]">
               {settings.pricingIntro}
             </p>
           </div>
-          <p className="font-mono text-xs text-[#A1A1AA] tabular-nums sm:whitespace-nowrap">
+          <p className="font-mono text-xs text-[#94A3B8] tabular-nums sm:whitespace-nowrap">
             ${basicInspectionPrice} inspection · ${settings.hourlyRate}/hr labor · $0 travel ·{' '}
             {settings.warrantyDays}-day warranty
           </p>
         </div>
 
-        {/* Sleek Hardware Bezel Framing One Clean Animated OS Window */}
+        {/* Matte-Black Scooter Cockpit Bezel Framing One Clean Animated VA-LCD OS Window */}
         <div
           data-testid="service-os-chassis"
-          className="hw-chassis rounded-[22px] p-2.5 sm:p-3.5 border border-white/60"
+          className="scooter-bezel scooter-bezel-crimson rounded-[24px] p-2.5 sm:p-3.5"
         >
           <div
             data-testid="services-os-window"
-            className="oled-well rounded-[16px] border border-black overflow-hidden text-[#F4F4F0]"
+            className="lcd-screen rounded-[16px] overflow-hidden text-[#EEF4FF]"
           >
-            {/* OS Window Chrome Bar */}
-            <div className="px-4 sm:px-5 py-3 bg-[#111116] border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+            {/* Cockpit OS Window Chrome Bar */}
+            <div className="px-4 sm:px-5 py-3 bg-[#0A0E17] border-b border-[#E2EEFF]/12 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#E8452C]" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#C79B5E]" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#4A82E8]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#22C55E]" />
                 </div>
-                <span className="font-mono text-xs text-[#D4D4D8] truncate">
+                <span className="font-mono text-xs text-[#CBD5E1] truncate">
                   {activeWindowTab === 'services'
                     ? focusedService?.title ?? 'Services'
                     : activeWindowTab === 'labor-rates'
@@ -234,14 +234,14 @@ export function ServiceMatrix({
                       aria-selected={isActive}
                       onClick={() => setActiveWindowTab(tab.id)}
                       className={`relative min-h-[32px] px-3 py-1 rounded-[8px] font-mono text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8452C] ${
-                        isActive ? 'text-[#121214]' : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+                        isActive ? 'text-white' : 'text-[#94A3B8] hover:text-[#EEF4FF]'
                       }`}
                     >
                       {isActive && (
                         <motion.span
                           layoutId={shouldReduceMotion ? undefined : 'os-window-view-pill'}
                           transition={SPRING_SNAPPY}
-                          className="absolute inset-0 rounded-[8px] bg-[#F4F4F0]"
+                          className="absolute inset-0 rounded-[8px] bg-[#E8452C]"
                         />
                       )}
                       <span className="relative z-10">{tab.label}</span>
@@ -262,7 +262,7 @@ export function ServiceMatrix({
                   transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
                 >
                   {/* Category Filter Strip with Animated Sliding Underline */}
-                  <div className="px-4 sm:px-5 border-b border-white/10 bg-[#0D0D11] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="px-4 sm:px-5 border-b border-[#E2EEFF]/12 bg-[#080B13] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div
                       role="tablist"
                       aria-label="Filter repair services by category"
@@ -280,7 +280,7 @@ export function ServiceMatrix({
                             className={`relative py-2.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8452C] ${
                               isActive
                                 ? 'text-white'
-                                : 'text-[#A1A1AA] hover:text-[#E4E4E7]'
+                                : 'text-[#94A3B8] hover:text-[#E2E8F0]'
                             }`}
                           >
                             {tab.label}
@@ -301,7 +301,7 @@ export function ServiceMatrix({
                     {/* Quick Search Input */}
                     <div className="relative pb-2.5 sm:pb-0 sm:w-[210px] shrink-0">
                       <Search
-                        className="w-3.5 h-3.5 text-[#71717A] absolute left-2.5 top-[11px] sm:top-1/2 sm:-translate-y-1/2 pointer-events-none"
+                        className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-[11px] sm:top-1/2 sm:-translate-y-1/2 pointer-events-none"
                         aria-hidden="true"
                       />
                       <input
@@ -311,14 +311,14 @@ export function ServiceMatrix({
                         placeholder="Search services..."
                         aria-label="Search repair services"
                         data-testid="services-search-input"
-                        className="w-full h-[32px] pl-8 pr-7 rounded-[8px] bg-white/[0.05] border border-white/10 text-xs text-[#F4F4F0] placeholder:text-[#71717A] focus:outline-none focus:border-[#E8452C] transition-colors"
+                        className="w-full h-[32px] pl-8 pr-7 rounded-[8px] bg-[#0E1320] border border-[#E2EEFF]/15 text-xs text-[#EEF4FF] placeholder:text-[#64748B] focus:outline-none focus:border-accent transition-colors"
                       />
                       {searchQuery && (
                         <button
                           type="button"
                           onClick={() => setSearchQuery('')}
                           aria-label="Clear service search"
-                          className="absolute right-2 top-[9px] sm:top-1/2 sm:-translate-y-1/2 text-[#A1A1AA] hover:text-white cursor-pointer"
+                          className="absolute right-2 top-[9px] sm:top-1/2 sm:-translate-y-1/2 text-[#94A3B8] hover:text-white cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
@@ -326,11 +326,11 @@ export function ServiceMatrix({
                     </div>
                   </div>
 
-                  {/* Mobile Horizontal Quick-Jump Strip (keeps inspector immediately visible on phones) */}
+                  {/* Mobile Horizontal Quick-Jump Strip */}
                   {visibleServices.length > 0 && (
                     <div
                       aria-label="Quick switch services"
-                      className="lg:hidden px-3 py-2.5 bg-[#0A0A0D] border-b border-white/10 flex items-center gap-2 overflow-x-auto"
+                      className="lg:hidden px-3 py-2.5 bg-[#060910] border-b border-[#E2EEFF]/10 flex items-center gap-2 overflow-x-auto"
                     >
                       {visibleServices.map((service) => {
                         const isFocused = focusedService?.id === service.id;
@@ -343,15 +343,15 @@ export function ServiceMatrix({
                             aria-pressed={isFocused}
                             className={`px-3 py-1.5 rounded-[8px] text-xs font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                               isFocused
-                                ? 'bg-[#F4F4F0] text-[#121214] font-semibold'
-                                : 'bg-white/[0.05] text-[#D4D4D8] hover:bg-white/[0.1]'
+                                ? 'bg-accent text-white font-semibold'
+                                : 'bg-[#121826] text-[#CBD5E1] hover:bg-[#1A2236]'
                             }`}
                           >
                             <span>{service.shortLabel}</span>
                             {isSelected && (
                               <Check
                                 className={`w-3 h-3 ${
-                                  isFocused ? 'text-[#E8452C]' : 'text-[#E8452C]'
+                                  isFocused ? 'text-white' : 'text-[#4ADE80]'
                                 }`}
                                 aria-hidden="true"
                               />
@@ -365,17 +365,17 @@ export function ServiceMatrix({
                   {/* Split Pane: Left Service Directory (Desktop) + Animated Right Inspector */}
                   <div className="flex flex-col lg:flex-row min-h-[440px]">
                     {/* Left Directory Sidebar (Desktop) */}
-                    <div className="hidden lg:block w-[320px] xl:w-[340px] shrink-0 border-r border-white/10 bg-[#0A0A0D]">
+                    <div className="hidden lg:block w-[320px] xl:w-[340px] shrink-0 border-r border-[#E2EEFF]/12 bg-[#060911]">
                       {visibleServices.length === 0 ? (
                         <div className="p-6 text-center space-y-2">
-                          <p className="text-sm text-[#D4D4D8]">No matching services found.</p>
+                          <p className="text-sm text-[#CBD5E1]">No matching services found.</p>
                           <button
                             type="button"
                             onClick={() => {
                               setSearchQuery('');
                               handleSelectCategory('all');
                             }}
-                            className="text-xs font-semibold text-[#E8452C] hover:underline cursor-pointer"
+                            className="text-xs font-semibold text-accent-soft hover:underline cursor-pointer"
                           >
                             Reset filters
                           </button>
@@ -387,7 +387,7 @@ export function ServiceMatrix({
                           aria-label="Repair services directory"
                           data-testid="services-window-directory"
                           onKeyDown={handleDirectoryKeyDown}
-                          className="divide-y divide-white/8 max-h-[520px] overflow-y-auto focus:outline-none"
+                          className="divide-y divide-[#E2EEFF]/8 max-h-[520px] overflow-y-auto focus:outline-none"
                         >
                           {visibleServices.map((service, index) => {
                             const isFocused = focusedService?.id === service.id;
@@ -404,7 +404,7 @@ export function ServiceMatrix({
                                 onClick={() => selectService(service.id)}
                                 whileHover={shouldReduceMotion ? undefined : { x: 2 }}
                                 transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
-                                className="relative w-full px-4 py-3 text-left flex items-center gap-3 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#E8452C]"
+                                className="relative w-full px-4 py-3 text-left flex items-center gap-3 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-accent"
                               >
                                 {isFocused && (
                                   <motion.span
@@ -414,11 +414,11 @@ export function ServiceMatrix({
                                         : 'os-service-active-bg'
                                     }
                                     transition={SPRING_SNAPPY}
-                                    className="absolute inset-0 bg-[#181820] border-r-2 border-[#E8452C]"
+                                    className="absolute inset-0 bg-[#121A2B] border-r-2 border-accent"
                                   />
                                 )}
 
-                                <div className="relative z-10 w-8 h-8 rounded-[8px] overflow-hidden border border-white/12 bg-[#09090B] shrink-0">
+                                <div className="relative z-10 w-8 h-8 rounded-[8px] overflow-hidden border border-[#E2EEFF]/15 bg-[#05080F] shrink-0">
                                   <SafeImage
                                     src={SERVICE_ICON_SRC[iconKey]}
                                     alt={getServiceIconAlt(iconKey)}
@@ -434,19 +434,19 @@ export function ServiceMatrix({
                                       className={`text-sm truncate ${
                                         isFocused
                                           ? 'font-semibold text-white'
-                                          : 'font-medium text-[#D4D4D8]'
+                                          : 'font-medium text-[#CBD5E1]'
                                       }`}
                                     >
                                       {service.title}
                                     </span>
                                     {isSelected && (
                                       <Check
-                                        className="w-3.5 h-3.5 text-[#E8452C] shrink-0"
+                                        className="w-3.5 h-3.5 text-[#4ADE80] shrink-0"
                                         aria-label="Selected"
                                       />
                                     )}
                                   </div>
-                                  <div className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
+                                  <div className="font-mono text-[11px] text-[#94A3B8] tabular-nums">
                                     {formatServicePrice(service)} ·{' '}
                                     {formatDuration(service.durationMinutes)}
                                   </div>
@@ -458,10 +458,10 @@ export function ServiceMatrix({
                       )}
                     </div>
 
-                    {/* Right Animated Inspector Pane */}
+                    {/* Right Animated VA-LCD Inspector Pane */}
                     <div
                       data-testid="services-window-inspector"
-                      className="flex-1 min-w-0 p-5 sm:p-7 bg-[#08080A] flex flex-col justify-between gap-6 overflow-hidden"
+                      className="flex-1 min-w-0 p-5 sm:p-7 bg-[#05080F]/75 flex flex-col justify-between gap-6 overflow-hidden"
                     >
                       {focusedService && focusedPhotoKey && focusedPhotoMeta ? (
                         <>
@@ -482,13 +482,13 @@ export function ServiceMatrix({
                               transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
                               className="space-y-6"
                             >
-                              {/* Title & Price Row */}
-                              <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-white/10 pb-4">
+                              {/* Title & Framed VA-LCD Price Readout */}
+                              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2EEFF]/12 pb-4">
                                 <div className="min-w-0">
                                   <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-white">
                                     {focusedService.title}
                                   </h2>
-                                  <p className="font-mono text-[11px] text-[#A1A1AA] mt-1 tabular-nums">
+                                  <p className="font-mono text-[11px] text-[#94A3B8] mt-1 tabular-nums">
                                     {focusedService.categoryLabel} · Est.{' '}
                                     {formatDuration(focusedService.durationMinutes)} ·{' '}
                                     {focusedService.mode === 'mobile'
@@ -496,9 +496,14 @@ export function ServiceMatrix({
                                       : 'Mobile / pickup'}
                                   </p>
                                 </div>
-                                <span className="font-dot text-2xl sm:text-3xl font-extrabold text-[#F4F4F0] tabular-nums leading-none">
-                                  {formatServicePrice(focusedService)}
-                                </span>
+                                <div className="lcd-frame rounded-[10px] px-3.5 py-2 shrink-0 text-right">
+                                  <span className="font-mono text-[10px] tracking-wider text-[#94A3B8] block">
+                                    LABOR RATE
+                                  </span>
+                                  <span className="font-dot text-2xl sm:text-3xl font-extrabold lcd-glow tabular-nums leading-none">
+                                    {formatServicePrice(focusedService)}
+                                  </span>
+                                </div>
                               </div>
 
                               {/* Photo + Description & Staggered Checklist */}
@@ -511,7 +516,7 @@ export function ServiceMatrix({
                                   }
                                   animate={{ opacity: 1, scale: 1 }}
                                   transition={{ duration: 0.26, ease: EASE_OUT_EXPO }}
-                                  className="w-full md:w-[270px] xl:w-[300px] shrink-0 rounded-[12px] overflow-hidden border border-white/10 bg-[#050507] aspect-[4/3]"
+                                  className="w-full md:w-[270px] xl:w-[300px] shrink-0 rounded-[12px] overflow-hidden border border-[#E2EEFF]/15 bg-[#04060A] aspect-[4/3]"
                                 >
                                   <SafeImage
                                     src={SERVICE_PHOTO_SRC[focusedPhotoKey]}
@@ -523,11 +528,11 @@ export function ServiceMatrix({
                                 </motion.div>
 
                                 <div className="flex-1 min-w-0 space-y-4">
-                                  <p className="text-sm sm:text-[15px] text-[#D4D4D8] leading-relaxed">
+                                  <p className="text-sm sm:text-[15px] text-[#CBD5E1] leading-relaxed">
                                     {focusedService.summary}
                                   </p>
 
-                                  <ul className="list-disc pl-5 space-y-2 text-sm text-[#E4E4E7] marker:text-[#E8452C] leading-relaxed">
+                                  <ul className="list-disc pl-5 space-y-2 text-sm text-[#E2E8F0] marker:text-accent leading-relaxed">
                                     {focusedService.includes.map((point, idx) => (
                                       <motion.li
                                         key={point}
@@ -560,10 +565,10 @@ export function ServiceMatrix({
                                         shouldReduceMotion ? undefined : { scale: 0.97 }
                                       }
                                       transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
-                                      className={`min-h-[42px] px-4 py-2 rounded-[10px] text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8452C] ${
+                                      className={`min-h-[42px] px-4 py-2 rounded-[10px] text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                                         focusedIsSelected
-                                          ? 'bg-[#E8452C] text-white hover:bg-[#D53A22]'
-                                          : 'bg-[#F4F4F0] text-[#121214] hover:bg-white'
+                                          ? 'bg-[#17231C] border border-[#22C55E]/45 text-[#86EFAC] hover:bg-[#1D2D24]'
+                                          : 'bg-accent text-white hover:bg-accent-hover shadow-[0_0_16px_rgba(var(--cockpit-accent-rgb),0.28)]'
                                       }`}
                                     >
                                       {focusedIsSelected ? (
@@ -592,19 +597,19 @@ export function ServiceMatrix({
 
                           {/* Effortless Prev / Next Service Stepper */}
                           {visibleServices.length > 1 && (
-                            <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-3">
+                            <div className="pt-4 border-t border-[#E2EEFF]/12 flex items-center justify-between gap-3">
                               <motion.button
                                 type="button"
                                 data-testid="service-prev-btn"
                                 onClick={() => handleStep(-1)}
                                 whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
-                                className="min-h-[36px] px-3 py-1.5 rounded-[8px] border border-white/12 hover:bg-white/[0.08] text-xs font-medium text-[#E4E4E7] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                                className="hw-key min-h-[36px] px-3 py-1.5 rounded-[8px] text-xs font-medium text-[#E2E8F0] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                               >
                                 <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
                                 Prev
                               </motion.button>
 
-                              <span className="font-mono text-xs text-[#A1A1AA] tabular-nums">
+                              <span className="font-mono text-xs text-[#94A3B8] tabular-nums">
                                 {focusedIndex + 1} / {visibleServices.length}
                               </span>
 
@@ -613,7 +618,7 @@ export function ServiceMatrix({
                                 data-testid="service-next-btn"
                                 onClick={() => handleStep(1)}
                                 whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
-                                className="min-h-[36px] px-3 py-1.5 rounded-[8px] border border-white/12 hover:bg-white/[0.08] text-xs font-medium text-[#E4E4E7] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                                className="hw-key min-h-[36px] px-3 py-1.5 rounded-[8px] text-xs font-medium text-[#E2E8F0] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                               >
                                 Next
                                 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -623,7 +628,7 @@ export function ServiceMatrix({
                         </>
                       ) : (
                         <div className="flex-1 flex flex-col items-center justify-center text-center gap-3 py-10">
-                          <p className="text-sm text-[#A1A1AA]">
+                          <p className="text-sm text-[#94A3B8]">
                             No services match “{searchQuery}”.
                           </p>
                           <button
@@ -632,7 +637,7 @@ export function ServiceMatrix({
                               setSearchQuery('');
                               handleSelectCategory('all');
                             }}
-                            className="text-xs font-semibold text-[#E8452C] hover:underline cursor-pointer"
+                            className="text-xs font-semibold text-accent-soft hover:underline cursor-pointer"
                           >
                             Show all services
                           </button>
@@ -651,25 +656,25 @@ export function ServiceMatrix({
                   animate={{ opacity: 1, y: 0 }}
                   exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
                   transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
-                  className="p-5 sm:p-6 bg-[#08080A] space-y-6 min-h-[420px]"
+                  className="p-5 sm:p-6 bg-[#05080F]/75 space-y-6 min-h-[420px]"
                 >
-                  <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-white/10 pb-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#E2EEFF]/12 pb-3">
                     <h2 className="text-xl font-semibold text-white">
                       Hourly Repair Labor Menu
                     </h2>
-                    <span className="font-dot text-2xl font-bold text-[#F4F4F0] tabular-nums">
+                    <span className="font-dot text-2xl font-bold lcd-glow tabular-nums">
                       ${settings.hourlyRate}/hr
                     </span>
                   </div>
 
                   <div className="flex flex-col md:flex-row gap-8">
                     <div className="flex-1 min-w-0 space-y-2.5">
-                      <h3 className="font-mono text-xs text-[#A1A1AA]">
+                      <h3 className="font-mono text-xs text-[#94A3B8]">
                         Stand-Up E-Scooters
                       </h3>
-                      <ul className="divide-y divide-white/8 text-sm">
+                      <ul className="divide-y divide-[#E2EEFF]/10 text-sm">
                         {settings.standupHourlyItems.map((item) => (
-                          <li key={item} className="py-2.5 text-[#E4E4E7]">
+                          <li key={item} className="py-2.5 text-[#E2E8F0]">
                             {item}
                           </li>
                         ))}
@@ -677,12 +682,12 @@ export function ServiceMatrix({
                     </div>
 
                     <div className="flex-1 min-w-0 space-y-2.5">
-                      <h3 className="font-mono text-xs text-[#A1A1AA]">
+                      <h3 className="font-mono text-xs text-[#94A3B8]">
                         Mobility Scooters
                       </h3>
-                      <ul className="divide-y divide-white/8 text-sm">
+                      <ul className="divide-y divide-[#E2EEFF]/10 text-sm">
                         {settings.mobilityHourlyItems.map((item) => (
-                          <li key={item} className="py-2.5 text-[#E4E4E7]">
+                          <li key={item} className="py-2.5 text-[#E2E8F0]">
                             {item}
                           </li>
                         ))}
@@ -700,12 +705,12 @@ export function ServiceMatrix({
                   animate={{ opacity: 1, y: 0 }}
                   exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
                   transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
-                  className="p-5 sm:p-6 bg-[#08080A] space-y-4 min-h-[420px]"
+                  className="p-5 sm:p-6 bg-[#05080F]/75 space-y-4 min-h-[420px]"
                 >
-                  <h2 className="text-xl font-semibold text-white border-b border-white/10 pb-3">
+                  <h2 className="text-xl font-semibold text-white border-b border-[#E2EEFF]/12 pb-3">
                     How Repair Estimates &amp; Approval Work
                   </h2>
-                  <ul className="list-disc pl-5 space-y-2.5 text-sm text-[#E4E4E7] marker:text-[#E8452C] leading-relaxed max-w-[68ch]">
+                  <ul className="list-disc pl-5 space-y-2.5 text-sm text-[#E2E8F0] marker:text-accent leading-relaxed max-w-[68ch]">
                     {settings.estimateRules.map((rule) => (
                       <li key={rule}>{rule}</li>
                     ))}
@@ -717,11 +722,11 @@ export function ServiceMatrix({
             {/* Integrated OS Window Footer Bar */}
             <div
               data-testid="repair-manifest-bar"
-              className="px-4 sm:px-5 py-3.5 bg-[#111116] border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="px-4 sm:px-5 py-3.5 bg-[#0A0E17] border-t border-[#E2EEFF]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 min-w-0">
                 {estimate.selectedServices.length === 0 ? (
-                  <span className="text-xs text-[#A1A1AA]">
+                  <span className="text-xs text-[#94A3B8]">
                     No services selected yet · $0 travel fee
                   </span>
                 ) : (
@@ -731,11 +736,11 @@ export function ServiceMatrix({
                       initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 3 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
-                      className="font-mono text-sm font-semibold text-white tabular-nums"
+                      className="font-mono text-sm font-semibold lcd-glow tabular-nums"
                     >
                       {estimate.estimatedLaborLabel}
                     </motion.span>
-                    <span className="font-mono text-xs text-[#A1A1AA] tabular-nums">
+                    <span className="font-mono text-xs text-[#94A3B8] tabular-nums">
                       {estimate.selectedServices.length}{' '}
                       {estimate.selectedServices.length === 1 ? 'service' : 'services'} ·{' '}
                       {formatDuration(estimate.estimatedMinutes)} · $0 travel
@@ -752,7 +757,7 @@ export function ServiceMatrix({
                 onClick={onProceedToBook}
                 whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
                 transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
-                className="min-h-[38px] px-4 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="min-h-[38px] px-4 py-2 rounded-[10px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 shadow-[0_0_16px_rgba(var(--cockpit-accent-rgb),0.28)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 Continue to Booking
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

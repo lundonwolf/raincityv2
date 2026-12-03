@@ -356,16 +356,16 @@ export function BookingConsole({
     <section id="booking" aria-labelledby="booking-heading" className="py-12 sm:py-16">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 space-y-10">
         <div className="max-w-2xl space-y-3">
-          <p className="font-mono text-xs tracking-wider text-[#A1A1AA]">
+          <p className="font-mono text-xs tracking-wider text-[#94A3B8]">
             Mobile Dispatch Request · {settings.dispatchPolicyNote}
           </p>
           <h1
             id="booking-heading"
-            className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#F4F4F0] [text-wrap:balance]"
+            className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#EEF4FF] [text-wrap:balance]"
           >
             {settings.bookingHeadline}
           </h1>
-          <p className="text-base text-[#A1A1AA] leading-relaxed">
+          <p className="text-base text-[#94A3B8] leading-relaxed">
             {settings.bookingIntro}
           </p>
         </div>
@@ -381,26 +381,26 @@ export function BookingConsole({
           <div
             data-testid="booking-confirmation-ticket"
             data-booking-status={currentStatus}
-            className="hw-chassis rounded-[24px] p-6 sm:p-8 text-[#121214] border border-white/60 space-y-6"
+            className="scooter-bezel scooter-bezel-crimson rounded-[24px] p-6 sm:p-8 text-[#EEF4FF] space-y-6"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-black/10 pb-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2EEFF]/12 pb-5">
               <div className="flex items-center gap-3">
                 <CheckCircle2 className="w-7 h-7 text-[#E8452C] shrink-0" aria-hidden="true" />
                 <div>
-                  <div className="font-mono text-xs text-[#52525B] flex flex-wrap items-center gap-2">
+                  <div className="font-mono text-xs text-[#94A3B8] flex flex-wrap items-center gap-2">
                     <span>DISPATCH REQUEST RECORDED</span>
                     <span
                       data-testid="booking-status-badge"
                       className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] font-semibold uppercase ${
                         currentStatus === 'confirmed'
-                          ? 'bg-emerald-100 text-emerald-800'
+                          ? 'bg-emerald-500/20 text-emerald-300'
                           : currentStatus === 'ongoing'
-                            ? 'bg-amber-100 text-amber-900'
+                            ? 'bg-amber-500/20 text-amber-300'
                             : currentStatus === 'completed'
-                              ? 'bg-zinc-200 text-zinc-800'
+                              ? 'bg-slate-700 text-slate-200'
                               : currentStatus === 'cancelled'
-                                ? 'bg-zinc-200 text-zinc-600'
-                                : 'bg-[#E8452C]/15 text-[#B91C1C]'
+                                ? 'bg-slate-800 text-slate-400'
+                                : 'bg-[#E8452C]/20 text-[#FF8573]'
                       }`}
                     >
                       <span
@@ -410,7 +410,7 @@ export function BookingConsole({
                       {statusMeta.label}
                     </span>
                   </div>
-                  <h2 className="text-2xl font-semibold text-[#121214]">
+                  <h2 className="text-2xl font-semibold text-white">
                     {statusMeta.headline} · {confirmedBooking.referenceId}
                   </h2>
                 </div>
@@ -419,7 +419,7 @@ export function BookingConsole({
               <button
                 type="button"
                 onClick={onResetBooking}
-                className="hw-key min-h-[42px] px-4 py-2 rounded-[12px] text-xs font-semibold text-[#121214] inline-flex items-center gap-2 self-start sm:self-auto cursor-pointer whitespace-nowrap"
+                className="hw-key min-h-[42px] px-4 py-2 rounded-[12px] text-xs font-semibold text-[#EEF4FF] inline-flex items-center gap-2 self-start sm:self-auto cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 Schedule Another Repair
@@ -427,22 +427,22 @@ export function BookingConsole({
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6">
-              <div className="oled-well rounded-[16px] p-5 text-[#F4F4F0] space-y-4">
-                <div className="flex items-center justify-between text-xs font-mono text-[#A1A1AA] border-b border-white/10 pb-3">
+              <div className="lcd-screen rounded-[16px] p-5 text-[#EEF4FF] space-y-4">
+                <div className="flex items-center justify-between text-xs font-mono text-[#94A3B8] border-b border-[#E2EEFF]/12 pb-3">
                   <span>DISPATCH MANIFEST</span>
                   <span>{confirmedBooking.modeLabel.toUpperCase()}</span>
                 </div>
 
                 {/* 4-Stage Repair Status Stepper: Pending -> Confirmed -> Ongoing -> Completed */}
-                <div className="space-y-2 pb-3 border-b border-white/10">
-                  <div className="flex items-center justify-between font-mono text-[11px] text-[#A1A1AA]">
+                <div className="space-y-2 pb-3 border-b border-[#E2EEFF]/12">
+                  <div className="flex items-center justify-between font-mono text-[11px] text-[#94A3B8]">
                     <span>REPAIR LIFECYCLE STATUS</span>
                     <span className={`font-semibold uppercase ${statusMeta.textColorClass}`}>
                       {statusMeta.label}
                     </span>
                   </div>
                   {currentStatus === 'cancelled' ? (
-                    <p className="text-xs text-[#A1A1AA]">{statusMeta.description}</p>
+                    <p className="text-xs text-[#94A3B8]">{statusMeta.description}</p>
                   ) : (
                     <div
                       className="grid grid-cols-4 gap-2"
@@ -470,8 +470,8 @@ export function BookingConsole({
                                 isCurrent
                                   ? 'text-white font-semibold'
                                   : isReached
-                                    ? 'text-[#D4D4D8]'
-                                    : 'text-[#71717A]'
+                                    ? 'text-[#CBD5E1]'
+                                    : 'text-[#64748B]'
                               }`}
                             >
                               {stepMeta.label}
@@ -481,36 +481,36 @@ export function BookingConsole({
                       })}
                     </div>
                   )}
-                  <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
+                  <p className="text-[11px] text-[#94A3B8] leading-relaxed">
                     {statusMeta.description}
                   </p>
                 </div>
 
                 <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <dt className="font-mono text-[11px] text-[#A1A1AA]">RIDER</dt>
+                    <dt className="font-mono text-[11px] text-[#94A3B8]">RIDER</dt>
                     <dd className="font-medium mt-0.5">{confirmedBooking.riderName}</dd>
                   </div>
                   <div>
-                    <dt className="font-mono text-[11px] text-[#A1A1AA]">SCOOTER MODEL</dt>
+                    <dt className="font-mono text-[11px] text-[#94A3B8]">SCOOTER MODEL</dt>
                     <dd className="font-medium mt-0.5">{confirmedBooking.scooterModel}</dd>
                   </div>
                   <div>
-                    <dt className="font-mono text-[11px] text-[#A1A1AA]">REQUESTED DATE &amp; WINDOW</dt>
+                    <dt className="font-mono text-[11px] text-[#94A3B8]">REQUESTED DATE &amp; WINDOW</dt>
                     <dd className="font-medium mt-0.5">
                       {formatBookingDate(confirmedBooking.bookingDate, confirmedBooking.preferredDay)}{' '}
                       · {confirmedBooking.preferredWindow}
                     </dd>
                   </div>
                   <div>
-                    <dt className="font-mono text-[11px] text-[#A1A1AA]">SERVICE ADDRESS</dt>
+                    <dt className="font-mono text-[11px] text-[#94A3B8]">SERVICE ADDRESS</dt>
                     <dd className="font-medium mt-0.5">{confirmedBooking.address}</dd>
                   </div>
                 </dl>
 
-                <div className="pt-3 border-t border-white/10 space-y-1.5">
-                  <div className="font-mono text-[11px] text-[#A1A1AA]">SELECTED SERVICES</div>
-                  <ul className="space-y-1 text-sm text-[#E4E4E7]">
+                <div className="pt-3 border-t border-[#E2EEFF]/12 space-y-1.5">
+                  <div className="font-mono text-[11px] text-[#94A3B8]">SELECTED SERVICES</div>
+                  <ul className="space-y-1 text-sm text-[#E2E8F0]">
                     {confirmedBooking.serviceTitles.map((title) => (
                       <li key={title} className="flex items-center gap-2">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#E8452C]" aria-hidden="true" />
@@ -521,34 +521,36 @@ export function BookingConsole({
                 </div>
 
                 {confirmedBooking.notes && (
-                  <div className="pt-3 border-t border-white/10">
-                    <div className="font-mono text-[11px] text-[#A1A1AA]">RIDER NOTES</div>
-                    <p className="text-xs text-[#D4D4D8] mt-1">{confirmedBooking.notes}</p>
+                  <div className="pt-3 border-t border-[#E2EEFF]/12">
+                    <div className="font-mono text-[11px] text-[#94A3B8]">RIDER NOTES</div>
+                    <p className="text-xs text-[#CBD5E1] mt-1">{confirmedBooking.notes}</p>
                   </div>
                 )}
               </div>
 
-              <div className="bg-[#F8F8F5] rounded-[16px] p-5 border border-black/10 flex flex-col justify-between gap-5">
-                <div className="space-y-2">
-                  <div className="font-mono text-xs text-[#52525B]">ESTIMATED LABOR</div>
-                  <div className="font-dot text-4xl font-extrabold text-[#121214] tabular-nums">
-                    {confirmedBooking.estimateLabel}
+              <div className="lcd-screen rounded-[16px] p-5 flex flex-col justify-between gap-5">
+                <div className="space-y-3">
+                  <div className="lcd-frame rounded-[12px] p-4 space-y-1">
+                    <div className="font-mono text-[11px] text-[#94A3B8]">ESTIMATED LABOR</div>
+                    <div className="font-dot text-4xl font-extrabold lcd-glow tabular-nums">
+                      {confirmedBooking.estimateLabel}
+                    </div>
                   </div>
-                  <p className="text-xs text-[#52525B] leading-relaxed">
+                  <p className="text-xs text-[#94A3B8] leading-relaxed">
                     $0 dispatch/travel fee · Est. {confirmedBooking.estimatedDuration}. Parts and
                     applicable tax are confirmed and approved before work begins.
                   </p>
                 </div>
 
-                <div className="space-y-3 pt-4 border-t border-black/10 text-xs text-[#3F3F46]">
+                <div className="space-y-3 pt-4 border-t border-[#E2EEFF]/12 text-xs text-[#CBD5E1]">
                   <p>
-                    Confirmation logged for <strong>{confirmedBooking.contactEmail}</strong> and
-                    SMS updates to <strong>{confirmedBooking.contactPhone}</strong>.
+                    Confirmation logged for <strong className="text-white">{confirmedBooking.contactEmail}</strong> and
+                    SMS updates to <strong className="text-white">{confirmedBooking.contactPhone}</strong>.
                   </p>
                   <button
                     type="button"
                     onClick={() => onNavigate('/account')}
-                    className="w-full min-h-[42px] px-4 py-2.5 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    className="w-full min-h-[42px] px-4 py-2.5 rounded-[10px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
                     Track Updates &amp; Message Mechanic in My Account
@@ -557,7 +559,7 @@ export function BookingConsole({
                     Need to update your slot? Call or text{' '}
                     <a
                       href={phoneHref}
-                      className="font-mono font-semibold text-[#E8452C] hover:underline"
+                      className="font-mono font-semibold text-accent-soft hover:underline"
                     >
                       {settings.phoneDisplay}
                     </a>
@@ -573,20 +575,20 @@ export function BookingConsole({
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="rounded-[22px] bg-[#F4F4F0] text-[#121214] p-6 sm:p-8 border border-black/10 space-y-6"
+              className="scooter-bezel rounded-[24px] text-[#EEF4FF] p-6 sm:p-8 space-y-6"
             >
-              <div className="rounded-[14px] bg-white border border-black/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div className="flex items-center gap-2 text-[#27272A]">
-                  <UserCircle2 className="w-4 h-4 text-[#E8452C] shrink-0" aria-hidden="true" />
+              <div className="rounded-[14px] bg-[#070B13] border border-[#E2EEFF]/12 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-2 text-[#CBD5E1]">
+                  <UserCircle2 className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
                   {signedInUser?.email ? (
                     signedInUser.emailVerified ? (
                       <span>
-                        Signed in as <strong>{signedInUser.email}</strong> — this booking will
+                        Signed in as <strong className="text-white">{signedInUser.email}</strong> — this booking will
                         automatically appear in My Account for live status updates &amp; messaging.
                       </span>
                     ) : (
                       <span>
-                        Signed in as <strong>{signedInUser.email}</strong> — verify your email in
+                        Signed in as <strong className="text-white">{signedInUser.email}</strong> — verify your email in
                         My Account to unlock live repair updates &amp; direct messaging.
                       </span>
                     )
@@ -600,13 +602,13 @@ export function BookingConsole({
                 <button
                   type="button"
                   onClick={() => onNavigate('/account')}
-                  className="font-semibold text-[#E8452C] hover:underline whitespace-nowrap cursor-pointer"
+                  className="font-semibold text-accent-soft hover:text-white transition-colors whitespace-nowrap cursor-pointer"
                 >
                   {signedInUser ? 'Open My Account' : 'Sign In / My Account'}
                 </button>
               </div>
               <fieldset className="space-y-3">
-                <legend className="text-sm font-semibold text-[#121214]">
+                <legend className="text-sm font-semibold text-[#EEF4FF]">
                   1. Select Services Needed
                 </legend>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -620,15 +622,15 @@ export function BookingConsole({
                         onClick={() => onToggleService(service.id)}
                         className={`min-h-[46px] px-3.5 py-2.5 rounded-[12px] border text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                           checked
-                            ? 'bg-[#121214] text-[#F4F4F0] border-[#121214]'
-                            : 'bg-white text-[#121214] border-black/12 hover:border-black/30'
+                            ? 'bg-[#172133] text-white border-accent shadow-[0_0_12px_rgba(var(--cockpit-accent-rgb),0.22)]'
+                            : 'bg-[#070B13] text-[#CBD5E1] border-[#E2EEFF]/12 hover:border-[#E2EEFF]/30 hover:text-white'
                         }`}
                       >
                         <span className="text-xs font-semibold truncate">{service.shortLabel}</span>
                         <span className="flex items-center gap-1.5 shrink-0 font-mono text-xs tabular-nums">
                           <span>{formatServicePrice(service)}</span>
                           {checked && (
-                            <Check className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+                            <Check className="w-3.5 h-3.5 text-[#4ADE80]" aria-hidden="true" />
                           )}
                         </span>
                       </button>
@@ -636,14 +638,14 @@ export function BookingConsole({
                   })}
                 </div>
                 {errors.selectedServiceIds && (
-                  <p role="alert" className="text-xs font-medium text-[#C82A14]">
+                  <p role="alert" className="text-xs font-medium text-[#FF8573]">
                     {errors.selectedServiceIds}
                   </p>
                 )}
               </fieldset>
 
               <div className="space-y-1.5">
-                <label htmlFor="scooter-model" className="block text-xs font-semibold text-[#27272A]">
+                <label htmlFor="scooter-model" className="block text-xs font-semibold text-[#CBD5E1]">
                   Scooter Make & Model
                 </label>
                 <input
@@ -653,10 +655,10 @@ export function BookingConsole({
                   onChange={(e) => setScooterModel(e.target.value)}
                   placeholder="e.g. Segway Ninebot Max G2"
                   aria-invalid={Boolean(errors.scooterModel)}
-                  className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm text-[#121214] placeholder:text-[#71717A]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none text-sm text-[#EEF4FF] placeholder:text-[#64748B]"
                 />
                 {errors.scooterModel && (
-                  <p role="alert" className="text-xs font-medium text-[#C82A14]">
+                  <p role="alert" className="text-xs font-medium text-[#FF8573]">
                     {errors.scooterModel}
                   </p>
                 )}
@@ -664,10 +666,10 @@ export function BookingConsole({
 
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="block text-xs font-semibold text-[#27272A]">
+                  <span className="block text-xs font-semibold text-[#CBD5E1]">
                     Appointment Date ({operatingDaysSummary})
                   </span>
-                  <span className="font-mono text-[11px] text-[#52525B]">
+                  <span className="font-mono text-[11px] text-[#94A3B8]">
                     {bookingDate &&
                     isDateBookable(bookingDate, activeOperatingDays, activeBlackoutDates).ok
                       ? formatBookingDate(bookingDate)
@@ -675,7 +677,7 @@ export function BookingConsole({
                   </span>
                 </div>
 
-                {/* Quick-pick upcoming open dates (automatically excludes closed days & blackouts) */}
+                {/* Quick-pick upcoming open dates */}
                 {upcomingDates.length > 0 ? (
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {upcomingDates.map((slot) => {
@@ -688,8 +690,8 @@ export function BookingConsole({
                           onClick={() => handleDateChange(slot.dateKey)}
                           className={`min-h-[40px] px-3 py-2 rounded-[10px] border text-xs font-semibold text-left transition-colors cursor-pointer ${
                             selected
-                              ? 'bg-[#121214] text-[#F4F4F0] border-[#121214]'
-                              : 'bg-white text-[#121214] border-black/12 hover:border-black/30'
+                              ? 'bg-[#172133] text-white border-accent'
+                              : 'bg-[#070B13] text-[#CBD5E1] border-[#E2EEFF]/12 hover:border-[#E2EEFF]/30 hover:text-white'
                           }`}
                         >
                           {slot.shortLabel}
@@ -698,9 +700,9 @@ export function BookingConsole({
                     })}
                   </div>
                 ) : (
-                  <p className="rounded-[10px] bg-white border border-black/12 px-3.5 py-2.5 text-xs text-[#52525B]">
+                  <p className="rounded-[10px] bg-[#070B13] border border-[#E2EEFF]/12 px-3.5 py-2.5 text-xs text-[#94A3B8]">
                     No upcoming open dates are currently listed. Please call or text{' '}
-                    <a href={phoneHref} className="font-semibold text-[#E8452C] underline">
+                    <a href={phoneHref} className="font-semibold text-accent-soft underline">
                       {settings.phoneDisplay}
                     </a>{' '}
                     to arrange an appointment.
@@ -708,8 +710,8 @@ export function BookingConsole({
                 )}
 
                 {upcomingBlackouts.length > 0 && (
-                  <p className="text-[11px] text-[#52525B] bg-white/80 border border-black/10 rounded-[10px] px-3 py-2">
-                    <span className="font-mono font-semibold text-[#121214]">UNAVAILABLE DATES:</span>{' '}
+                  <p className="text-[11px] text-[#94A3B8] bg-[#070B13] border border-[#E2EEFF]/10 rounded-[10px] px-3 py-2">
+                    <span className="font-mono font-semibold text-[#EEF4FF]">UNAVAILABLE DATES:</span>{' '}
                     {upcomingBlackouts.map((d) => formatBookingDateShort(d)).join(' · ')}
                   </p>
                 )}
@@ -718,7 +720,7 @@ export function BookingConsole({
                   <div className="space-y-1.5">
                     <label
                       htmlFor="booking-date"
-                      className="block text-xs font-semibold text-[#27272A]"
+                      className="block text-xs font-semibold text-[#CBD5E1]"
                     >
                       Or Pick Any Calendar Date
                     </label>
@@ -729,10 +731,10 @@ export function BookingConsole({
                       value={bookingDate}
                       onChange={(e) => handleDateChange(e.target.value)}
                       aria-invalid={Boolean(errors.bookingDate || errors.preferredDay)}
-                      className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm text-[#121214]"
+                      className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none text-sm text-[#EEF4FF]"
                     />
                     {(errors.bookingDate || errors.preferredDay) && (
-                      <p role="alert" className="text-xs font-medium text-[#C82A14]">
+                      <p role="alert" className="text-xs font-medium text-[#FF8573]">
                         {errors.bookingDate || errors.preferredDay}
                       </p>
                     )}
@@ -741,7 +743,7 @@ export function BookingConsole({
                   <div className="space-y-1.5">
                     <label
                       htmlFor="preferred-window"
-                      className="block text-xs font-semibold text-[#27272A]"
+                      className="block text-xs font-semibold text-[#CBD5E1]"
                     >
                       Arrival Time Slot
                     </label>
@@ -750,7 +752,7 @@ export function BookingConsole({
                       value={preferredWindow}
                       onChange={(e) => setPreferredWindow(e.target.value as TimeWindow | '')}
                       aria-invalid={Boolean(errors.preferredWindow)}
-                      className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm text-[#121214]"
+                      className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none text-sm text-[#EEF4FF]"
                     >
                       <option value="">Select time slot</option>
                       {activeTimeSlots.map((slot) => (
@@ -760,7 +762,7 @@ export function BookingConsole({
                       ))}
                     </select>
                     {errors.preferredWindow && (
-                      <p role="alert" className="text-xs font-medium text-[#C82A14]">
+                      <p role="alert" className="text-xs font-medium text-[#FF8573]">
                         {errors.preferredWindow}
                       </p>
                     )}
@@ -770,7 +772,7 @@ export function BookingConsole({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="rider-name" className="block text-xs font-semibold text-[#27272A]">
+                  <label htmlFor="rider-name" className="block text-xs font-semibold text-[#CBD5E1]">
                     Full Name
                   </label>
                   <input
@@ -780,17 +782,17 @@ export function BookingConsole({
                     onChange={(e) => setRiderName(e.target.value)}
                     placeholder="Alex Rivera"
                     aria-invalid={Boolean(errors.riderName)}
-                    className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm text-[#121214] placeholder:text-[#71717A]"
+                    className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none text-sm text-[#EEF4FF] placeholder:text-[#64748B]"
                   />
                   {errors.riderName && (
-                    <p role="alert" className="text-xs font-medium text-[#C82A14]">
+                    <p role="alert" className="text-xs font-medium text-[#FF8573]">
                       {errors.riderName}
                     </p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="contact-email" className="block text-xs font-semibold text-[#27272A]">
+                  <label htmlFor="contact-email" className="block text-xs font-semibold text-[#CBD5E1]">
                     Email Address
                   </label>
                   <input
@@ -800,17 +802,17 @@ export function BookingConsole({
                     onChange={(e) => setContactEmail(e.target.value)}
                     placeholder="alex@example.com"
                     aria-invalid={Boolean(errors.contactEmail)}
-                    className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm text-[#121214] placeholder:text-[#71717A]"
+                    className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none text-sm text-[#EEF4FF] placeholder:text-[#64748B]"
                   />
                   {errors.contactEmail && (
-                    <p role="alert" className="text-xs font-medium text-[#C82A14]">
+                    <p role="alert" className="text-xs font-medium text-[#FF8573]">
                       {errors.contactEmail}
                     </p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="contact-phone" className="block text-xs font-semibold text-[#27272A]">
+                  <label htmlFor="contact-phone" className="block text-xs font-semibold text-[#CBD5E1]">
                     Mobile Phone
                   </label>
                   <input
@@ -820,10 +822,10 @@ export function BookingConsole({
                     onChange={(e) => setContactPhone(e.target.value)}
                     placeholder="(206) 555-0148"
                     aria-invalid={Boolean(errors.contactPhone)}
-                    className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm text-[#121214] placeholder:text-[#71717A]"
+                    className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none text-sm text-[#EEF4FF] placeholder:text-[#64748B]"
                   />
                   {errors.contactPhone && (
-                    <p role="alert" className="text-xs font-medium text-[#C82A14]">
+                    <p role="alert" className="text-xs font-medium text-[#FF8573]">
                       {errors.contactPhone}
                     </p>
                   )}
@@ -834,7 +836,7 @@ export function BookingConsole({
                 <div className="space-y-1.5">
                   <label
                     htmlFor="dispatch-address"
-                    className="block text-xs font-semibold text-[#27272A]"
+                    className="block text-xs font-semibold text-[#CBD5E1]"
                   >
                     Service Address or Cross-Streets
                   </label>
@@ -845,17 +847,17 @@ export function BookingConsole({
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder="1420 E Pine St, Seattle, WA 98122"
                     aria-invalid={Boolean(errors.address)}
-                    className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm text-[#121214] placeholder:text-[#71717A]"
+                    className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none text-sm text-[#EEF4FF] placeholder:text-[#64748B]"
                   />
                   {errors.address && (
-                    <p role="alert" className="text-xs font-medium text-[#C82A14]">
+                    <p role="alert" className="text-xs font-medium text-[#FF8573]">
                       {errors.address}
                     </p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="issue-notes" className="block text-xs font-semibold text-[#27272A]">
+                  <label htmlFor="issue-notes" className="block text-xs font-semibold text-[#CBD5E1]">
                     Symptoms, Error Codes, or Parking Notes (Optional)
                   </label>
                   <textarea
@@ -864,7 +866,7 @@ export function BookingConsole({
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Rear tire won't hold air, error code E14 on dash, loading zone available behind building..."
-                    className="w-full p-3.5 rounded-[10px] bg-white border border-black/15 text-sm text-[#121214] placeholder:text-[#71717A] resize-y"
+                    className="w-full p-3.5 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none text-sm text-[#EEF4FF] placeholder:text-[#64748B] resize-y"
                   />
                 </div>
               </div>
@@ -872,7 +874,7 @@ export function BookingConsole({
               {submitError && (
                 <p
                   role="alert"
-                  className="rounded-[10px] bg-[#E8452C]/10 border border-[#E8452C]/35 px-4 py-3 text-xs font-medium text-[#991B1B]"
+                  className="rounded-[10px] bg-[#E8452C]/15 border border-[#E8452C]/45 px-4 py-3 text-xs font-medium text-[#FFB4A8]"
                 >
                   {submitError}
                 </p>
@@ -881,7 +883,7 @@ export function BookingConsole({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full min-h-[48px] px-6 py-3 rounded-[12px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full min-h-[48px] px-6 py-3 rounded-[12px] bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(var(--cockpit-accent-rgb),0.3)] transition-colors cursor-pointer"
               >
                 {submitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
                 {submitting
@@ -890,17 +892,17 @@ export function BookingConsole({
               </button>
 
               {settings.bookingNoUpfrontNote && (
-                <p className="text-xs font-medium text-[#27272A] bg-white/80 border border-black/10 rounded-[10px] px-3.5 py-2.5 leading-relaxed">
+                <p className="text-xs font-medium text-[#CBD5E1] bg-[#070B13] border border-[#E2EEFF]/10 rounded-[10px] px-3.5 py-2.5 leading-relaxed">
                   {settings.bookingNoUpfrontNote}
                 </p>
               )}
 
-              <p className="text-xs text-[#52525B] leading-relaxed">
+              <p className="text-xs text-[#94A3B8] leading-relaxed">
                 By requesting an appointment you agree to our{' '}
                 <a
                   href="/terms"
                   onClick={(e) => goPolicy(e, '/terms')}
-                  className="underline text-[#121214] hover:text-[#E8452C]"
+                  className="underline text-[#EEF4FF] hover:text-accent-soft"
                 >
                   Terms of Service
                 </a>
@@ -908,7 +910,7 @@ export function BookingConsole({
                 <a
                   href="/warranty"
                   onClick={(e) => goPolicy(e, '/warranty')}
-                  className="underline text-[#121214] hover:text-[#E8452C]"
+                  className="underline text-[#EEF4FF] hover:text-accent-soft"
                 >
                   Warranty Policy
                 </a>
@@ -916,7 +918,7 @@ export function BookingConsole({
                 <a
                   href="/privacy"
                   onClick={(e) => goPolicy(e, '/privacy')}
-                  className="underline text-[#121214] hover:text-[#E8452C]"
+                  className="underline text-[#EEF4FF] hover:text-accent-soft"
                 >
                   Privacy Policy
                 </a>
@@ -924,103 +926,105 @@ export function BookingConsole({
               </p>
             </form>
 
-            {/* Right: Recessed OLED Live Estimate Summary */}
+            {/* Right: Recessed VA-LCD Live Estimate Summary */}
             <aside
               aria-label="Repair estimate summary"
-              className="rounded-[22px] bg-[#131316] border border-white/10 p-6 space-y-6"
+              className="scooter-bezel scooter-bezel-crimson rounded-[24px] p-3"
             >
-              <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                <span className="font-mono text-xs text-[#A1A1AA]">LIVE LABOR ESTIMATE</span>
-                <span className="font-mono text-xs text-[#F4F4F0] tabular-nums">
-                  {estimate.selectedServices.length} ITEM
-                  {estimate.selectedServices.length === 1 ? '' : 'S'}
-                </span>
-              </div>
+              <div className="lcd-screen rounded-[16px] p-5 sm:p-6 space-y-6">
+                <div className="flex items-center justify-between border-b border-[#E2EEFF]/12 pb-4">
+                  <span className="font-mono text-xs text-[#94A3B8]">LIVE LABOR ESTIMATE</span>
+                  <span className="font-mono text-xs lcd-glow tabular-nums">
+                    {estimate.selectedServices.length} ITEM
+                    {estimate.selectedServices.length === 1 ? '' : 'S'}
+                  </span>
+                </div>
 
-              {estimate.selectedServices.length === 0 ? (
-                <p className="text-sm text-[#A1A1AA] py-4">
-                  Choose one or more service packages or hourly labor items on the left to inspect
-                  estimated labor and duration.
-                </p>
-              ) : (
-                <div className="space-y-4">
-                  <ul className="divide-y divide-white/10">
-                    {estimate.selectedServices.map((service) => (
-                      <li
-                        key={service.id}
-                        className="py-3 first:pt-0 flex items-start justify-between gap-4 text-sm"
-                      >
-                        <div>
-                          <div className="font-medium text-[#F4F4F0]">{service.title}</div>
-                          <div className="font-mono text-[11px] text-[#A1A1AA] mt-0.5 tabular-nums">
-                            {formatDuration(service.durationMinutes)} ·{' '}
-                            {service.mode === 'mobile' ? 'On-Site' : 'Mobile / Pickup'}
+                {estimate.selectedServices.length === 0 ? (
+                  <p className="text-sm text-[#94A3B8] py-4">
+                    Choose one or more service packages or hourly labor items on the left to inspect
+                    estimated labor and duration.
+                  </p>
+                ) : (
+                  <div className="space-y-4">
+                    <ul className="divide-y divide-[#E2EEFF]/10">
+                      {estimate.selectedServices.map((service) => (
+                        <li
+                          key={service.id}
+                          className="py-3 first:pt-0 flex items-start justify-between gap-4 text-sm"
+                        >
+                          <div>
+                            <div className="font-medium text-[#EEF4FF]">{service.title}</div>
+                            <div className="font-mono text-[11px] text-[#94A3B8] mt-0.5 tabular-nums">
+                              {formatDuration(service.durationMinutes)} ·{' '}
+                              {service.mode === 'mobile' ? 'On-Site' : 'Mobile / Pickup'}
+                            </div>
                           </div>
-                        </div>
-                        <span className="font-mono text-xs text-[#F4F4F0] tabular-nums shrink-0">
-                          {formatServicePrice(service)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                          <span className="font-mono text-xs text-[#EEF4FF] tabular-nums shrink-0">
+                            {formatServicePrice(service)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
 
-                  <div className="space-y-2 pt-3 border-t border-white/10 text-xs font-mono">
-                    {estimate.diagnosticCredit > 0 && (
-                      <div className="flex items-center justify-between text-[#4A82E8]">
-                        <span>Electrical Diagnosis Credit</span>
-                        <span className="tabular-nums">
-                          -{formatCurrency(estimate.diagnosticCredit)}
+                    <div className="space-y-2 pt-3 border-t border-[#E2EEFF]/12 text-xs font-mono">
+                      {estimate.diagnosticCredit > 0 && (
+                        <div className="flex items-center justify-between text-[#60A5FA]">
+                          <span>Electrical Diagnosis Credit</span>
+                          <span className="tabular-nums">
+                            -{formatCurrency(estimate.diagnosticCredit)}
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between text-[#94A3B8]">
+                        <span>Dispatch / Travel Fee</span>
+                        <span className="tabular-nums text-[#4ADE80]">$0</span>
+                      </div>
+                      <div className="flex items-center justify-between text-[#94A3B8]">
+                        <span>Estimated Labor Time</span>
+                        <span className="tabular-nums text-[#EEF4FF]">
+                          {formatDuration(estimate.estimatedMinutes)}
                         </span>
                       </div>
-                    )}
-                    <div className="flex items-center justify-between text-[#A1A1AA]">
-                      <span>Dispatch / Travel Fee</span>
-                      <span className="tabular-nums text-[#F4F4F0]">$0</span>
                     </div>
-                    <div className="flex items-center justify-between text-[#A1A1AA]">
-                      <span>Estimated Labor Time</span>
-                      <span className="tabular-nums">
-                        {formatDuration(estimate.estimatedMinutes)}
+
+                    <div className="lcd-frame rounded-[12px] p-4 flex items-baseline justify-between gap-4">
+                      <span className="text-sm font-medium text-[#CBD5E1]">Estimated Labor</span>
+                      <span
+                        data-testid="booking-estimate-total"
+                        className="font-dot text-3xl font-bold lcd-glow tabular-nums"
+                      >
+                        {estimate.estimatedLaborLabel}
                       </span>
                     </div>
+                    <p className="text-[11px] text-[#94A3B8] leading-relaxed">
+                      Labor only; parts and applicable tax are additional and confirmed before work.
+                    </p>
                   </div>
+                )}
 
-                  <div className="pt-4 border-t border-white/10 flex items-baseline justify-between gap-4">
-                    <span className="text-sm font-medium text-[#D4D4D8]">Estimated Labor</span>
-                    <span
-                      data-testid="booking-estimate-total"
-                      className="font-dot text-3xl font-bold text-[#F4F4F0] tabular-nums"
+                <div className="pt-4 border-t border-[#E2EEFF]/12 space-y-1.5 text-xs text-[#94A3B8]">
+                  <p>Questions before booking?</p>
+                  <p className="font-mono text-[#EEF4FF]">
+                    <a href={phoneHref} className="hover:text-accent-soft transition-colors">
+                      {settings.phoneDisplay}
+                    </a>{' '}
+                    ·{' '}
+                    <a
+                      href={`mailto:${settings.email}`}
+                      className="hover:text-accent-soft transition-colors"
                     >
-                      {estimate.estimatedLaborLabel}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
-                    Labor only; parts and applicable tax are additional and confirmed before work.
+                      {settings.email}
+                    </a>
                   </p>
                 </div>
-              )}
-
-              <div className="pt-4 border-t border-white/10 space-y-1.5 text-xs text-[#A1A1AA]">
-                <p>Questions before booking?</p>
-                <p className="font-mono text-[#F4F4F0]">
-                  <a href={phoneHref} className="hover:text-[#E8452C] transition-colors">
-                    {settings.phoneDisplay}
-                  </a>{' '}
-                  ·{' '}
-                  <a
-                    href={`mailto:${settings.email}`}
-                    className="hover:text-[#E8452C] transition-colors"
-                  >
-                    {settings.email}
-                  </a>
-                </p>
               </div>
             </aside>
           </div>
         )}
 
         {bookingSnippets.length > 0 && (
-          <div className="rounded-[22px] bg-[#131316] border border-white/10 p-5 sm:p-7 space-y-5">
+          <div className="cockpit-panel rounded-[22px] p-5 sm:p-7 space-y-5">
             {bookingSnippets.map((snippet) => (
               <CodeSnippetMount
                 key={snippet.id}

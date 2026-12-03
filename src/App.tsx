@@ -34,6 +34,7 @@ import {
   DEFAULT_SEO_VERIFICATION_SETTINGS,
   type SeoVerificationSettings,
 } from './utils/seoVerification';
+import { applyThemePaletteToDocument } from './utils/themePalettes';
 
 const STORAGE_KEY_BOOKING = 'rain_city_scooter_confirmed_booking_v2';
 const STORAGE_KEY_SERVICES = 'rain_city_scooter_selected_services_v2';
@@ -143,6 +144,11 @@ export default function App() {
     };
   }, []);
 
+  // Apply the active admin-configured cockpit color palette to :root CSS custom properties
+  useEffect(() => {
+    applyThemePaletteToDocument(settings.colorPalette);
+  }, [settings.colorPalette]);
+
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY_SERVICES, JSON.stringify(selectedServiceIds));
@@ -185,7 +191,7 @@ export default function App() {
   const hasMapsApiKey = GOOGLE_MAPS_API_KEY.length > 0;
 
   const appShell = (
-    <div id="top" className="min-h-screen flex flex-col bg-[#09090B] text-[#F4F4F0]">
+    <div id="top" className="min-h-screen flex flex-col bg-canvas text-[#EEF4FF] transition-colors duration-200">
       <GlobalSnippetsHost
         snippets={codeSnippets}
         headVerificationTags={seoSettings.headVerificationTags}
@@ -217,7 +223,7 @@ export default function App() {
       />
 
       {settings.announcement.trim().length > 0 && (
-        <div className="bg-[#141418] border-b border-white/10 py-2 px-4 text-center font-mono text-xs text-[#E4E4E7]">
+        <div className="bg-canvas-elevated border-b border-[#E2EEFF]/10 py-2 px-4 text-center font-mono text-xs text-[#CBD5E1]">
           {settings.announcement}
         </div>
       )}

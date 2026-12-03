@@ -7,6 +7,7 @@ import {
   normalizeOperatingDays,
 } from './bookingDates';
 import { MAX_HERO_IMAGE_ALT_LEN, sanitizeHeroImageUrl } from './heroImage';
+import { resolveThemePaletteId, type ThemePaletteId } from './themePalettes';
 
 export const SITE_SETTINGS_DOC_IDS = [
   'main',
@@ -29,6 +30,7 @@ export interface SiteSettingsMainPayload {
   announcement: string;
   googlePlaceId: string;
   footerNote: string;
+  colorPalette: ThemePaletteId;
 }
 
 export interface SiteSettingsAvailabilityPayload {
@@ -210,6 +212,7 @@ export function partitionSiteSettingsForFirestore(
       announcement: trimStr(settings.announcement || '', 240),
       googlePlaceId: cleanPlaceId,
       footerNote: trimStr(settings.footerNote || '', 240),
+      colorPalette: resolveThemePaletteId(settings.colorPalette),
     },
     availability: {
       bookingHeadline: trimRequiredStr(
@@ -483,6 +486,7 @@ export function mergeSiteSettingsDocs(docs: {
     announcement: readOptionalString(m?.announcement, ''),
     googlePlaceId: readOptionalString(m?.googlePlaceId, ''),
     footerNote: readOptionalString(m?.footerNote, ''),
+    colorPalette: resolveThemePaletteId(m?.colorPalette),
 
     heroEyebrow: readOptionalNonEmptyString(
       pickField(hp, m, 'heroEyebrow'),

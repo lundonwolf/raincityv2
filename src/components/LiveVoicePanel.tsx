@@ -448,7 +448,7 @@ export function LiveVoicePanel({ onNavigateBook }: LiveVoicePanelProps) {
                       ? 'bg-[#4A82E8]'
                       : muted
                         ? 'bg-white/20'
-                        : 'bg-[#E8452C]'
+                        : 'bg-accent'
                     : 'bg-white/15'
                 }`}
               />
@@ -463,7 +463,7 @@ export function LiveVoicePanel({ onNavigateBook }: LiveVoicePanelProps) {
               <button
                 type="button"
                 onClick={() => teardownSession('idle')}
-                className="flex-1 min-h-[42px] px-4 py-2 rounded-[12px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="flex-1 min-h-[42px] px-4 py-2 rounded-[12px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <PhoneOff className="w-4 h-4" aria-hidden="true" />
                 End Voice Call
@@ -496,7 +496,7 @@ export function LiveVoicePanel({ onNavigateBook }: LiveVoicePanelProps) {
             <button
               type="button"
               onClick={handleStartCall}
-              className="flex-1 min-h-[44px] px-4 py-2.5 rounded-[12px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="flex-1 min-h-[44px] px-4 py-2.5 rounded-[12px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <PhoneCall className="w-4 h-4" aria-hidden="true" />
               Start Live Voice Call
@@ -543,7 +543,7 @@ export function LiveVoicePanel({ onNavigateBook }: LiveVoicePanelProps) {
               <div
                 className={`max-w-[88%] rounded-[14px] px-3.5 py-2.5 text-xs leading-relaxed ${
                   item.speaker === 'user'
-                    ? 'bg-[#E8452C] text-white'
+                    ? 'bg-accent text-white'
                     : 'bg-[#17171C] border border-white/10 text-[#E4E4E7]'
                 }`}
               >
@@ -561,7 +561,7 @@ export function LiveVoicePanel({ onNavigateBook }: LiveVoicePanelProps) {
         <button
           type="button"
           onClick={onNavigateBook}
-          className="text-xs font-semibold text-[#F4F4F0] hover:text-[#E8452C] inline-flex items-center gap-1 transition-colors cursor-pointer"
+          className="text-xs font-semibold text-[#F4F4F0] hover:text-accent-soft inline-flex items-center gap-1 transition-colors cursor-pointer"
         >
           Book Repair
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

@@ -36,6 +36,7 @@ test('partitionSiteSettingsForFirestore enforces required minLengths and preserv
     hourlyRate: 0,
     warrantyDays: 0,
     googlePlaceId: 'ChIJ-z3T_XkQkFQRHDocmda248A!@#',
+    colorPalette: 'invalid-palette' as unknown as typeof DEFAULT_SITE_SETTINGS.colorPalette,
     blackoutDates: ['2026-12-25', 'invalid-date', '2026-12-24'],
   });
 
@@ -48,6 +49,7 @@ test('partitionSiteSettingsForFirestore enforces required minLengths and preserv
   assert.equal(partitioned.main.hourlyRate, 0);
   assert.equal(partitioned.main.warrantyDays, 0);
   assert.equal(partitioned.main.googlePlaceId, 'ChIJ-z3T_XkQkFQRHDocmda248A');
+  assert.equal(partitioned.main.colorPalette, 'crimson-carbon');
   assert.deepEqual(partitioned.availability.blackoutDates, ['2026-12-24', '2026-12-25']);
 });
 
@@ -73,6 +75,7 @@ test('mergeSiteSettingsDocs preserves legacy fields on siteSettings/main before 
   assert.equal(merged.pricingHeadline, 'No hidden fees or surprises');
   assert.equal(merged.heroSubcopy, 'Custom hero copy from legacy main doc.');
   assert.equal(merged.hourlyRate, 50);
+  assert.equal(merged.colorPalette, 'crimson-carbon');
   assert.deepEqual(merged.operatingDays, DEFAULT_SITE_SETTINGS.operatingDays);
   assert.deepEqual(merged.blackoutDates, []);
 });

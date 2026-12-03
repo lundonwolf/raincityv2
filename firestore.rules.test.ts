@@ -107,7 +107,10 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
       rules.includes("'robotsTxt'") &&
       rules.includes("'adsTxt'") &&
       rules.includes("'heroImageUrl'") &&
-      rules.includes("'heroImageAlt'"),
+      rules.includes("'heroImageAlt'") &&
+      rules.includes("'colorPalette'") &&
+      rules.includes("'crimson-carbon'") &&
+      rules.includes("'volt-cobalt'"),
   );
 
   // Ensure no validator approaches Firestore's 1,000-expression runtime ceiling

@@ -1,3 +1,8 @@
+import {
+  DEFAULT_THEME_PALETTE_ID,
+  type ThemePaletteId,
+} from '../utils/themePalettes';
+
 export type ServiceCategory = 'all' | 'packages' | 'standup' | 'electrical' | 'mobility';
 
 export type RepairMode = 'mobile' | 'pickup';
@@ -80,8 +85,9 @@ export interface SiteSettings {
   privacyIntroNote: string;
   // AI Assistant custom knowledge
   aiCustomInstructions: string;
-  // Footer
+  // Footer & Appearance
   footerNote: string;
+  colorPalette: ThemePaletteId;
 }
 
 export const BOOKING_WORKFLOW_STATUSES = [
@@ -342,6 +348,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     'Rain City Scooter collects only information reasonably required to schedule mobile visits, perform safe repairs, maintain warranty records, and communicate with you:',
   aiCustomInstructions: '',
   footerNote: '',
+  colorPalette: DEFAULT_THEME_PALETTE_ID,
 };
 
 export const DEFAULT_CODE_SNIPPETS: CodeSnippetRecord[] = [

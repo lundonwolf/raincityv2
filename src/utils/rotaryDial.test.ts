@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
   DIAL_MAX_ANGLE,
   DIAL_MIN_ANGLE,
+  THROTTLE_OVERTRAVEL_MAX,
   angleToCategoryIndex,
   clampDialAngle,
   computeDraggedDialAngle,
+  computeThrottleDragState,
   indexToDetentAngle,
   stepDialIndex,
 } from './rotaryDial';
@@ -42,6 +44,34 @@ test('computeDraggedDialAngle rotates clockwise on right/up drag and clamps clea
 
   const underRotated = computeDraggedDialAngle(-60, -400, 200, 1.5);
   assert.equal(underRotated, DIAL_MIN_ANGLE);
+});
+
+test('computeThrottleDragState models progressive spring resistance and rubber-band end-stop tension', () => {
+  const resting = computeThrottleDragState(0, 0, 0, 5);
+  assert.equal(resting.tension, 0);
+  assert.equal(resting.atEndStop, false);
+  assert.equal(resting.twistDirection, 0);
+
+  const lightTwist = computeThrottleDragState(-120, 40, 0, 5, 1.45);
+  const heavyTwist = computeThrottleDragState(-120, 140, 0, 5, 1.45);
+  assert.ok(lightTwist.tension > 0 && lightTwist.tension < heavyTwist.tension);
+  assert.equal(heavyTwist.twistDirection, 1);
+  // Progressive damping makes heavy twist advance slightly less than linear 1:1
+  assert.ok(heavyTwist.logicalAngle < -120 + 140 * 1.45);
+
+  // Pushing past max end-stop engages soft rubber-band overtravel capped strictly below THROTTLE_OVERTRAVEL_MAX
+  const maxStop = computeThrottleDragState(120, 180, -40, 5, 1.45);
+  assert.equal(maxStop.atEndStop, true);
+  assert.equal(maxStop.logicalAngle, DIAL_MAX_ANGLE);
+  assert.ok(maxStop.visualAngle > DIAL_MAX_ANGLE);
+  assert.ok(maxStop.visualAngle <= DIAL_MAX_ANGLE + THROTTLE_OVERTRAVEL_MAX);
+  assert.ok(maxStop.tension > 0.75);
+
+  const minStop = computeThrottleDragState(-120, -180, 40, 5, 1.45);
+  assert.equal(minStop.atEndStop, true);
+  assert.equal(minStop.logicalAngle, DIAL_MIN_ANGLE);
+  assert.ok(minStop.visualAngle < DIAL_MIN_ANGLE);
+  assert.ok(minStop.visualAngle >= DIAL_MIN_ANGLE - THROTTLE_OVERTRAVEL_MAX);
 });
 
 test('clampDialAngle and stepDialIndex stay strictly within valid bounds', () => {

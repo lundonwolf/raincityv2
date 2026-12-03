@@ -959,7 +959,7 @@ export function AdminConsole({
                   { id: 'tasks', label: 'Tasks' },
                   { id: 'analytics', label: 'Analytics' },
                   { id: 'customers', label: `Customers (${aggregatedCustomers.length})` },
-                  { id: 'site', label: 'Site Editor & Pricing' },
+                  { id: 'site', label: 'Site, Palette & Pricing' },
                   { id: 'snippets', label: `Snippets & SEO (${codeSnippets.length})` },
                   { id: 'import', label: 'Import Data' },
                 ] as { id: AdminTab; label: string }[]
@@ -1027,7 +1027,7 @@ export function AdminConsole({
           </div>
           <div className="rounded-[18px] bg-[#131316] p-5 border border-white/10">
             <div className="font-mono text-[11px] text-[#A1A1AA]">LIVE LABOR RATE</div>
-            <div className="font-dot text-3xl font-extrabold text-[#E8452C] tabular-nums mt-1">
+            <div className="font-dot text-3xl font-extrabold text-accent-soft tabular-nums mt-1">
               ${settings.hourlyRate}/hr
             </div>
           </div>

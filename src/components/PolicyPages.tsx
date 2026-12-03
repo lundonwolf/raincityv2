@@ -20,12 +20,12 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
     <section className="py-14 sm:py-20">
       <div className="max-w-[1040px] mx-auto px-5 sm:px-8 space-y-10">
         {/* Header + Policy Switcher */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/10 pb-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#E2EEFF]/12 pb-8">
           <div className="space-y-3">
-            <p className="font-mono text-xs tracking-wider text-[#A1A1AA]">
+            <p className="font-mono text-xs tracking-wider text-[#94A3B8]">
               Legal & Service Documentation · Effective {settings.policyEffectiveDate}
             </p>
-            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#F4F4F0] [text-wrap:balance]">
+            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#EEF4FF] [text-wrap:balance]">
               {activePolicy === '/warranty' && 'Warranty & Returns Policy'}
               {activePolicy === '/terms' && 'Terms of Service'}
               {activePolicy === '/privacy' && 'Privacy & Data Collection Policy'}
@@ -35,7 +35,7 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
           <div
             role="tablist"
             aria-label="Policy documents"
-            className="flex items-center gap-1 p-1.5 rounded-[14px] bg-[#141418] border border-white/10 self-start overflow-x-auto max-w-full"
+            className="flex items-center gap-1 p-1.5 rounded-[14px] cockpit-panel self-start overflow-x-auto max-w-full"
           >
             {POLICY_TABS.map((tab) => {
               const isActive = activePolicy === tab.route;
@@ -48,8 +48,8 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
                   onClick={() => onNavigate(tab.route)}
                   className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-[#F4F4F0] text-[#121214]'
-                      : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+                      ? 'bg-accent text-white'
+                      : 'text-[#94A3B8] hover:text-[#EEF4FF]'
                   }`}
                 >
                   {tab.label}
@@ -62,63 +62,67 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
         {/* WARRANTY & RETURNS */}
         {activePolicy === '/warranty' && (
           <div className="space-y-6">
-            {/* Highlight Hardware Card */}
-            <div className="rounded-[22px] bg-[#F4F4F0] text-[#121214] p-6 sm:p-8 border border-black/10 grid grid-cols-1 md:grid-cols-[auto_1fr] gap-6 items-center">
-              <div className="md:border-r md:border-black/10 md:pr-8">
-                <div className="font-mono text-xs text-[#52525B]">WORKMANSHIP COVERAGE</div>
-                <div className="font-dot text-5xl font-extrabold text-[#121214] tabular-nums mt-1">
-                  {settings.warrantyDays} DAYS
+            {/* Highlight VA-LCD Warranty Coverage Readout */}
+            <div className="scooter-bezel scooter-bezel-crimson rounded-[24px] p-3">
+              <div className="lcd-screen rounded-[16px] p-6 sm:p-7 grid grid-cols-1 md:grid-cols-[auto_1fr] gap-6 items-center">
+                <div className="lcd-frame rounded-[12px] px-5 py-3.5 shrink-0">
+                  <div className="font-mono text-[11px] tracking-wider text-[#94A3B8]">
+                    WORKMANSHIP COVERAGE
+                  </div>
+                  <div className="font-dot text-4xl sm:text-5xl font-extrabold lcd-glow tabular-nums mt-1">
+                    {settings.warrantyDays} DAYS
+                  </div>
                 </div>
+                <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed">
+                  {settings.warrantyHighlightNote}
+                </p>
               </div>
-              <p className="text-sm sm:text-base text-[#27272A] leading-relaxed">
-                {settings.warrantyHighlightNote}
-              </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <article className="rounded-[20px] bg-[#131316] border border-white/10 p-6 space-y-3">
-                <h2 className="text-lg font-semibold text-[#F4F4F0]">
+              <article className="cockpit-panel rounded-[20px] p-6 space-y-3">
+                <h2 className="text-lg font-semibold text-[#EEF4FF]">
                   1. Covered Workmanship Issues
                 </h2>
-                <p className="text-sm text-[#A1A1AA] leading-relaxed">
+                <p className="text-sm text-[#94A3B8] leading-relaxed">
                   Covers defects directly resulting from work performed by {settings.businessName}:
                 </p>
-                <ul className="space-y-2 text-sm text-[#D4D4D8]">
+                <ul className="space-y-2 text-sm text-[#CBD5E1]">
                   {settings.warrantyCoveredItems.map((item) => (
                     <li key={item}>· {item}</li>
                   ))}
                 </ul>
               </article>
 
-              <article className="rounded-[20px] bg-[#131316] border border-white/10 p-6 space-y-3">
-                <h2 className="text-lg font-semibold text-[#F4F4F0]">
+              <article className="cockpit-panel rounded-[20px] p-6 space-y-3">
+                <h2 className="text-lg font-semibold text-[#EEF4FF]">
                   2. What Is Not Covered
                 </h2>
-                <ul className="space-y-2 text-sm text-[#D4D4D8]">
+                <ul className="space-y-2 text-sm text-[#CBD5E1]">
                   {settings.warrantyExcludedItems.map((item) => (
                     <li key={item}>· {item}</li>
                   ))}
                 </ul>
               </article>
 
-              <article className="rounded-[20px] bg-[#131316] border border-white/10 p-6 space-y-3">
-                <h2 className="text-lg font-semibold text-[#F4F4F0]">
+              <article className="cockpit-panel rounded-[20px] p-6 space-y-3">
+                <h2 className="text-lg font-semibold text-[#EEF4FF]">
                   3. Parts & Customer-Supplied Parts
                 </h2>
-                <p className="text-sm text-[#D4D4D8] leading-relaxed whitespace-pre-line">
+                <p className="text-sm text-[#CBD5E1] leading-relaxed whitespace-pre-line">
                   {settings.warrantyPartsNote}
                 </p>
-                <p className="text-sm text-[#A1A1AA] leading-relaxed">
+                <p className="text-sm text-[#94A3B8] leading-relaxed">
                   Additional labor to diagnose, remove, or swap defective or incompatible
                   customer-supplied parts is billed at ${settings.hourlyRate}/hour.
                 </p>
               </article>
 
-              <article className="rounded-[20px] bg-[#131316] border border-white/10 p-6 space-y-3">
-                <h2 className="text-lg font-semibold text-[#F4F4F0]">
+              <article className="cockpit-panel rounded-[20px] p-6 space-y-3">
+                <h2 className="text-lg font-semibold text-[#EEF4FF]">
                   4. Batteries & Special-Order Returns
                 </h2>
-                <p className="text-sm text-[#D4D4D8] leading-relaxed whitespace-pre-line">
+                <p className="text-sm text-[#CBD5E1] leading-relaxed whitespace-pre-line">
                   {settings.warrantyBatteriesNote}
                 </p>
               </article>
@@ -129,18 +133,20 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
         {/* TERMS OF SERVICE */}
         {activePolicy === '/terms' && (
           <div className="space-y-5">
-            <article className="rounded-[20px] bg-[#F4F4F0] text-[#121214] p-6 sm:p-7 border border-black/10 space-y-3">
-              <h2 className="text-lg font-semibold">1. Mobile Service Scope & Safety</h2>
-              <p className="text-sm text-[#27272A] leading-relaxed">
+            <article className="scooter-bezel scooter-bezel-crimson rounded-[22px] p-6 sm:p-7 space-y-3">
+              <h2 className="text-lg font-semibold text-[#EEF4FF]">
+                1. Mobile Service Scope & Safety
+              </h2>
+              <p className="text-sm text-[#CBD5E1] leading-relaxed">
                 {settings.termsScopeNote}
               </p>
             </article>
 
-            <article className="rounded-[20px] bg-[#131316] border border-white/10 p-6 sm:p-7 space-y-3">
-              <h2 className="text-lg font-semibold text-[#F4F4F0]">
+            <article className="cockpit-panel rounded-[20px] p-6 sm:p-7 space-y-3">
+              <h2 className="text-lg font-semibold text-[#EEF4FF]">
                 2. Transparent Pricing & Zero Travel Fees
               </h2>
-              <p className="text-sm text-[#D4D4D8] leading-relaxed">
+              <p className="text-sm text-[#CBD5E1] leading-relaxed">
                 General repair labor is billed at <strong>${settings.hourlyRate}/hour</strong>{' '}
                 whenever a fixed-price service package is not selected. Fixed packages include Basic
                 Inspection ($30), Silver Essential Tune-Up ($65), Gold Commuter Service ($110),
@@ -148,17 +154,17 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
                 minutes, credited when an approved repair quote includes the same troubleshooting
                 work).
               </p>
-              <p className="text-sm text-[#A1A1AA] leading-relaxed">
+              <p className="text-sm text-[#94A3B8] leading-relaxed">
                 {settings.dispatchPolicyNote} Prices cover labor only; replacement parts, materials,
                 shipping, and applicable Washington State sales tax are billed separately.
               </p>
             </article>
 
-            <article className="rounded-[20px] bg-[#131316] border border-white/10 p-6 sm:p-7 space-y-3">
-              <h2 className="text-lg font-semibold text-[#F4F4F0]">
+            <article className="cockpit-panel rounded-[20px] p-6 sm:p-7 space-y-3">
+              <h2 className="text-lg font-semibold text-[#EEF4FF]">
                 3. Estimates, Scope Approvals & Payment
               </h2>
-              <ul className="space-y-2 text-sm text-[#D4D4D8] leading-relaxed">
+              <ul className="space-y-2 text-sm text-[#CBD5E1] leading-relaxed">
                 <li>
                   · Component compatibility and repair scope are confirmed with you before work
                   begins beyond the initial inspection or diagnosis.
@@ -174,11 +180,11 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
               </ul>
             </article>
 
-            <article className="rounded-[20px] bg-[#131316] border border-white/10 p-6 sm:p-7 space-y-3">
-              <h2 className="text-lg font-semibold text-[#F4F4F0]">
+            <article className="cockpit-panel rounded-[20px] p-6 sm:p-7 space-y-3">
+              <h2 className="text-lg font-semibold text-[#EEF4FF]">
                 4. Appointments, Cancellations & Rider Responsibility
               </h2>
-              <p className="text-sm text-[#D4D4D8] leading-relaxed">
+              <p className="text-sm text-[#CBD5E1] leading-relaxed">
                 Please provide accurate scooter model details, known error codes, and safe street or
                 driveway parking access for mobile visits. If you need to reschedule or cancel,
                 notify us as early as possible by phone or email so we can reopen the slot for other
@@ -187,11 +193,11 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
               </p>
             </article>
 
-            <article className="rounded-[20px] bg-[#131316] border border-white/10 p-6 sm:p-7 space-y-3">
-              <h2 className="text-lg font-semibold text-[#F4F4F0]">
+            <article className="cockpit-panel rounded-[20px] p-6 sm:p-7 space-y-3">
+              <h2 className="text-lg font-semibold text-[#EEF4FF]">
                 5. Third-Party Google Maps Reviews
               </h2>
-              <p className="text-sm text-[#D4D4D8] leading-relaxed">
+              <p className="text-sm text-[#CBD5E1] leading-relaxed">
                 Verified customer ratings and reviews displayed on our Reviews page are streamed
                 live from Google Maps Platform. Use of Google Maps features and links is subject to
                 the{' '}
@@ -199,7 +205,7 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
                   href="https://maps.google.com/help/terms_maps/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#F4F4F0] underline decoration-[#E8452C]"
+                  className="text-[#EEF4FF] underline decoration-accent"
                 >
                   Google Maps/Google Earth Additional Terms of Service
                 </a>{' '}
@@ -208,7 +214,7 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
                   href="https://cloud.google.com/maps-platform/terms?utm_campaign=gmp_mcp_codeassist_v1_aistudio"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#F4F4F0] underline decoration-[#E8452C]"
+                  className="text-[#EEF4FF] underline decoration-accent"
                 >
                   Google Maps Platform Terms of Service
                 </a>
@@ -221,21 +227,21 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
         {/* PRIVACY & DATA COLLECTION */}
         {activePolicy === '/privacy' && (
           <div className="space-y-5">
-            <article className="rounded-[20px] bg-[#F4F4F0] text-[#121214] p-6 sm:p-7 border border-black/10 space-y-3">
-              <h2 className="text-lg font-semibold">1. Information We Collect</h2>
-              <p className="text-sm text-[#27272A] leading-relaxed">
+            <article className="scooter-bezel scooter-bezel-crimson rounded-[22px] p-6 sm:p-7 space-y-4">
+              <h2 className="text-lg font-semibold text-[#EEF4FF]">1. Information We Collect</h2>
+              <p className="text-sm text-[#CBD5E1] leading-relaxed">
                 {settings.privacyIntroNote}
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 text-xs text-[#27272A]">
-                <div className="rounded-[12px] bg-white p-4 border border-black/10 space-y-1">
-                  <div className="font-mono font-semibold text-[#121214]">CONTACT & APPOINTMENT</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 text-xs text-[#CBD5E1]">
+                <div className="lcd-screen rounded-[12px] p-4 space-y-1.5">
+                  <div className="font-mono font-semibold text-[#EEF4FF]">CONTACT & APPOINTMENT</div>
                   <p>
                     Name, phone number, email address, street service address, requested day/time
                     window, and booking or cancellation history.
                   </p>
                 </div>
-                <div className="rounded-[12px] bg-white p-4 border border-black/10 space-y-1">
-                  <div className="font-mono font-semibold text-[#121214]">EQUIPMENT & DIAGNOSTICS</div>
+                <div className="lcd-screen rounded-[12px] p-4 space-y-1.5">
+                  <div className="font-mono font-semibold text-[#EEF4FF]">EQUIPMENT & DIAGNOSTICS</div>
                   <p>
                     Scooter manufacturer, model, serial number, battery/charger specs, error codes,
                     odometer readings, condition photos, and repair records.
@@ -244,11 +250,11 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
               </div>
             </article>
 
-            <article className="rounded-[20px] bg-[#131316] border border-white/10 p-6 sm:p-7 space-y-3">
-              <h2 className="text-lg font-semibold text-[#F4F4F0]">
+            <article className="cockpit-panel rounded-[20px] p-6 sm:p-7 space-y-3">
+              <h2 className="text-lg font-semibold text-[#EEF4FF]">
                 2. How Your Data Is Used & Protected
               </h2>
-              <ul className="space-y-2 text-sm text-[#D4D4D8] leading-relaxed">
+              <ul className="space-y-2 text-sm text-[#CBD5E1] leading-relaxed">
                 <li>
                   · To confirm parts compatibility, dispatch your mobile visit, and send arrival or
                   estimate updates.
@@ -269,11 +275,11 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
               </ul>
             </article>
 
-            <article className="rounded-[20px] bg-[#131316] border border-white/10 p-6 sm:p-7 space-y-3">
-              <h2 className="text-lg font-semibold text-[#F4F4F0]">
+            <article className="cockpit-panel rounded-[20px] p-6 sm:p-7 space-y-3">
+              <h2 className="text-lg font-semibold text-[#EEF4FF]">
                 3. Condition Photos, Cookies & Your Privacy Rights
               </h2>
-              <p className="text-sm text-[#D4D4D8] leading-relaxed">
+              <p className="text-sm text-[#CBD5E1] leading-relaxed">
                 We may capture photos of scooter components for diagnostic reference, parts
                 matching, or warranty documentation. Customer-identifying details are never shared
                 publicly without permission. Essential browser storage is used to keep your active
@@ -284,22 +290,22 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
                   href="https://policies.google.com/privacy"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#F4F4F0] underline decoration-[#E8452C]"
+                  className="text-[#EEF4FF] underline decoration-accent"
                 >
                   Google Privacy Policy
                 </a>
                 .
               </p>
-              <p className="text-sm text-[#A1A1AA] leading-relaxed">
+              <p className="text-sm text-[#94A3B8] leading-relaxed">
                 To request a copy, correction, or deletion of your customer record, email{' '}
                 <a
                   href={`mailto:${settings.email}`}
-                  className="text-[#F4F4F0] underline decoration-[#E8452C]"
+                  className="text-[#EEF4FF] underline decoration-accent"
                 >
                   {settings.email}
                 </a>{' '}
                 or call{' '}
-                <a href={phoneHref} className="text-[#F4F4F0] underline decoration-[#E8452C]">
+                <a href={phoneHref} className="text-[#EEF4FF] underline decoration-accent">
                   {settings.phoneDisplay}
                 </a>
                 .
@@ -309,22 +315,22 @@ export function PolicyPages({ activePolicy, settings, onNavigate }: PolicyPagesP
         )}
 
         {/* Bottom CTA Strip */}
-        <div className="rounded-[20px] bg-[#141418] border border-white/10 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="text-sm text-[#D4D4D8]">
+        <div className="cockpit-panel rounded-[20px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="text-sm text-[#CBD5E1]">
             Questions about warranty coverage, estimates, or your scooter model?
           </div>
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={() => onNavigate('/pricing')}
-              className="min-h-[42px] px-4 py-2 rounded-[10px] border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#F4F4F0] cursor-pointer whitespace-nowrap"
+              className="min-h-[42px] px-4 py-2 rounded-[10px] border border-[#E2EEFF]/18 hover:bg-white/10 text-xs font-semibold text-[#EEF4FF] cursor-pointer whitespace-nowrap"
             >
               View Pricing
             </button>
             <button
               type="button"
               onClick={() => onNavigate('/book')}
-              className="min-h-[42px] px-4 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] text-xs font-semibold text-white cursor-pointer whitespace-nowrap"
+              className="min-h-[42px] px-4 py-2 rounded-[10px] bg-accent hover:bg-accent-hover text-xs font-semibold text-white cursor-pointer whitespace-nowrap"
             >
               Book Repair
             </button>

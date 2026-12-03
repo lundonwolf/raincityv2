@@ -320,32 +320,32 @@ export function CustomerAccountPortal({
     return (
       <section aria-labelledby="account-signin-heading" className="py-12 sm:py-20">
         <div className="max-w-xl mx-auto px-5">
-          <div className="rounded-[24px] bg-[#F4F4F0] text-[#121214] p-6 sm:p-9 border border-black/10 space-y-6">
+          <div className="scooter-bezel scooter-bezel-crimson rounded-[24px] text-[#EEF4FF] p-6 sm:p-9 space-y-6">
             <div className="space-y-2">
-              <div className="font-mono text-xs text-[#52525B]">
+              <div className="font-mono text-xs text-[#94A3B8]">
                 RIDER ACCOUNT · UPDATES &amp; DIRECT MESSAGING
               </div>
-              <h1 id="account-signin-heading" className="text-3xl font-semibold tracking-tight">
+              <h1 id="account-signin-heading" className="text-3xl font-semibold tracking-tight text-white">
                 Track your scooter repairs &amp; message your mechanic.
               </h1>
-              <p className="text-sm text-[#3F3F46] leading-relaxed">
-                Create an account or sign in with <strong>any email address</strong> (iCloud,
+              <p className="text-sm text-[#CBD5E1] leading-relaxed">
+                Create an account or sign in with <strong className="text-white">any email address</strong> (iCloud,
                 Outlook, Yahoo, Gmail, or work email) matching your booking to view live repair
                 status and message {settings.businessName}.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs text-[#27272A]">
-              <div className="rounded-[12px] bg-white p-3 border border-black/10 space-y-1">
-                <div className="font-mono font-semibold text-[#121214]">01 · LIVE STATUS</div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs text-[#CBD5E1]">
+              <div className="lcd-screen rounded-[12px] p-3 space-y-1">
+                <div className="font-mono font-semibold text-[#EEF4FF]">01 · LIVE STATUS</div>
                 <p>Track pending, confirmed, ongoing, and completed repair stages live.</p>
               </div>
-              <div className="rounded-[12px] bg-white p-3 border border-black/10 space-y-1">
-                <div className="font-mono font-semibold text-[#121214]">02 · DIRECT CHAT</div>
+              <div className="lcd-screen rounded-[12px] p-3 space-y-1">
+                <div className="font-mono font-semibold text-[#EEF4FF]">02 · DIRECT CHAT</div>
                 <p>Share gate codes, parking notes, or questions directly with the shop.</p>
               </div>
-              <div className="rounded-[12px] bg-white p-3 border border-black/10 space-y-1">
-                <div className="font-mono font-semibold text-[#121214]">03 · SAVED SCOOTER</div>
+              <div className="lcd-screen rounded-[12px] p-3 space-y-1">
+                <div className="font-mono font-semibold text-[#EEF4FF]">03 · SAVED SCOOTER</div>
                 <p>Save your phone, address, and scooter model for faster booking.</p>
               </div>
             </div>
@@ -354,7 +354,7 @@ export function CustomerAccountPortal({
               <div
                 role="tablist"
                 aria-label="Account authentication mode"
-                className="grid grid-cols-2 gap-1 p-1 rounded-[12px] bg-black/6 border border-black/8"
+                className="grid grid-cols-2 gap-1 p-1 rounded-[12px] bg-[#060911] border border-[#E2EEFF]/12"
               >
                 <button
                   type="button"
@@ -363,8 +363,8 @@ export function CustomerAccountPortal({
                   onClick={() => switchAuthMode('signin')}
                   className={`min-h-[40px] rounded-[9px] text-xs font-semibold transition-colors cursor-pointer ${
                     authMode === 'signin'
-                      ? 'bg-[#121214] text-[#F4F4F0]'
-                      : 'text-[#52525B] hover:text-[#121214]'
+                      ? 'bg-accent text-white'
+                      : 'text-[#94A3B8] hover:text-[#EEF4FF]'
                   }`}
                 >
                   Sign In
@@ -376,23 +376,23 @@ export function CustomerAccountPortal({
                   onClick={() => switchAuthMode('signup')}
                   className={`min-h-[40px] rounded-[9px] text-xs font-semibold transition-colors cursor-pointer ${
                     authMode === 'signup'
-                      ? 'bg-[#121214] text-[#F4F4F0]'
-                      : 'text-[#52525B] hover:text-[#121214]'
+                      ? 'bg-accent text-white'
+                      : 'text-[#94A3B8] hover:text-[#EEF4FF]'
                   }`}
                 >
                   Create Account
                 </button>
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-2 border-b border-black/10 pb-3">
+              <div className="flex items-center justify-between gap-2 border-b border-[#E2EEFF]/12 pb-3">
                 <div>
-                  <div className="font-mono text-[11px] text-[#52525B]">PASSWORD RECOVERY</div>
-                  <h2 className="text-base font-semibold text-[#121214]">Reset your password</h2>
+                  <div className="font-mono text-[11px] text-[#94A3B8]">PASSWORD RECOVERY</div>
+                  <h2 className="text-base font-semibold text-white">Reset your password</h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => switchAuthMode('signin')}
-                  className="text-xs font-semibold text-[#52525B] hover:text-[#121214] inline-flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-[#94A3B8] hover:text-white inline-flex items-center gap-1 cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                   Back to Sign In
@@ -403,7 +403,7 @@ export function CustomerAccountPortal({
             {authError && (
               <p
                 role="alert"
-                className="rounded-[10px] bg-[#E8452C]/10 border border-[#E8452C]/35 px-4 py-3 text-xs font-medium text-[#991B1B]"
+                className="rounded-[10px] bg-[#E8452C]/15 border border-[#E8452C]/45 px-4 py-3 text-xs font-medium text-[#FFB4A8]"
               >
                 {authError}
               </p>
@@ -412,7 +412,7 @@ export function CustomerAccountPortal({
             {authNotice && (
               <p
                 role="status"
-                className="rounded-[10px] bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-medium text-emerald-900"
+                className="rounded-[10px] bg-emerald-500/15 border border-emerald-400/35 px-4 py-3 text-xs font-medium text-emerald-200"
               >
                 {authNotice}
               </p>
@@ -421,7 +421,7 @@ export function CustomerAccountPortal({
             <form onSubmit={handleEmailAuthSubmit} noValidate className="space-y-3.5">
               {authMode === 'signup' && (
                 <div className="space-y-1">
-                  <label htmlFor="auth-name" className="block text-xs font-semibold text-[#27272A]">
+                  <label htmlFor="auth-name" className="block text-xs font-semibold text-[#CBD5E1]">
                     Full Name
                   </label>
                   <input
@@ -432,10 +432,10 @@ export function CustomerAccountPortal({
                     onChange={(e) => setAuthName(e.target.value)}
                     placeholder="Alex Rivera"
                     aria-invalid={Boolean(fieldErrors.fullName)}
-                    className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm text-[#121214] placeholder:text-[#71717A]"
+                    className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none text-sm text-[#EEF4FF] placeholder:text-[#64748B]"
                   />
                   {fieldErrors.fullName && (
-                    <p role="alert" className="text-xs font-medium text-[#C82A14]">
+                    <p role="alert" className="text-xs font-medium text-[#FF8573]">
                       {fieldErrors.fullName}
                     </p>
                   )}
@@ -443,7 +443,7 @@ export function CustomerAccountPortal({
               )}
 
               <div className="space-y-1">
-                <label htmlFor="auth-email" className="block text-xs font-semibold text-[#27272A]">
+                <label htmlFor="auth-email" className="block text-xs font-semibold text-[#CBD5E1]">
                   Email Address
                 </label>
                 <input
@@ -454,10 +454,10 @@ export function CustomerAccountPortal({
                   onChange={(e) => setAuthEmail(e.target.value)}
                   placeholder="you@example.com"
                   aria-invalid={Boolean(fieldErrors.email)}
-                  className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm text-[#121214] placeholder:text-[#71717A]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none text-sm text-[#EEF4FF] placeholder:text-[#64748B]"
                 />
                 {fieldErrors.email && (
-                  <p role="alert" className="text-xs font-medium text-[#C82A14]">
+                  <p role="alert" className="text-xs font-medium text-[#FF8573]">
                     {fieldErrors.email}
                   </p>
                 )}
@@ -468,7 +468,7 @@ export function CustomerAccountPortal({
                   <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="auth-password"
-                      className="block text-xs font-semibold text-[#27272A]"
+                      className="block text-xs font-semibold text-[#CBD5E1]"
                     >
                       Password
                     </label>
@@ -476,7 +476,7 @@ export function CustomerAccountPortal({
                       <button
                         type="button"
                         onClick={() => switchAuthMode('reset')}
-                        className="text-xs font-semibold text-[#E8452C] hover:underline cursor-pointer"
+                        className="text-xs font-semibold text-accent-soft hover:underline cursor-pointer"
                       >
                         Forgot password?
                       </button>
@@ -493,13 +493,13 @@ export function CustomerAccountPortal({
                         authMode === 'signup' ? 'At least 6 characters' : 'Enter your password'
                       }
                       aria-invalid={Boolean(fieldErrors.password)}
-                      className="w-full min-h-[44px] pl-3.5 pr-11 rounded-[10px] bg-white border border-black/15 text-sm text-[#121214] placeholder:text-[#71717A]"
+                      className="w-full min-h-[44px] pl-3.5 pr-11 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none text-sm text-[#EEF4FF] placeholder:text-[#64748B]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-[8px] text-[#52525B] hover:text-[#121214] inline-flex items-center justify-center cursor-pointer"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-[8px] text-[#94A3B8] hover:text-white inline-flex items-center justify-center cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -509,7 +509,7 @@ export function CustomerAccountPortal({
                     </button>
                   </div>
                   {fieldErrors.password && (
-                    <p role="alert" className="text-xs font-medium text-[#C82A14]">
+                    <p role="alert" className="text-xs font-medium text-[#FF8573]">
                       {fieldErrors.password}
                     </p>
                   )}
@@ -520,7 +520,7 @@ export function CustomerAccountPortal({
                 <div className="space-y-1">
                   <label
                     htmlFor="auth-confirm-password"
-                    className="block text-xs font-semibold text-[#27272A]"
+                    className="block text-xs font-semibold text-[#CBD5E1]"
                   >
                     Confirm Password
                   </label>
@@ -532,10 +532,10 @@ export function CustomerAccountPortal({
                     onChange={(e) => setAuthConfirmPassword(e.target.value)}
                     placeholder="Re-enter your password"
                     aria-invalid={Boolean(fieldErrors.confirmPassword)}
-                    className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm text-[#121214] placeholder:text-[#71717A]"
+                    className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none text-sm text-[#EEF4FF] placeholder:text-[#64748B]"
                   />
                   {fieldErrors.confirmPassword && (
-                    <p role="alert" className="text-xs font-medium text-[#C82A14]">
+                    <p role="alert" className="text-xs font-medium text-[#FF8573]">
                       {fieldErrors.confirmPassword}
                     </p>
                   )}
@@ -545,7 +545,7 @@ export function CustomerAccountPortal({
               <button
                 type="submit"
                 disabled={signingIn}
-                className="w-full min-h-[46px] px-6 py-2.5 rounded-[12px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full min-h-[46px] px-6 py-2.5 rounded-[12px] bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(var(--cockpit-accent-rgb),0.3)] transition-colors cursor-pointer"
               >
                 {signingIn && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
                 {authMode === 'signup'
@@ -559,11 +559,11 @@ export function CustomerAccountPortal({
             {authMode !== 'reset' && (
               <>
                 <div className="relative flex items-center justify-center">
-                  <div className="w-full border-t border-black/12" aria-hidden="true" />
-                  <span className="bg-[#F4F4F0] px-3 font-mono text-[11px] text-[#71717A] whitespace-nowrap">
+                  <div className="w-full border-t border-[#E2EEFF]/12" aria-hidden="true" />
+                  <span className="bg-[#0E1219] px-3 font-mono text-[11px] text-[#64748B] whitespace-nowrap">
                     OR CONTINUE WITH
                   </span>
-                  <div className="w-full border-t border-black/12" aria-hidden="true" />
+                  <div className="w-full border-t border-[#E2EEFF]/12" aria-hidden="true" />
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
@@ -571,14 +571,14 @@ export function CustomerAccountPortal({
                     type="button"
                     onClick={handleGoogleSignIn}
                     disabled={signingIn}
-                    className="flex-1 min-h-[44px] px-5 py-2.5 rounded-[12px] bg-white border border-black/15 hover:bg-black/5 disabled:opacity-60 text-sm font-semibold text-[#121214] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    className="hw-key flex-1 min-h-[44px] px-5 py-2.5 rounded-[12px] disabled:opacity-60 text-sm font-semibold text-[#EEF4FF] inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
                     Continue with Google
                   </button>
                   <button
                     type="button"
                     onClick={() => onNavigate('/book')}
-                    className="min-h-[44px] px-4 py-2.5 rounded-[12px] border border-black/15 hover:bg-black/5 text-sm font-semibold text-[#121214] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    className="min-h-[44px] px-4 py-2.5 rounded-[12px] border border-[#E2EEFF]/18 hover:bg-white/10 text-sm font-semibold text-[#EEF4FF] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     Book a Repair First
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />

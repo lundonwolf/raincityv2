@@ -77,12 +77,12 @@ service cloud.firestore {
       return data.keys().hasAll([
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
           'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
-          'googlePlaceId', 'footerNote', 'updatedAt'
+          'googlePlaceId', 'footerNote', 'colorPalette', 'updatedAt'
         ])
         && data.keys().hasOnly([
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
           'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
-          'googlePlaceId', 'footerNote', 'updatedAt'
+          'googlePlaceId', 'footerNote', 'colorPalette', 'updatedAt'
         ])
         && isNonEmptyString(data.businessName, 2, 80)
         && isNonEmptyString(data.tagline, 4, 180)
@@ -97,6 +97,7 @@ service cloud.firestore {
         && data.googlePlaceId.size() <= 128
         && data.googlePlaceId.matches('^[a-zA-Z0-9_\\-]*$')
         && isOptionalString(data.footerNote, 240)
+        && data.colorPalette in ['crimson-carbon', 'volt-cobalt', 'emerald-eco', 'amber-turbo', 'titanium-ice', 'stealth-violet']
         && data.updatedAt == request.time;
     }
 
@@ -378,12 +379,12 @@ service cloud.firestore {
         && incoming().diff(existing()).changedKeys().hasOnly([
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
           'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
-          'googlePlaceId', 'footerNote', 'updatedAt'
+          'googlePlaceId', 'footerNote', 'colorPalette', 'updatedAt'
         ])
         && incoming().diff(existing()).addedKeys().hasOnly([
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
           'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
-          'googlePlaceId', 'footerNote', 'updatedAt'
+          'googlePlaceId', 'footerNote', 'colorPalette', 'updatedAt'
         ]);
       allow delete: if false;
     }

@@ -189,7 +189,7 @@ export function AssistantWidget({
             aria-label="Open Rain City Scooter Mechanic Assistant"
             className="min-h-[50px] pl-4 pr-5 py-2.5 rounded-[16px] bg-[#141418] hover:bg-[#1C1C22] text-[#F4F4F0] border border-white/15 shadow-2xl shadow-black/60 inline-flex items-center gap-3 transition-colors cursor-pointer"
           >
-            <span className="relative flex items-center justify-center w-8 h-8 rounded-[10px] bg-[#E8452C] text-white shrink-0">
+            <span className="relative flex items-center justify-center w-8 h-8 rounded-[10px] bg-accent text-white shrink-0">
               <Wrench className="w-4 h-4" aria-hidden="true" />
             </span>
             <span className="text-left leading-tight">
@@ -217,7 +217,7 @@ export function AssistantWidget({
           <div className="px-4 py-3.5 bg-[#141418] border-b border-white/10 space-y-3 shrink-0">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-8 h-8 rounded-[10px] bg-[#E8452C] text-white flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-[10px] bg-accent text-white flex items-center justify-center shrink-0">
                   <Wrench className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
@@ -347,7 +347,7 @@ export function AssistantWidget({
                             key={prompt}
                             type="button"
                             onClick={() => void sendUserMessage(prompt)}
-                            className="w-full text-left rounded-[12px] bg-[#141418] hover:bg-[#1C1C22] border border-white/10 hover:border-[#E8452C]/50 px-3.5 py-2.5 text-xs text-[#E4E4E7] leading-snug transition-colors cursor-pointer"
+                            className="w-full text-left rounded-[12px] bg-[#141418] hover:bg-[#1C1C22] border border-white/10 hover:border-accent/50 px-3.5 py-2.5 text-xs text-[#E4E4E7] leading-snug transition-colors cursor-pointer"
                           >
                             {prompt}
                           </button>
@@ -370,13 +370,13 @@ export function AssistantWidget({
                         <div
                           className={`max-w-[90%] rounded-[15px] px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap break-words ${
                             isUser
-                              ? 'bg-[#E8452C] text-white'
+                              ? 'bg-accent text-white'
                               : 'bg-[#17171C] border border-white/10 text-[#E4E4E7]'
                           }`}
                         >
                           {isEmptyStreaming ? (
                             <span className="inline-flex items-center gap-1.5 text-[#A1A1AA]">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#E8452C] animate-pulse" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
                               Thinking…
                             </span>
                           ) : isUser ? (
@@ -421,7 +421,7 @@ export function AssistantWidget({
                     onChange={(e) => setDraft(e.target.value)}
                     onKeyDown={handleTextareaKeyDown}
                     placeholder="Ask about a repair, error code, or price…"
-                    className="flex-1 resize-none rounded-[12px] bg-[#09090B] border border-white/15 focus:border-[#E8452C] focus:outline-none px-3 py-2 text-xs text-[#F4F4F0] placeholder:text-[#71717A] leading-relaxed"
+                    className="flex-1 resize-none rounded-[12px] bg-[#09090B] border border-white/15 focus:border-accent focus:outline-none px-3 py-2 text-xs text-[#F4F4F0] placeholder:text-[#71717A] leading-relaxed"
                   />
                   {streaming ? (
                     <button
@@ -437,7 +437,7 @@ export function AssistantWidget({
                       type="submit"
                       disabled={!draft.trim()}
                       aria-label="Send message"
-                      className="h-10 w-10 rounded-[12px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-40 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                      className="h-10 w-10 rounded-[12px] bg-accent hover:bg-accent-hover disabled:opacity-40 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                     >
                       <Send className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -449,7 +449,7 @@ export function AssistantWidget({
                   <button
                     type="button"
                     onClick={handleNavigateBook}
-                    className="font-semibold text-[#F4F4F0] hover:text-[#E8452C] inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                    className="font-semibold text-[#F4F4F0] hover:text-accent-soft inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     Book Repair
                     <ArrowRight className="w-3 h-3" aria-hidden="true" />

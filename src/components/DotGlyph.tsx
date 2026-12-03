@@ -11,7 +11,7 @@ interface DotGlyphProps {
 export function DotGlyph({
   size = 56,
   color = 'currentColor',
-  accentColor = '#E8452C',
+  accentColor = 'var(--cockpit-accent)',
   className = '',
 }: DotGlyphProps) {
   const rings = [

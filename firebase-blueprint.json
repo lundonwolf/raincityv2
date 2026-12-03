@@ -16,6 +16,17 @@
         "announcement": { "type": "string", "maxLength": 240 },
         "googlePlaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
         "footerNote": { "type": "string", "maxLength": 240 },
+        "colorPalette": {
+          "type": "string",
+          "enum": [
+            "crimson-carbon",
+            "volt-cobalt",
+            "emerald-eco",
+            "amber-turbo",
+            "titanium-ice",
+            "stealth-violet"
+          ]
+        },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
@@ -30,6 +41,7 @@
         "announcement",
         "googlePlaceId",
         "footerNote",
+        "colorPalette",
         "updatedAt"
       ]
     },

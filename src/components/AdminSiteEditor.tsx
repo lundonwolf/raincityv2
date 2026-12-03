@@ -11,6 +11,7 @@ import {
   Eye,
   Image as ImageIcon,
   Link2,
+  Palette,
   Plus,
   RotateCcw,
   Save,
@@ -51,6 +52,12 @@ import {
   HERO_PRESET_OPTIONS,
   resolveHeroImageSrc,
 } from '../utils/heroImageAssets';
+import {
+  THEME_PALETTES,
+  applyThemePaletteToDocument,
+  resolveThemePalette,
+  type ThemePaletteId,
+} from '../utils/themePalettes';
 import { SafeImage } from './SafeImage';
 
 export type SiteEditorSection =
@@ -78,7 +85,7 @@ const SECTION_TABS: {
   previewRoute?: AppRoute;
   previewLabel?: string;
 }[] = [
-  { id: 'global', label: 'Brand & Contact', previewRoute: '/', previewLabel: 'Open Site' },
+  { id: 'global', label: 'Brand & Palette', previewRoute: '/', previewLabel: 'Open Site' },
   {
     id: 'availability',
     label: 'Slots & Blackouts',
@@ -162,7 +169,10 @@ export function AdminSiteEditor({
     }
   }, [initialSection]);
 
+  const savedPaletteRef = useRef<ThemePaletteId>(settings.colorPalette);
+
   useEffect(() => {
+    savedPaletteRef.current = settings.colorPalette;
     setDraft(settings);
     setStandupText(settings.standupHourlyItems.join('\n'));
     setMobilityText(settings.mobilityHourlyItems.join('\n'));
@@ -171,6 +181,18 @@ export function AdminSiteEditor({
     setWarrantyCoveredText(settings.warrantyCoveredItems.join('\n'));
     setWarrantyExcludedText(settings.warrantyExcludedItems.join('\n'));
   }, [settings]);
+
+  // Live-preview the selected cockpit palette across the document while editing
+  useEffect(() => {
+    applyThemePaletteToDocument(draft.colorPalette);
+  }, [draft.colorPalette]);
+
+  // Restore saved palette if the admin leaves the editor without publishing
+  useEffect(() => {
+    return () => {
+      applyThemePaletteToDocument(savedPaletteRef.current);
+    };
+  }, []);
 
   const buildPayload = (): SiteSettings => ({
     ...draft,
@@ -424,6 +446,7 @@ export function AdminSiteEditor({
         warrantyDays: DEFAULT_SITE_SETTINGS.warrantyDays,
         announcement: DEFAULT_SITE_SETTINGS.announcement,
         footerNote: DEFAULT_SITE_SETTINGS.footerNote,
+        colorPalette: DEFAULT_SITE_SETTINGS.colorPalette,
       }));
       return;
     }
@@ -525,11 +548,11 @@ export function AdminSiteEditor({
         <div className="space-y-1">
           <div className="font-mono text-xs text-[#52525B]">
             FULL-SITE VISUAL CONTENT &amp; AVAILABILITY EDITOR ·{' '}
-            <span className={hasUnsavedChanges ? 'text-[#E8452C] font-semibold' : 'text-[#52525B]'}>
+            <span className={hasUnsavedChanges ? 'text-accent font-semibold' : 'text-[#52525B]'}>
               {hasUnsavedChanges ? 'UNSAVED CHANGES' : 'LIVE & SYNCED'}
             </span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-semibold">Edit Any Page, Slots &amp; Blackouts</h2>
+          <h2 className="text-xl sm:text-2xl font-semibold">Edit Any Page, Palette &amp; Slots</h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -554,7 +577,7 @@ export function AdminSiteEditor({
           <button
             type="submit"
             disabled={saving}
-            className="min-h-[40px] px-5 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+            className="min-h-[40px] px-5 py-2 rounded-[10px] bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" aria-hidden="true" />
             {saving ? 'Publishing...' : 'Publish All Site Changes'}
@@ -589,9 +612,103 @@ export function AdminSiteEditor({
         })}
       </div>
 
-      {/* SECTION 1: BRAND & CONTACT */}
+      {/* SECTION 1: BRAND, COLOR PALETTE & CONTACT */}
       {section === 'global' && (
-        <div className="space-y-5">
+        <div className="space-y-6">
+          {/* Cockpit Color Palette Selector */}
+          <div
+            data-testid="admin-color-palette-picker"
+            className="rounded-[16px] bg-white border border-black/10 p-5 space-y-4"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="font-mono text-[11px] font-semibold text-[#52525B] flex items-center gap-1.5">
+                  <Palette className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+                  COCKPIT COLOR PALETTE
+                </div>
+                <p className="text-xs text-[#52525B] max-w-2xl leading-relaxed">
+                  Choose the live color scheme for the scooter cockpit bezel, VA-LCD glow, throttle
+                  ring, and action buttons. Clicking a palette previews it immediately—click
+                  &ldquo;Publish All Site Changes&rdquo; to save it for all visitors.
+                </p>
+              </div>
+              <div className="font-mono text-[11px] font-semibold text-[#121214] uppercase tracking-wider">
+                Active: {resolveThemePalette(draft.colorPalette).name}
+              </div>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Cockpit color palette options"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+            >
+              {THEME_PALETTES.map((palette) => {
+                const isSelected = draft.colorPalette === palette.id;
+                return (
+                  <button
+                    key={palette.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    data-testid={`palette-option-${palette.id}`}
+                    onClick={() =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        colorPalette: palette.id,
+                      }))
+                    }
+                    className={`text-left rounded-[14px] p-3.5 border transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                      isSelected
+                        ? 'border-[#121214] bg-[#F8FAFC] ring-2 ring-accent/35 shadow-sm'
+                        : 'border-black/12 bg-white hover:border-black/30 hover:bg-[#FAFAFA]'
+                    }`}
+                  >
+                    {/* Live Mini Cockpit Swatch Bar */}
+                    <div
+                      className="h-9 rounded-[9px] p-1.5 flex items-center justify-between gap-2 mb-3 border border-black/15"
+                      style={{
+                        background: `linear-gradient(135deg, ${palette.bezelTop} 0%, ${palette.canvas} 100%)`,
+                      }}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        {palette.swatches.map((hex, swatchIdx) => (
+                          <span
+                            key={`${palette.id}-swatch-${swatchIdx}`}
+                            className="w-4 h-4 rounded-full border border-white/25 shrink-0"
+                            style={{ backgroundColor: hex }}
+                            aria-hidden="true"
+                          />
+                        ))}
+                      </div>
+                      <span
+                        className="h-2 w-8 rounded-full shrink-0"
+                        style={{
+                          backgroundColor: palette.accent,
+                          boxShadow: `0 0 10px rgba(${palette.accentRgb}, 0.65)`,
+                        }}
+                        aria-hidden="true"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-[#121214]">
+                        {palette.name}
+                      </span>
+                      {isSelected && (
+                        <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase text-accent shrink-0">
+                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                          Selected
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-[#52525B] leading-snug mt-1">
+                      {palette.subtitle}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="space-y-1">
               <label htmlFor="set-name" className="text-xs font-semibold">

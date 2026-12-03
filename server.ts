@@ -528,9 +528,16 @@ async function startServer() {
     });
   });
 
+  const httpServer = http.createServer(app);
+  attachLiveVoiceWebSocket(httpServer);
+
   if (!IS_PROD) {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: false,
+        ws: { server: httpServer },
+      },
       appType: 'custom',
     });
     app.use(vite.middlewares);
@@ -585,9 +592,6 @@ async function startServer() {
       }
     });
   }
-
-  const httpServer = http.createServer(app);
-  attachLiveVoiceWebSocket(httpServer);
 
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.info(`Rain City Scooter server listening on http://0.0.0.0:${PORT}`);
