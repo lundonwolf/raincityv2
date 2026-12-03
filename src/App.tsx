@@ -35,6 +35,7 @@ import {
   type SeoVerificationSettings,
 } from './utils/seoVerification';
 import { applyThemePaletteToDocument } from './utils/themePalettes';
+import { shouldClearConfirmedBookingOnDelete } from './utils/bookingSync';
 
 const STORAGE_KEY_BOOKING = 'rain_city_scooter_confirmed_booking_v2';
 const STORAGE_KEY_SERVICES = 'rain_city_scooter_selected_services_v2';
@@ -188,6 +189,12 @@ export default function App() {
     );
   };
 
+  const handleBookingsDeleted = (deletedIds: string[]) => {
+    setConfirmedBooking((prev) =>
+      prev && shouldClearConfirmedBookingOnDelete(prev.referenceId, deletedIds) ? null : prev,
+    );
+  };
+
   const hasMapsApiKey = GOOGLE_MAPS_API_KEY.length > 0;
 
   const appShell = (
@@ -295,7 +302,12 @@ export default function App() {
         )}
 
         {currentRoute === '/account' && (
-          <CustomerAccountPortal settings={settings} onNavigate={navigate} />
+          <CustomerAccountPortal
+            settings={settings}
+            confirmedBooking={confirmedBooking}
+            onClearConfirmedBooking={() => setConfirmedBooking(null)}
+            onNavigate={navigate}
+          />
         )}
 
         {currentRoute === '/admin' && (
@@ -305,6 +317,7 @@ export default function App() {
             seoSettings={seoSettings}
             codeSnippets={codeSnippets}
             codeSnippetsFromFirestore={codeSnippetsFromFirestore}
+            onBookingsDeleted={handleBookingsDeleted}
             onNavigate={navigate}
           />
         )}

@@ -23,8 +23,8 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   // 3. Bootstrapped admin email present
   assert.match(rules, /lundonwolf@gmail\.com/i);
 
-  // 4. PII isolation: bookings restrict reads to booking owner or admin; customers remain strictly admin-only
-  assert.match(rules, /match \/bookings\/\{bookingId\}[\s\S]*allow get: if isValidId\(bookingId\) && \(isBookingOwner\(existing\(\)\) \|\| isAdmin\(\)\);/);
+  // 4. PII isolation: bookings restrict existing reads to booking owner or admin; customers remain strictly admin-only
+  assert.match(rules, /match \/bookings\/\{bookingId\}[\s\S]*allow get: if isValidId\(bookingId\) && \(\s*\(isVerifiedUser\(\) && resource == null\)\s*\|\| isBookingOwner\(existing\(\)\)\s*\|\| isAdmin\(\)\s*\);/);
   assert.match(rules, /match \/bookings\/\{bookingId\}[\s\S]*allow list: if isBookingOwner\(resource\.data\) \|\| isAdmin\(\);/);
   assert.match(rules, /match \/customers\/\{customerId\}[\s\S]*allow get: if isValidId\(customerId\) && isAdmin\(\);/);
   assert.match(rules, /match \/customers\/\{customerId\}[\s\S]*allow list: if isAdmin\(\);/);
@@ -62,10 +62,14 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.ok(rules.includes("'confirmationMessageId'"));
   assert.ok(rules.includes('function isOptionalStringList('));
 
-  // 12. Customer userAccounts and Master-Gate booking messages enforce strict ownership
+  // 12. Customer userAccounts and Master-Gate booking messages enforce strict ownership & Tier-2 customer cancel/delete
   assert.match(rules, /match \/userAccounts\/\{uid\}[\s\S]*allow get: if isValidId\(uid\) && \(\(isVerifiedUser\(\) && request\.auth\.uid == uid\) \|\| isAdmin\(\)\);/);
   assert.match(rules, /match \/messages\/\{messageId\}[\s\S]*allow list: if isMessageOwner\(resource\.data\) \|\| isAdmin\(\);/);
-  assert.match(rules, /match \/messages\/\{messageId\}[\s\S]*allow delete: if isVerifiedUser\(\) && isValidId\(bookingId\) && isValidId\(messageId\) && isAdmin\(\);/);
+  assert.match(rules, /match \/messages\/\{messageId\}[\s\S]*allow delete: if isVerifiedUser\(\) && isValidId\(bookingId\) && isValidId\(messageId\) && \(\s*isAdmin\(\)\s*\|\| \(\s*isMessageOwner\(existing\(\)\)/);
+  assert.ok(rules.includes('request.auth.token.email.lower()'));
+  assert.ok(rules.includes("incoming().status == 'cancelled'"));
+  assert.ok(rules.includes("incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])"));
+  assert.ok(rules.includes("existing().status in ['pending', 'cancelled', 'new']"));
   assert.ok(rules.includes("incoming().senderRole == 'customer'"));
   assert.ok(rules.includes("incoming().messageType == 'chat'"));
 

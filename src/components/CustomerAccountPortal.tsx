@@ -23,7 +23,9 @@ import {
   MessageSquare,
   RefreshCw,
   Save,
+  Trash2,
   User as UserIcon,
+  XCircle,
 } from 'lucide-react';
 import type {
   BookingRecord,
@@ -33,6 +35,8 @@ import type {
 } from '../data/scooterData';
 import { auth, googleProvider } from '../lib/firebase';
 import {
+  cancelCustomerBooking,
+  deleteCustomerBooking,
   saveUserAccount,
   subscribeCustomerBookings,
   subscribeUserAccount,
@@ -51,10 +55,20 @@ import {
   WORKFLOW_STATUS_STEPS,
   getWorkflowStepIndex,
 } from '../utils/bookingStatus';
+import {
+  canCustomerCancelBooking,
+  canCustomerDeleteBooking,
+  reconcileSelectedBookingId,
+  shouldClearConfirmedBookingFromLiveList,
+  shouldClearConfirmedBookingOnDelete,
+} from '../utils/bookingSync';
+import type { ConfirmedBooking } from './BookingConsole';
 import { BookingMessagesPanel } from './BookingMessagesPanel';
 
 interface CustomerAccountPortalProps {
   settings: SiteSettings;
+  confirmedBooking?: ConfirmedBooking | null;
+  onClearConfirmedBooking?: () => void;
   onNavigate: (route: AppRoute) => void;
 }
 
@@ -67,6 +81,8 @@ const STATUS_LABELS: Record<BookingStatus, string> = BOOKING_STATUS_LABELS;
 
 export function CustomerAccountPortal({
   settings,
+  confirmedBooking = null,
+  onClearConfirmedBooking,
   onNavigate,
 }: CustomerAccountPortalProps) {
   const [user, setUser] = useState<User | null>(null);
@@ -91,7 +107,12 @@ export function CustomerAccountPortal({
 
   const [activeTab, setActiveTab] = useState<'bookings' | 'profile'>('bookings');
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
+  const [bookingsLoaded, setBookingsLoaded] = useState(false);
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
+  const [confirmBookingAction, setConfirmBookingAction] = useState<'cancel' | 'delete' | null>(
+    null,
+  );
+  const [mutatingBookingId, setMutatingBookingId] = useState<string | null>(null);
   const [account, setAccount] = useState<UserAccountRecord | null>(null);
 
   // Profile form state
@@ -116,19 +137,24 @@ export function CustomerAccountPortal({
   useEffect(() => {
     if (!authReady || !user || !user.email || !emailVerified) {
       setBookings([]);
+      setBookingsLoaded(false);
+      setSelectedBookingId(null);
+      setConfirmBookingAction(null);
       setAccount(null);
       return;
     }
 
     setDataError('');
+    setBookingsLoaded(false);
     const unsubBookings = subscribeCustomerBookings(
       user.uid,
       user.email,
-      (list) => {
+      (list, meta) => {
         setBookings(list);
-        setSelectedBookingId((prev) =>
-          prev && list.some((b) => b.id === prev) ? prev : list[0]?.id ?? null,
-        );
+        if (meta.loaded) {
+          setBookingsLoaded(true);
+        }
+        setSelectedBookingId((prev) => reconcileSelectedBookingId(prev, list));
       },
       (err) => setDataError(err.message),
     );
@@ -150,6 +176,24 @@ export function CustomerAccountPortal({
       unsubAccount();
     };
   }, [authReady, user, emailVerified]);
+
+  // Clear stale cached booking confirmation in localStorage if admin deleted it in Firestore
+  useEffect(() => {
+    if (
+      shouldClearConfirmedBookingFromLiveList(
+        confirmedBooking,
+        user?.email,
+        bookings,
+        bookingsLoaded,
+      )
+    ) {
+      onClearConfirmedBooking?.();
+    }
+  }, [bookingsLoaded, bookings, confirmedBooking, user?.email, onClearConfirmedBooking]);
+
+  useEffect(() => {
+    setConfirmBookingAction(null);
+  }, [selectedBookingId]);
 
   const switchAuthMode = (nextMode: EmailAuthMode) => {
     setAuthMode(nextMode);
@@ -302,6 +346,45 @@ export function CustomerAccountPortal({
       setDataError(err instanceof Error ? err.message : 'Could not save profile.');
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  const handleCancelBooking = async (booking: BookingRecord) => {
+    setMutatingBookingId(booking.id);
+    setDataError('');
+    try {
+      await cancelCustomerBooking(booking.id);
+      setConfirmBookingAction(null);
+      setProfileSavedToast(`Booking ${booking.referenceId} has been cancelled.`);
+      window.setTimeout(() => setProfileSavedToast(''), 4000);
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Could not cancel booking.');
+    } finally {
+      setMutatingBookingId(null);
+    }
+  };
+
+  const handleDeleteBooking = async (booking: BookingRecord) => {
+    if (!user?.email) return;
+    setMutatingBookingId(booking.id);
+    setDataError('');
+    try {
+      await deleteCustomerBooking(booking.id, user.email, user.uid);
+      setConfirmBookingAction(null);
+      if (
+        shouldClearConfirmedBookingOnDelete(confirmedBooking?.referenceId, [
+          booking.id,
+          booking.referenceId,
+        ])
+      ) {
+        onClearConfirmedBooking?.();
+      }
+      setProfileSavedToast(`Booking ${booking.referenceId} was removed from your account.`);
+      window.setTimeout(() => setProfileSavedToast(''), 4000);
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Could not delete booking.');
+    } finally {
+      setMutatingBookingId(null);
     }
   };
 
@@ -937,6 +1020,98 @@ export function CustomerAccountPortal({
                           </div>
                         )}
                       </div>
+
+                      {(canCustomerCancelBooking(activeBooking.status) ||
+                        canCustomerDeleteBooking(activeBooking.status)) && (
+                        <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5">
+                          {confirmBookingAction === 'cancel' ? (
+                            <div className="flex flex-wrap items-center gap-2 w-full justify-between">
+                              <span className="text-xs text-[#CBD5E1]">
+                                Cancel repair request{' '}
+                                <strong className="text-white">{activeBooking.referenceId}</strong>?
+                              </span>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  disabled={mutatingBookingId === activeBooking.id}
+                                  onClick={() => handleCancelBooking(activeBooking)}
+                                  className="min-h-[36px] px-3.5 py-1.5 rounded-[10px] bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                                >
+                                  {mutatingBookingId === activeBooking.id && (
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                                  )}
+                                  Confirm Cancel
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={mutatingBookingId === activeBooking.id}
+                                  onClick={() => setConfirmBookingAction(null)}
+                                  className="min-h-[36px] px-3 py-1.5 rounded-[10px] border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#A1A1AA] cursor-pointer"
+                                >
+                                  Keep Booking
+                                </button>
+                              </div>
+                            </div>
+                          ) : confirmBookingAction === 'delete' ? (
+                            <div className="flex flex-wrap items-center gap-2 w-full justify-between">
+                              <span className="text-xs text-[#CBD5E1]">
+                                Permanently remove{' '}
+                                <strong className="text-white">{activeBooking.referenceId}</strong>{' '}
+                                from your account?
+                              </span>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  disabled={mutatingBookingId === activeBooking.id}
+                                  onClick={() => handleDeleteBooking(activeBooking)}
+                                  className="min-h-[36px] px-3.5 py-1.5 rounded-[10px] bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                                >
+                                  {mutatingBookingId === activeBooking.id && (
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                                  )}
+                                  Confirm Delete
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={mutatingBookingId === activeBooking.id}
+                                  onClick={() => setConfirmBookingAction(null)}
+                                  className="min-h-[36px] px-3 py-1.5 rounded-[10px] border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#A1A1AA] cursor-pointer"
+                                >
+                                  Keep
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              <span className="font-mono text-[11px] text-[#71717A]">
+                                BOOKING ACTIONS
+                              </span>
+                              <div className="flex flex-wrap items-center gap-2">
+                                {canCustomerCancelBooking(activeBooking.status) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmBookingAction('cancel')}
+                                    className="min-h-[36px] px-3 py-1.5 rounded-[10px] border border-white/15 hover:border-amber-400/50 hover:text-amber-300 text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                  >
+                                    <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                                    Cancel Booking
+                                  </button>
+                                )}
+                                {canCustomerDeleteBooking(activeBooking.status) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmBookingAction('delete')}
+                                    className="min-h-[36px] px-3 py-1.5 rounded-[10px] border border-white/15 hover:border-accent hover:text-accent-soft text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                    Delete Booking
+                                  </button>
+                                )}
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <BookingMessagesPanel

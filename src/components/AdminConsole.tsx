@@ -98,6 +98,7 @@ interface AdminConsoleProps {
   seoSettings: SeoVerificationSettings;
   codeSnippets: CodeSnippetRecord[];
   codeSnippetsFromFirestore: boolean;
+  onBookingsDeleted?: (bookingIds: string[]) => void;
   onNavigate: (route: AppRoute) => void;
 }
 
@@ -120,6 +121,7 @@ export function AdminConsole({
   seoSettings,
   codeSnippets,
   codeSnippetsFromFirestore,
+  onBookingsDeleted,
   onNavigate,
 }: AdminConsoleProps) {
   const [user, setUser] = useState<User | null>(null);
@@ -508,6 +510,7 @@ export function AdminConsole({
   const handleDeleteBooking = async (bookingId: string) => {
     try {
       await deleteAdminBooking(bookingId);
+      onBookingsDeleted?.([bookingId]);
       setConfirmDeleteBookingId(null);
       setSelectedBookingIds((prev) => prev.filter((id) => id !== bookingId));
       if (editingBooking?.id === bookingId) setEditingBooking(null);
@@ -541,9 +544,11 @@ export function AdminConsole({
     setBulkDeletingBookings(true);
     setDataError('');
     try {
-      const count = selectedBookingIds.length;
-      await deleteAdminBookingsBulk(selectedBookingIds);
-      if (editingBooking && selectedBookingIds.includes(editingBooking.id)) {
+      const deletedIds = [...selectedBookingIds];
+      const count = deletedIds.length;
+      await deleteAdminBookingsBulk(deletedIds);
+      onBookingsDeleted?.(deletedIds);
+      if (editingBooking && deletedIds.includes(editingBooking.id)) {
         setEditingBooking(null);
       }
       setSelectedBookingIds([]);
@@ -633,6 +638,7 @@ export function AdminConsole({
           .map((b) => b.id);
         if (matchingBookingIds.length > 0) {
           await deleteAdminBookingsBulk(matchingBookingIds);
+          onBookingsDeleted?.(matchingBookingIds);
           deletedBookingsCount = matchingBookingIds.length;
         }
       }
@@ -701,6 +707,7 @@ export function AdminConsole({
         .map((b) => b.id);
       if (bookingIdsToDelete.length > 0) {
         await deleteAdminBookingsBulk(bookingIdsToDelete);
+        onBookingsDeleted?.(bookingIdsToDelete);
       }
 
       setSelectedCustomerKeys([]);

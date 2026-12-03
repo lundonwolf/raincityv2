@@ -106,12 +106,12 @@ export function BookingMessagesPanel({
       booking.id,
       viewerRole === 'admin'
         ? { role: 'admin' }
-        : { role: 'customer', email: viewerEmail },
+        : { role: 'customer', email: viewerEmail, uid: viewerUid },
       (list) => setMessages(list),
       (err) => setError(err.message),
     );
     return () => unsub();
-  }, [booking.id, viewerRole, viewerEmail]);
+  }, [booking.id, viewerRole, viewerEmail, viewerUid]);
 
   const handleApplyPreset = (preset: (typeof REPAIR_UPDATE_PRESETS)[number]) => {
     setComposeMode('status_update');

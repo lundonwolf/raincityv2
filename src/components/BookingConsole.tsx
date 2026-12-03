@@ -123,6 +123,7 @@ export function BookingConsole({
   const [errors, setErrors] = useState<Partial<Record<keyof BookingFormInput, string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [removedBookingNotice, setRemovedBookingNotice] = useState('');
 
   // Keep selected date and arrival slot synced if live settings update from Firestore
   useEffect(() => {
@@ -232,7 +233,14 @@ export function BookingConsole({
     const unsub = subscribeBookingById(
       confirmedBooking.referenceId,
       (record) => {
-        if (!record) return;
+        if (!record) {
+          setRemovedBookingNotice(
+            `Booking ${confirmedBooking.referenceId} was removed from dispatch. You can schedule a new repair below.`,
+          );
+          onResetBooking();
+          return;
+        }
+        setRemovedBookingNotice('');
         setLiveBookingStatus(record.status);
         if (record.status !== confirmedBooking.status) {
           onConfirmBooking({
@@ -265,6 +273,7 @@ export function BookingConsole({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitError('');
+    setRemovedBookingNotice('');
 
     const dateCheck = isDateBookable(bookingDate, activeOperatingDays, activeBlackoutDates);
     const derivedDay = dateCheck.ok && dateCheck.dayName ? dateCheck.dayName : preferredDay;
@@ -369,6 +378,23 @@ export function BookingConsole({
             {settings.bookingIntro}
           </p>
         </div>
+
+        {!confirmedBooking && removedBookingNotice && (
+          <div
+            role="status"
+            data-testid="booking-removed-notice"
+            className="rounded-[14px] bg-canvas-elevated border border-[#E2EEFF]/15 px-4 py-3 text-xs text-[#CBD5E1] flex items-center justify-between gap-3"
+          >
+            <span>{removedBookingNotice}</span>
+            <button
+              type="button"
+              onClick={() => setRemovedBookingNotice('')}
+              className="font-mono text-[11px] text-[#94A3B8] hover:text-white cursor-pointer shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         {confirmedBooking ? (() => {
           const currentStatus = normalizeBookingStatusValue(

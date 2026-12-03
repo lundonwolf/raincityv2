@@ -61,14 +61,24 @@ service cloud.firestore {
     function isBookingOwner(data) {
       return isVerifiedUser() && (
         ('customerUid' in data && data.customerUid == request.auth.uid)
-        || data.contactEmail == request.auth.token.email
+        || (
+          request.auth.token.email is string && (
+            data.contactEmail == request.auth.token.email
+            || data.contactEmail == request.auth.token.email.lower()
+          )
+        )
       );
     }
 
     function isMessageOwner(data) {
       return isVerifiedUser() && (
         (data.bookingOwnerUid != '' && data.bookingOwnerUid == request.auth.uid)
-        || data.bookingOwnerEmail == request.auth.token.email
+        || (
+          request.auth.token.email is string && (
+            data.bookingOwnerEmail == request.auth.token.email
+            || data.bookingOwnerEmail == request.auth.token.email.lower()
+          )
+        )
       );
     }
 
@@ -480,8 +490,12 @@ service cloud.firestore {
     }
 
     match /bookings/{bookingId} {
-      // Owner-isolated or Admin read/list for PII protection
-      allow get: if isValidId(bookingId) && (isBookingOwner(existing()) || isAdmin());
+      // Owner-isolated or Admin read/list for PII protection; verified users can observe non-existent docs so deleted bookings clear cleanly
+      allow get: if isValidId(bookingId) && (
+        (isVerifiedUser() && resource == null)
+        || isBookingOwner(existing())
+        || isAdmin()
+      );
       allow list: if isBookingOwner(resource.data) || isAdmin();
 
       // Public/Customer creates new bookings locked to status='pending' (or legacy 'new') & request.time;
@@ -506,21 +520,35 @@ service cloud.firestore {
           )
         );
 
-      // Strictly Admin-only update with immutable referenceId/createdAt & explicit allowlist
+      // Tier 1: Admin full update with immutable referenceId/createdAt & explicit allowlist
+      // Tier 2: Verified booking owner may cancel their own pending/confirmed booking (status & updatedAt only)
       allow update: if isVerifiedUser() && isValidId(bookingId)
         && isValidBookingBase(incoming())
         && incoming().referenceId == existing().referenceId
         && incoming().createdAt == existing().createdAt
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'riderName', 'contactEmail', 'contactPhone', 'scooterModel', 'address',
-          'preferredDay', 'bookingDate', 'preferredWindow',
-          'serviceIds', 'serviceTitles', 'estimatedLaborLabel', 'estimatedMinutes',
-          'notes', 'adminNotes', 'status', 'customerUid',
-          'confirmationSentAt', 'confirmationMessageId', 'updatedAt'
-        ])
-        && isAdmin();
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'riderName', 'contactEmail', 'contactPhone', 'scooterModel', 'address',
+              'preferredDay', 'bookingDate', 'preferredWindow',
+              'serviceIds', 'serviceTitles', 'estimatedLaborLabel', 'estimatedMinutes',
+              'notes', 'adminNotes', 'status', 'customerUid',
+              'confirmationSentAt', 'confirmationMessageId', 'updatedAt'
+            ])
+          ) || (
+            isBookingOwner(existing())
+            && existing().status in ['pending', 'confirmed', 'new']
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
 
-      allow delete: if isVerifiedUser() && isValidId(bookingId) && isAdmin();
+      // Admin may delete any booking; verified owner may delete their own pending or cancelled booking
+      allow delete: if isVerifiedUser() && isValidId(bookingId) && (
+        isAdmin()
+        || (isBookingOwner(existing()) && existing().status in ['pending', 'cancelled', 'new'])
+      );
 
       // Nested two-way booking messages & live updates timeline
       match /messages/{messageId} {
@@ -541,7 +569,16 @@ service cloud.firestore {
             )
           );
         allow update: if false;
-        allow delete: if isVerifiedUser() && isValidId(bookingId) && isValidId(messageId) && isAdmin();
+        allow delete: if isVerifiedUser() && isValidId(bookingId) && isValidId(messageId) && (
+          isAdmin()
+          || (
+            isMessageOwner(existing())
+            && (
+              !exists(/databases/$(database)/documents/bookings/$(bookingId))
+              || get(/databases/$(database)/documents/bookings/$(bookingId)).data.status in ['pending', 'cancelled', 'new']
+            )
+          )
+        );
       }
     }
 

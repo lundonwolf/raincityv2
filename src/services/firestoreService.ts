@@ -4,6 +4,7 @@ import {
   deleteField,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   orderBy,
   query,
@@ -37,6 +38,10 @@ import {
   isValidDateKey,
 } from '../utils/bookingDates';
 import { normalizeBookingStatusValue } from '../utils/bookingStatus';
+import {
+  getCustomerEmailQueryVariants,
+  normalizeBookingEmail,
+} from '../utils/bookingSync';
 import { isValidFirestoreDocId } from '../utils/bookingMessageHelpers';
 import { isValidSnippetPlacement } from '../utils/codeSnippets';
 import {
@@ -250,7 +255,7 @@ export async function importAdminBooking(payload: AdminImportBookingPayload): Pr
   const docBody: Record<string, unknown> = {
     referenceId: safeRef,
     riderName: trimStr(payload.riderName, 100),
-    contactEmail: trimStr(payload.contactEmail, 120),
+    contactEmail: trimStr(normalizeBookingEmail(payload.contactEmail), 120),
     contactPhone: trimStr(payload.contactPhone, 32),
     scooterModel: trimStr(payload.scooterModel, 120),
     address: trimStr(payload.address, 200),
@@ -448,60 +453,58 @@ export function subscribeAdminBookings(
 export function subscribeCustomerBookings(
   uid: string,
   email: string,
-  onData: (bookings: BookingRecord[]) => void,
+  onData: (bookings: BookingRecord[], meta: { loaded: boolean }) => void,
   onError?: (err: Error) => void,
 ): Unsubscribe {
-  const byUidMap = new Map<string, BookingRecord>();
-  const byEmailMap = new Map<string, BookingRecord>();
+  const emailVariants = getCustomerEmailQueryVariants(email);
+  const queries = [
+    query(collection(db, 'bookings'), where('customerUid', '==', uid)),
+    ...emailVariants.map((variant) =>
+      query(collection(db, 'bookings'), where('contactEmail', '==', variant)),
+    ),
+  ];
+
+  const maps = queries.map(() => new Map<string, BookingRecord>());
+  const settled = queries.map(() => false);
 
   const emitMerged = () => {
     const merged = new Map<string, BookingRecord>();
-    for (const [id, rec] of byEmailMap.entries()) merged.set(id, rec);
-    for (const [id, rec] of byUidMap.entries()) merged.set(id, rec);
+    for (let i = maps.length - 1; i >= 0; i -= 1) {
+      for (const [id, rec] of maps[i].entries()) {
+        merged.set(id, rec);
+      }
+    }
     const sorted = Array.from(merged.values()).sort(
       (a, b) => new Date(b.createdAtIso).getTime() - new Date(a.createdAtIso).getTime(),
     );
-    onData(sorted);
+    const loaded = settled.every(Boolean);
+    onData(sorted, { loaded });
   };
 
-  const qUid = query(collection(db, 'bookings'), where('customerUid', '==', uid));
-  const qEmail = query(collection(db, 'bookings'), where('contactEmail', '==', email));
-
-  const unsubUid = onSnapshot(
-    qUid,
-    (snap) => {
-      byUidMap.clear();
-      snap.docs.forEach((docSnap) => byUidMap.set(docSnap.id, mapBookingDoc(docSnap)));
-      emitMerged();
-    },
-    (error) => {
-      try {
-        handleFirestoreError(error, OperationType.LIST, 'bookings');
-      } catch (wrapped) {
-        if (onError && wrapped instanceof Error) onError(wrapped);
-      }
-    },
-  );
-
-  const unsubEmail = onSnapshot(
-    qEmail,
-    (snap) => {
-      byEmailMap.clear();
-      snap.docs.forEach((docSnap) => byEmailMap.set(docSnap.id, mapBookingDoc(docSnap)));
-      emitMerged();
-    },
-    (error) => {
-      try {
-        handleFirestoreError(error, OperationType.LIST, 'bookings');
-      } catch (wrapped) {
-        if (onError && wrapped instanceof Error) onError(wrapped);
-      }
-    },
+  const unsubscribers = queries.map((q, idx) =>
+    onSnapshot(
+      q,
+      (snap) => {
+        maps[idx].clear();
+        snap.docs.forEach((docSnap) => maps[idx].set(docSnap.id, mapBookingDoc(docSnap)));
+        settled[idx] = true;
+        emitMerged();
+      },
+      (error) => {
+        maps[idx].clear();
+        settled[idx] = true;
+        emitMerged();
+        try {
+          handleFirestoreError(error, OperationType.LIST, 'bookings');
+        } catch (wrapped) {
+          if (onError && wrapped instanceof Error) onError(wrapped);
+        }
+      },
+    ),
   );
 
   return () => {
-    unsubUid();
-    unsubEmail();
+    unsubscribers.forEach((unsub) => unsub());
   };
 }
 
@@ -528,7 +531,7 @@ export async function updateAdminBooking(
   const path = `bookings/${bookingId}`;
   const payload: Record<string, unknown> = {
     riderName: trimStr(updates.riderName, 100),
-    contactEmail: trimStr(updates.contactEmail, 120),
+    contactEmail: trimStr(normalizeBookingEmail(updates.contactEmail), 120),
     contactPhone: trimStr(updates.contactPhone, 32),
     scooterModel: trimStr(updates.scooterModel, 120),
     address: trimStr(updates.address, 200),
@@ -655,49 +658,99 @@ export async function saveUserAccount(
   }
 }
 
+function mapBookingMessageDoc(
+  bookingId: string,
+  docSnap: QueryDocumentSnapshot,
+): BookingMessageRecord {
+  const d = docSnap.data();
+  return {
+    id: docSnap.id,
+    bookingId: String(d.bookingId ?? bookingId),
+    bookingOwnerEmail: String(d.bookingOwnerEmail ?? ''),
+    bookingOwnerUid: String(d.bookingOwnerUid ?? ''),
+    senderUid: String(d.senderUid ?? ''),
+    senderRole: d.senderRole === 'admin' ? ('admin' as const) : ('customer' as const),
+    senderName: String(d.senderName ?? ''),
+    messageType: (d.messageType ?? 'chat') as BookingMessageType,
+    body: String(d.body ?? ''),
+    createdAtIso: toIsoString(d.createdAt),
+  };
+}
+
 export function subscribeBookingMessages(
   bookingId: string,
-  viewer: { role: 'admin' } | { role: 'customer'; email: string },
+  viewer: { role: 'admin' } | { role: 'customer'; email: string; uid?: string },
   onData: (messages: BookingMessageRecord[]) => void,
   onError?: (err: Error) => void,
 ): Unsubscribe {
   const path = `bookings/${bookingId}/messages`;
   const messagesRef = collection(db, 'bookings', bookingId, 'messages');
-  const q =
-    viewer.role === 'admin'
-      ? query(messagesRef, orderBy('createdAt', 'asc'))
-      : query(messagesRef, where('bookingOwnerEmail', '==', viewer.email));
 
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const list: BookingMessageRecord[] = snapshot.docs
-        .map((docSnap) => {
-          const d = docSnap.data();
-          return {
-            id: docSnap.id,
-            bookingId: String(d.bookingId ?? bookingId),
-            bookingOwnerEmail: String(d.bookingOwnerEmail ?? ''),
-            bookingOwnerUid: String(d.bookingOwnerUid ?? ''),
-            senderUid: String(d.senderUid ?? ''),
-            senderRole: d.senderRole === 'admin' ? ('admin' as const) : ('customer' as const),
-            senderName: String(d.senderName ?? ''),
-            messageType: (d.messageType ?? 'chat') as BookingMessageType,
-            body: String(d.body ?? ''),
-            createdAtIso: toIsoString(d.createdAt),
-          };
-        })
-        .sort((a, b) => new Date(a.createdAtIso).getTime() - new Date(b.createdAtIso).getTime());
-      onData(list);
-    },
-    (error) => {
-      try {
-        handleFirestoreError(error, OperationType.LIST, path);
-      } catch (wrapped) {
-        if (onError && wrapped instanceof Error) onError(wrapped);
-      }
-    },
+  if (viewer.role === 'admin') {
+    const q = query(messagesRef, orderBy('createdAt', 'asc'));
+    return onSnapshot(
+      q,
+      (snapshot) => {
+        const list = snapshot.docs
+          .map((docSnap) => mapBookingMessageDoc(bookingId, docSnap))
+          .sort((a, b) => new Date(a.createdAtIso).getTime() - new Date(b.createdAtIso).getTime());
+        onData(list);
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.LIST, path);
+        } catch (wrapped) {
+          if (onError && wrapped instanceof Error) onError(wrapped);
+        }
+      },
+    );
+  }
+
+  const emailVariants = getCustomerEmailQueryVariants(viewer.email);
+  const queries = [
+    ...emailVariants.map((variant) =>
+      query(messagesRef, where('bookingOwnerEmail', '==', variant)),
+    ),
+    ...(viewer.uid ? [query(messagesRef, where('bookingOwnerUid', '==', viewer.uid))] : []),
+  ];
+
+  const maps = queries.map(() => new Map<string, BookingMessageRecord>());
+  const emitMerged = () => {
+    const merged = new Map<string, BookingMessageRecord>();
+    for (const m of maps) {
+      for (const [id, msg] of m.entries()) merged.set(id, msg);
+    }
+    const sorted = Array.from(merged.values()).sort(
+      (a, b) => new Date(a.createdAtIso).getTime() - new Date(b.createdAtIso).getTime(),
+    );
+    onData(sorted);
+  };
+
+  const unsubscribers = queries.map((q, idx) =>
+    onSnapshot(
+      q,
+      (snapshot) => {
+        maps[idx].clear();
+        snapshot.docs.forEach((docSnap) =>
+          maps[idx].set(docSnap.id, mapBookingMessageDoc(bookingId, docSnap)),
+        );
+        emitMerged();
+      },
+      (error) => {
+        maps[idx].clear();
+        emitMerged();
+        try {
+          handleFirestoreError(error, OperationType.LIST, path);
+        } catch (wrapped) {
+          if (onError && wrapped instanceof Error) onError(wrapped);
+        }
+      },
+    ),
   );
+
+  return () => {
+    unsubscribers.forEach((unsub) => unsub());
+  };
 }
 
 export async function sendBookingMessage(payload: {
@@ -746,6 +799,75 @@ export async function deleteBookingMessage(bookingId: string, messageId: string)
 
 export async function deleteAdminBooking(bookingId: string): Promise<void> {
   const path = `bookings/${bookingId}`;
+  // Best-effort cleanup of nested messages subcollection before deleting the parent booking document
+  try {
+    const msgSnap = await getDocs(collection(db, 'bookings', bookingId, 'messages'));
+    if (!msgSnap.empty) {
+      await Promise.all(
+        msgSnap.docs.map((msgDoc) =>
+          deleteDoc(doc(db, 'bookings', bookingId, 'messages', msgDoc.id)).catch(() => {}),
+        ),
+      );
+    }
+  } catch {
+    // Non-blocking: parent booking deletion must still proceed
+  }
+
+  try {
+    await deleteDoc(doc(db, 'bookings', bookingId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function cancelCustomerBooking(bookingId: string): Promise<void> {
+  const path = `bookings/${bookingId}`;
+  try {
+    await updateDoc(doc(db, 'bookings', bookingId), {
+      status: 'cancelled' as BookingStatus,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteCustomerBooking(
+  bookingId: string,
+  customerEmail: string,
+  customerUid?: string,
+): Promise<void> {
+  const path = `bookings/${bookingId}`;
+  // Best-effort owner-scoped cleanup of nested booking messages before deleting the booking
+  try {
+    const messagesRef = collection(db, 'bookings', bookingId, 'messages');
+    const messageIds = new Set<string>();
+    const emailVariants = getCustomerEmailQueryVariants(customerEmail);
+    const queries = [
+      ...emailVariants.map((variant) =>
+        query(messagesRef, where('bookingOwnerEmail', '==', variant)),
+      ),
+      ...(customerUid ? [query(messagesRef, where('bookingOwnerUid', '==', customerUid))] : []),
+    ];
+    for (const q of queries) {
+      try {
+        const snap = await getDocs(q);
+        snap.docs.forEach((d) => messageIds.add(d.id));
+      } catch {
+        // Ignore individual query fallback errors
+      }
+    }
+    if (messageIds.size > 0) {
+      await Promise.all(
+        Array.from(messageIds).map((msgId) =>
+          deleteDoc(doc(db, 'bookings', bookingId, 'messages', msgId)).catch(() => {}),
+        ),
+      );
+    }
+  } catch {
+    // Non-blocking: booking deletion still proceeds
+  }
+
   try {
     await deleteDoc(doc(db, 'bookings', bookingId));
   } catch (error) {
