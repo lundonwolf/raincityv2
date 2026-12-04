@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -33,9 +33,10 @@ import type {
   SiteSettings,
   UserAccountRecord,
 } from '../data/scooterData';
-import { auth, googleProvider } from '../lib/firebase';
+import { auth, BOOTSTRAPPED_ADMIN_EMAILS, googleProvider } from '../lib/firebase';
 import {
   cancelCustomerBooking,
+  checkIsAdminDocument,
   deleteCustomerBooking,
   saveUserAccount,
   subscribeCustomerBookings,
@@ -45,6 +46,7 @@ import type { AppRoute } from '../types/routes';
 import { formatConfirmationTimestamp } from '../utils/bookingConfirmation';
 import { formatBookingDate } from '../utils/bookingDates';
 import {
+  isBootstrappedAdminAccount,
   mapFirebaseAuthError,
   validateEmailAuthInput,
   type EmailAuthMode,
@@ -89,6 +91,7 @@ export function CustomerAccountPortal({
   const [user, setUser] = useState<User | null>(null);
   const [emailVerified, setEmailVerified] = useState(false);
   const [authReady, setAuthReady] = useState(false);
+  const [redirectingToAdmin, setRedirectingToAdmin] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState('');
   const [authNotice, setAuthNotice] = useState('');
@@ -125,18 +128,69 @@ export function CustomerAccountPortal({
   const [profileSavedToast, setProfileSavedToast] = useState('');
   const [dataError, setDataError] = useState('');
 
+  const onNavigateRef = useRef(onNavigate);
+  onNavigateRef.current = onNavigate;
+
+  const routeAdminIfAuthorized = async (candidate: User | null): Promise<boolean> => {
+    if (!candidate || !candidate.emailVerified) {
+      return false;
+    }
+    if (isBootstrappedAdminAccount(candidate.email, true, BOOTSTRAPPED_ADMIN_EMAILS)) {
+      setRedirectingToAdmin(true);
+      onNavigateRef.current('/admin');
+      return true;
+    }
+    const hasAdminDoc = await checkIsAdminDocument(candidate.uid);
+    if (hasAdminDoc) {
+      setRedirectingToAdmin(true);
+      onNavigateRef.current('/admin');
+      return true;
+    }
+    return false;
+  };
+
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (nextUser) => {
+    let active = true;
+    const unsub = onAuthStateChanged(auth, async (nextUser) => {
+      if (!active) return;
+      setAuthError('');
+
+      if (nextUser && nextUser.emailVerified) {
+        const isBootstrapped = isBootstrappedAdminAccount(
+          nextUser.email,
+          true,
+          BOOTSTRAPPED_ADMIN_EMAILS,
+        );
+        if (isBootstrapped) {
+          setRedirectingToAdmin(true);
+          setAuthReady(true);
+          onNavigateRef.current('/admin');
+          return;
+        }
+        const hasAdminDoc = await checkIsAdminDocument(nextUser.uid);
+        if (!active) return;
+        if (hasAdminDoc) {
+          setRedirectingToAdmin(true);
+          setAuthReady(true);
+          onNavigateRef.current('/admin');
+          return;
+        }
+      }
+
+      if (!active) return;
+      setRedirectingToAdmin(false);
       setUser(nextUser);
       setEmailVerified(Boolean(nextUser?.emailVerified));
       setAuthReady(true);
-      setAuthError('');
     });
-    return () => unsub();
+    return () => {
+      active = false;
+      unsub();
+    };
   }, []);
 
   useEffect(() => {
-    if (!authReady || !user || !user.email || !emailVerified) {
+    if (!authReady || redirectingToAdmin || !user || !user.email || !emailVerified) {
       setBookings([]);
       setBookingsLoaded(false);
       setSelectedBookingId(null);
@@ -176,7 +230,7 @@ export function CustomerAccountPortal({
       unsubBookings();
       unsubAccount();
     };
-  }, [authReady, user, emailVerified]);
+  }, [authReady, redirectingToAdmin, user, emailVerified]);
 
   // Clear stale cached booking confirmation in localStorage if admin deleted it in Firestore
   useEffect(() => {
@@ -291,6 +345,9 @@ export function CustomerAccountPortal({
       await current.getIdToken(true);
       const isNowVerified = Boolean(auth.currentUser?.emailVerified);
       setEmailVerified(isNowVerified);
+      if (isNowVerified && (await routeAdminIfAuthorized(auth.currentUser))) {
+        return;
+      }
       if (!isNowVerified) {
         setAuthNotice(
           `We haven't seen verification for ${current.email} yet. Click the link in your inbox (check spam/junk) and tap Continue again.`,
@@ -389,12 +446,14 @@ export function CustomerAccountPortal({
     }
   };
 
-  if (!authReady) {
+  if (!authReady || redirectingToAdmin) {
     return (
       <section className="py-20">
         <div className="max-w-md mx-auto px-5 text-center space-y-3">
           <Loader2 className="w-6 h-6 animate-spin text-accent mx-auto" aria-hidden="true" />
-          <p className="font-mono text-xs text-[#A1A1AA]">LOADING RIDER ACCOUNT...</p>
+          <p className="font-mono text-xs text-[#A1A1AA]">
+            {redirectingToAdmin ? 'OPENING ADMIN CONSOLE...' : 'LOADING RIDER ACCOUNT...'}
+          </p>
         </div>
       </section>
     );

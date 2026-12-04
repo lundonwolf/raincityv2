@@ -27,6 +27,16 @@ export function normalizeEmailAddress(email: string): string {
   return email.trim().toLowerCase();
 }
 
+export function isBootstrappedAdminAccount(
+  email: string | null | undefined,
+  emailVerified: boolean,
+  allowlist: readonly string[],
+): boolean {
+  if (!emailVerified || !email) return false;
+  const normalized = normalizeEmailAddress(email);
+  return allowlist.some((allowed) => normalizeEmailAddress(allowed) === normalized);
+}
+
 export function validateEmailAuthInput(
   mode: EmailAuthMode,
   input: EmailAuthInput,

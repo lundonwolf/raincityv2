@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  isBootstrappedAdminAccount,
   mapFirebaseAuthError,
   normalizeEmailAddress,
   validateEmailAuthInput,
@@ -75,3 +76,14 @@ test('mapFirebaseAuthError converts Firebase auth error codes to user-friendly g
   );
   assert.equal(mapFirebaseAuthError(new Error('Custom error')), 'Custom error');
 });
+
+test('isBootstrappedAdminAccount matches verified allowlisted emails case-insensitively and blocks others', () => {
+  const allowlist = ['lundonwolf@gmail.com'];
+  assert.equal(isBootstrappedAdminAccount('Lundonwolf@gmail.com', true, allowlist), true);
+  assert.equal(isBootstrappedAdminAccount('  lundonwolf@GMAIL.com ', true, allowlist), true);
+  assert.equal(isBootstrappedAdminAccount('lundonwolf@gmail.com', false, allowlist), false);
+  assert.equal(isBootstrappedAdminAccount('rider@gmail.com', true, allowlist), false);
+  assert.equal(isBootstrappedAdminAccount(null, true, allowlist), false);
+  assert.equal(isBootstrappedAdminAccount(undefined, true, allowlist), false);
+});
+

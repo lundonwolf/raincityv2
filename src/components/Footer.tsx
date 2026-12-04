@@ -56,8 +56,8 @@ export function Footer({ settings, onNavigate }: FooterProps) {
             </div>
           </nav>
 
-          <nav aria-label="Policy and admin links" className="space-y-2.5">
-            <div className="font-mono text-[11px] text-[#64748B]">POLICIES & ADMIN</div>
+          <nav aria-label="Policy links" className="space-y-2.5">
+            <div className="font-mono text-[11px] text-[#64748B]">POLICIES</div>
             <div className="flex flex-col gap-2 text-[#94A3B8]">
               <a href="/warranty" onClick={(e) => go(e, '/warranty')} className="hover:text-[#EEF4FF]">
                 Warranty & Returns
@@ -67,9 +67,6 @@ export function Footer({ settings, onNavigate }: FooterProps) {
               </a>
               <a href="/privacy" onClick={(e) => go(e, '/privacy')} className="hover:text-[#EEF4FF]">
                 Privacy Policy
-              </a>
-              <a href="/admin" onClick={(e) => go(e, '/admin')} className="hover:text-accent-soft">
-                Admin Console
               </a>
             </div>
           </nav>
