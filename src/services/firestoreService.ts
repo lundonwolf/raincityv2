@@ -33,7 +33,7 @@ import {
   type TimeWindow,
   type UserAccountRecord,
 } from '../data/scooterData';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
   isValidDateKey,
 } from '../utils/bookingDates';
@@ -79,8 +79,13 @@ export function subscribeSiteSettings(
     homePricing: null,
     reviewsPolicies: null,
   };
+  const loadedDocs = new Set<SiteSettingsDocId>();
 
   const emitMerged = () => {
+    // Wait until all 4 split docs report their initial snapshot so partial loads never flash defaults
+    if (loadedDocs.size < SITE_SETTINGS_DOC_IDS.length) {
+      return;
+    }
     onData(mergeSiteSettingsDocs(docState));
   };
 
@@ -88,13 +93,16 @@ export function subscribeSiteSettings(
     onSnapshot(
       doc(db, 'siteSettings', docId),
       (snap) => {
+        if (!snap.exists() && snap.metadata.fromCache) {
+          return;
+        }
         docState[docId] = snap.exists() ? (snap.data() as Record<string, unknown>) : null;
+        loadedDocs.add(docId);
         emitMerged();
       },
       (error) => {
         console.warn(`SiteSettings (${docId}) listener fallback:`, error.message);
-        docState[docId] = null;
-        emitMerged();
+        // Preserve already-bootstrapped SSR/cached settings instead of flashing hardcoded defaults
       },
     ),
   );
@@ -102,6 +110,15 @@ export function subscribeSiteSettings(
   return () => {
     unsubscribers.forEach((unsub) => unsub());
   };
+}
+
+async function refreshCurrentAdminServerCache(): Promise<void> {
+  try {
+    const idToken = await auth.currentUser?.getIdToken();
+    await refreshServerSeoCache(idToken);
+  } catch {
+    // Non-blocking: server cache also auto-refreshes after TTL
+  }
 }
 
 export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
@@ -126,6 +143,8 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
       }
     }),
   );
+
+  await refreshCurrentAdminServerCache();
 }
 
 export function subscribeServices(
@@ -136,6 +155,9 @@ export function subscribeServices(
     q,
     (snapshot) => {
       if (snapshot.empty) {
+        if (snapshot.metadata.fromCache) {
+          return;
+        }
         onData(SCOOTER_SERVICES);
         return;
       }
@@ -163,7 +185,7 @@ export function subscribeServices(
     },
     (error) => {
       console.warn('Services listener fallback:', error.message);
-      onData(SCOOTER_SERVICES);
+      // Preserve already-bootstrapped SSR/cached services instead of flashing hardcoded defaults
     },
   );
 }
@@ -195,6 +217,7 @@ export async function saveServiceItem(service: ScooterService): Promise<void> {
       sortOrder: Math.max(0, Math.min(100, Number(service.sortOrder) || 1)),
       updatedAt: serverTimestamp(),
     });
+    await refreshCurrentAdminServerCache();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
@@ -210,6 +233,7 @@ export async function deleteServiceItem(serviceId: string): Promise<void> {
   const path = `services/${serviceId}`;
   try {
     await deleteDoc(doc(db, 'services', serviceId));
+    await refreshCurrentAdminServerCache();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

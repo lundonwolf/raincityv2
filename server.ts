@@ -15,6 +15,7 @@ import {
 import { resolveSafeOrigin, SlidingWindowRateLimiter } from './server/securityGuards';
 import { getLiveSeoRuntime, invalidateSeoRuntimeCache } from './server/seoRuntime';
 import { formatGeminiErrorMessage } from './src/utils/assistantUtils';
+import { injectBootstrapIntoHtml } from './src/utils/bootstrapState';
 import { detectImageMagicType, MAX_HERO_UPLOAD_BYTES } from './src/utils/heroImage';
 import { applyRouteSeoToHtml, buildSitemapXml } from './src/utils/seoMetadata';
 import {
@@ -581,11 +582,22 @@ async function startServer() {
         const origin = getSafeRequestOrigin(req);
         const seo = await getLiveSeoRuntime();
         html = applyRouteSeoToHtml(html, req.path, origin, seo.siteSettings, seo.services);
+        html = injectBootstrapIntoHtml(html, {
+          siteSettings: seo.siteSettings,
+          services: seo.services,
+          fromFirestore: seo.fromFirestore,
+        });
         html = injectHeadHtmlIntoTemplate(
           html,
           isAdminRequestPath(req.path) ? [] : seo.headFragments,
         );
-        res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).send(html);
+        res
+          .status(200)
+          .set({
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+          })
+          .send(html);
       } catch (err) {
         vite.ssrFixStacktrace(err as Error);
         next(err);
@@ -609,6 +621,11 @@ async function startServer() {
         const origin = getSafeRequestOrigin(req);
         const seo = await getLiveSeoRuntime();
         html = applyRouteSeoToHtml(html, req.path, origin, seo.siteSettings, seo.services);
+        html = injectBootstrapIntoHtml(html, {
+          siteSettings: seo.siteSettings,
+          services: seo.services,
+          fromFirestore: seo.fromFirestore,
+        });
         html = injectHeadHtmlIntoTemplate(
           html,
           isAdminRequestPath(req.path) ? [] : seo.headFragments,

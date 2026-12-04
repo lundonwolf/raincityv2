@@ -23,7 +23,9 @@ import { getLiveSeoRuntime } from './seoRuntime';
 const MAX_LIVE_SESSIONS_PER_IP = 3;
 const MAX_LIVE_SESSIONS_GLOBAL = 25;
 
-function getGeminiClient(): GoogleGenAI {
+export const GEMINI_LIVE_API_VERSION = 'v1beta';
+
+function getGeminiClient(apiVersion?: string): GoogleGenAI {
   const apiKey = (process.env.GEMINI_API_KEY ?? '').trim();
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured on the server.');
@@ -31,6 +33,7 @@ function getGeminiClient(): GoogleGenAI {
 
   return new GoogleGenAI({
     apiKey,
+    ...(apiVersion ? { apiVersion } : {}),
     httpOptions: {
       headers: {
         'User-Agent': 'aistudio-build',
@@ -141,6 +144,10 @@ export async function streamScooterChat(
         await sleep(500 * attempt);
         continue;
       }
+      console.error(
+        `[Gemini Chat] model=${request.model} failed:`,
+        err instanceof Error ? err.message : String(err),
+      );
       throw err;
     }
   }
@@ -262,7 +269,7 @@ export function attachLiveVoiceWebSocket(httpServer: HttpServer): void {
 
       let ai: GoogleGenAI;
       try {
-        ai = getGeminiClient();
+        ai = getGeminiClient(GEMINI_LIVE_API_VERSION);
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Server configuration error';
         safeSendWs(clientWs, { type: 'error', message: formatGeminiErrorMessage(message) });
@@ -270,6 +277,15 @@ export function attachLiveVoiceWebSocket(httpServer: HttpServer): void {
       }
 
       const voiceName = resolveLiveVoice(voiceRaw);
+      let readySent = false;
+      let errorSent = false;
+
+      const sendLiveError = (rawMessage: string) => {
+        if (closed || errorSent) return;
+        errorSent = true;
+        console.error('[Gemini Live] session error:', rawMessage);
+        safeSendWs(clientWs, { type: 'error', message: formatGeminiErrorMessage(rawMessage) });
+      };
 
       sessionPromise = getLiveSeoRuntime()
         .then((runtime) => {
@@ -295,11 +311,6 @@ export function attachLiveVoiceWebSocket(httpServer: HttpServer): void {
               systemInstruction,
             },
             callbacks: {
-              onopen: () => {
-                if (!closed) {
-                  safeSendWs(clientWs, { type: 'ready', voiceName, model: 'gemini-3.8-live' });
-                }
-              },
               onmessage: (message: LiveServerMessage) => {
                 if (closed) return;
                 const serverContent = message.serverContent;
@@ -344,10 +355,17 @@ export function attachLiveVoiceWebSocket(httpServer: HttpServer): void {
                   typeof (event as { message?: unknown })?.message === 'string'
                     ? (event as { message: string }).message
                     : 'Live voice session encountered a connection error.';
-                safeSendWs(clientWs, { type: 'error', message: formatGeminiErrorMessage(detail) });
+                sendLiveError(detail);
               },
-              onclose: () => {
-                if (!closed) {
+              onclose: (event) => {
+                const closeCode = (event as { code?: number })?.code;
+                const closeReason =
+                  typeof (event as { reason?: unknown })?.reason === 'string'
+                    ? (event as { reason: string }).reason.trim()
+                    : '';
+                if (!closed && closeReason && closeCode !== 1000 && closeCode !== 1005) {
+                  sendLiveError(closeReason);
+                } else if (!closed && !errorSent) {
                   safeSendWs(clientWs, { type: 'closed' });
                 }
                 cleanupSession();
@@ -365,16 +383,15 @@ export function attachLiveVoiceWebSocket(httpServer: HttpServer): void {
             return session;
           }
           activeSession = session;
+          if (!readySent) {
+            readySent = true;
+            safeSendWs(clientWs, { type: 'ready', voiceName, model: 'gemini-3.8-live' });
+          }
           return session;
         })
         .catch((err) => {
-          if (!closed) {
-            const message = err instanceof Error ? err.message : String(err);
-            safeSendWs(clientWs, {
-              type: 'error',
-              message: formatGeminiErrorMessage(message),
-            });
-          }
+          const message = err instanceof Error ? err.message : String(err);
+          sendLiveError(message);
           cleanupSession();
           throw err;
         });

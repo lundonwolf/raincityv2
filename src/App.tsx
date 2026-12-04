@@ -15,8 +15,6 @@ import { GlobalSnippetsHost } from './components/GlobalSnippetsHost';
 import { SiteBannerSlots } from './components/SiteBannerSlots';
 import {
   DEFAULT_CODE_SNIPPETS,
-  DEFAULT_SITE_SETTINGS,
-  SCOOTER_SERVICES,
   type CodeSnippetRecord,
   type ScooterService,
   type ServiceCategory,
@@ -41,6 +39,10 @@ import {
   type SeoVerificationSettings,
 } from './utils/seoVerification';
 import { applyThemePaletteToDocument } from './utils/themePalettes';
+import {
+  readInitialBootstrapData,
+  writeClientSiteCache,
+} from './utils/bootstrapState';
 import { shouldClearConfirmedBookingOnDelete } from './utils/bookingSync';
 
 const STORAGE_KEY_BOOKING = 'rain_city_scooter_confirmed_booking_v2';
@@ -62,11 +64,13 @@ export default function App() {
   const [currentRoute, setCurrentRoute] = useState<AppRoute>(() =>
     normalizeRoute(window.location.pathname),
   );
-  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
+  const [initialBootstrap] = useState(() => readInitialBootstrapData());
+  const [settings, setSettings] = useState<SiteSettings>(initialBootstrap.siteSettings);
   const [seoSettings, setSeoSettings] = useState<SeoVerificationSettings>(
     DEFAULT_SEO_VERIFICATION_SETTINGS,
   );
-  const [services, setServices] = useState<ScooterService[]>(SCOOTER_SERVICES);
+  const [services, setServices] = useState<ScooterService[]>(initialBootstrap.services);
+  const [hasLiveFirestoreSync, setHasLiveFirestoreSync] = useState(false);
   const [codeSnippets, setCodeSnippets] = useState<CodeSnippetRecord[]>(DEFAULT_CODE_SNIPPETS);
   const [codeSnippetsFromFirestore, setCodeSnippetsFromFirestore] = useState(false);
   const [quotaExceeded, setQuotaExceeded] = useState(false);
@@ -139,9 +143,15 @@ export default function App() {
 
   // Subscribe to public Firestore SiteSettings, SEO Verification, Services & Code Snippets so admin edits reflect live
   useEffect(() => {
-    const unsubSettings = subscribeSiteSettings(setSettings);
+    const unsubSettings = subscribeSiteSettings((nextSettings) => {
+      setSettings(nextSettings);
+      setHasLiveFirestoreSync(true);
+    });
     const unsubSeo = subscribeSeoVerificationSettings(setSeoSettings);
-    const unsubServices = subscribeServices(setServices);
+    const unsubServices = subscribeServices((nextServices) => {
+      setServices(nextServices);
+      setHasLiveFirestoreSync(true);
+    });
     const unsubSnippets = subscribeCodeSnippets((nextSnippets, fromFirestore) => {
       setCodeSnippets(nextSnippets);
       setCodeSnippetsFromFirestore(fromFirestore);
@@ -153,6 +163,12 @@ export default function App() {
       unsubSnippets();
     };
   }, []);
+
+  // Persist live Firestore settings & services locally as an instant offline/timeout fallback
+  useEffect(() => {
+    if (!hasLiveFirestoreSync) return;
+    writeClientSiteCache(settings, services);
+  }, [hasLiveFirestoreSync, settings, services]);
 
   // Apply the active admin-configured cockpit color palette to :root CSS custom properties
   useEffect(() => {

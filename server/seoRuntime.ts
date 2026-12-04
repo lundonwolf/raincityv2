@@ -48,6 +48,7 @@ export interface LiveSeoRuntimeData {
   headFragments: string[];
   siteSettings: SiteSettings;
   services: ScooterService[];
+  fromFirestore: boolean;
   fetchedAtMs: number;
 }
 
@@ -264,6 +265,7 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     headFragments: [],
     siteSettings: DEFAULT_SITE_SETTINGS,
     services: SCOOTER_SERVICES,
+    fromFirestore: false,
     fetchedAtMs: Date.now(),
   };
 
@@ -342,12 +344,17 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     .filter((svc): svc is ScooterService => svc !== null)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title));
 
+  const fromFirestore = Boolean(
+    mainDoc || availDoc || homePricingDoc || reviewsDoc || parsedServices.length > 0,
+  );
+
   return {
     robotsTxt,
     adsTxt,
     headFragments,
     siteSettings,
     services: parsedServices.length > 0 ? parsedServices : SCOOTER_SERVICES,
+    fromFirestore,
     fetchedAtMs: Date.now(),
   };
 }

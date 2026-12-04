@@ -5,7 +5,7 @@ import {
   isAllowedWebSocketOrigin,
   resolveSafeOrigin,
 } from './securityGuards';
-import { parseChatRequestBody } from './geminiAssistant';
+import { GEMINI_LIVE_API_VERSION, parseChatRequestBody } from './geminiAssistant';
 
 test('SlidingWindowRateLimiter enforces per-IP limits and resets after window expires', () => {
   const limiter = new SlidingWindowRateLimiter({ maxRequests: 2, windowMs: 10_000 });
@@ -82,4 +82,9 @@ test('parseChatRequestBody ignores untrusted client-supplied systemInstruction o
   assert.equal(parsed.model, 'gemini-3.1-flash-lite');
   assert.equal('systemInstruction' in parsed, false);
 });
+
+test('Gemini Live voice endpoint pins apiVersion to v1beta for BidiGenerateContent compatibility', () => {
+  assert.equal(GEMINI_LIVE_API_VERSION, 'v1beta');
+});
+
 
