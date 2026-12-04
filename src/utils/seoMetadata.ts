@@ -4,8 +4,15 @@ import {
   type ScooterService,
   type SiteSettings,
 } from '../data/scooterData';
-import { normalizeRoute, type AppRoute } from '../types/routes';
+import { normalizeRoute, parseBlogSlugFromPath, type AppRoute } from '../types/routes';
 import { sanitizeHeroImageUrl } from './heroImage';
+
+export interface SitemapBlogEntry {
+  slug: string;
+  title: string;
+  summary: string;
+  publishedAt: string;
+}
 
 export interface RouteSeoMetadata {
   route: AppRoute;
@@ -13,7 +20,7 @@ export interface RouteSeoMetadata {
   description: string;
   canonicalPath: string;
   robots: 'index, follow' | 'noindex, nofollow';
-  ogType: 'website';
+  ogType: 'website' | 'article';
   ogImagePath: string;
 }
 
@@ -38,6 +45,7 @@ export const INDEXABLE_PUBLIC_ROUTES: {
   { path: '/', changefreq: 'weekly', priority: '1.0' },
   { path: '/pricing', changefreq: 'weekly', priority: '0.9' },
   { path: '/book', changefreq: 'weekly', priority: '0.9' },
+  { path: '/blog', changefreq: 'weekly', priority: '0.8' },
   { path: '/reviews', changefreq: 'weekly', priority: '0.8' },
   { path: '/warranty', changefreq: 'monthly', priority: '0.6' },
   { path: '/terms', changefreq: 'monthly', priority: '0.5' },
@@ -72,6 +80,7 @@ export function safeJsonLdSerialize(data: unknown): string {
 export function getRouteSeoMetadata(
   pathname: string,
   settingsInput?: Partial<SiteSettings>,
+  blogEntries?: readonly SitemapBlogEntry[],
 ): RouteSeoMetadata {
   const route = normalizeRoute(pathname);
   const settings: SiteSettings = { ...DEFAULT_SITE_SETTINGS, ...(settingsInput ?? {}) };
@@ -79,7 +88,33 @@ export function getRouteSeoMetadata(
   const rate = settings.hourlyRate;
   const warrantyDays = settings.warrantyDays;
 
+  const blogSlug = parseBlogSlugFromPath(route);
+  if (blogSlug) {
+    const matchedPost = blogEntries?.find((entry) => entry.slug === blogSlug);
+    return {
+      route,
+      title: matchedPost ? `${matchedPost.title} — ${brand}` : `Workshop Log — ${brand}`,
+      description:
+        matchedPost?.summary ||
+        `Electric scooter repair write-ups, fault code diagnostics, service manuals, and rider guides from ${brand}.`,
+      canonicalPath: `/blog/${blogSlug}`,
+      robots: 'index, follow',
+      ogType: 'article',
+      ogImagePath: DEFAULT_OG_IMAGE_PATH,
+    };
+  }
+
   switch (route) {
+    case '/blog':
+      return {
+        route,
+        title: `Workshop Blog, Error Codes & Manuals — ${brand}`,
+        description: `Browse Seattle electric scooter repair job logs, dashboard error code lookups (Segway Ninebot, Apollo, Hiboy, Xiaomi), torque specs, and service manuals from ${brand}.`,
+        canonicalPath: '/blog',
+        robots: 'index, follow',
+        ogType: 'website',
+        ogImagePath: DEFAULT_OG_IMAGE_PATH,
+      };
     case '/pricing':
       return {
         route,
@@ -255,8 +290,9 @@ export function applyRouteSeoToHtml(
   origin: string,
   settingsInput?: Partial<SiteSettings>,
   servicesInput?: ScooterService[],
+  blogEntries?: readonly SitemapBlogEntry[],
 ): string {
-  const meta = getRouteSeoMetadata(pathname, settingsInput);
+  const meta = getRouteSeoMetadata(pathname, settingsInput, blogEntries);
   const cleanOrigin = origin.replace(/\/+$/, '');
   const canonicalUrl = `${cleanOrigin}${meta.canonicalPath}`;
   const ogImageUrl = resolveSeoImageUrl(settingsInput?.heroImageUrl, cleanOrigin);
@@ -370,24 +406,42 @@ export function applyRouteSeoToHtml(
 export function buildSitemapXml(
   origin: string,
   lastmodIso: string = new Date().toISOString().slice(0, 10),
+  blogEntries: readonly SitemapBlogEntry[] = [],
 ): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
   const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(lastmodIso)
     ? lastmodIso
     : new Date().toISOString().slice(0, 10);
 
-  const urlNodes = INDEXABLE_PUBLIC_ROUTES.map(
+  const staticNodes = INDEXABLE_PUBLIC_ROUTES.map(
     (entry) => `  <url>
     <loc>${escapeHtmlText(`${cleanOrigin}${entry.path}`)}</loc>
     <lastmod>${safeDate}</lastmod>
     <changefreq>${entry.changefreq}</changefreq>
     <priority>${entry.priority}</priority>
   </url>`,
-  ).join('\n');
+  );
+
+  const seenSlugs = new Set<string>();
+  const blogNodes: string[] = [];
+  for (const post of blogEntries) {
+    const cleanSlug = post.slug.trim().toLowerCase();
+    if (!cleanSlug || seenSlugs.has(cleanSlug) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(cleanSlug)) {
+      continue;
+    }
+    seenSlugs.add(cleanSlug);
+    const postDate = /^\d{4}-\d{2}-\d{2}$/.test(post.publishedAt) ? post.publishedAt : safeDate;
+    blogNodes.push(`  <url>
+    <loc>${escapeHtmlText(`${cleanOrigin}/blog/${cleanSlug}`)}</loc>
+    <lastmod>${postDate}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>`);
+  }
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urlNodes}
+${[...staticNodes, ...blogNodes].join('\n')}
 </urlset>
 `;
 }

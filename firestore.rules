@@ -371,6 +371,46 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidBlogPost(data) {
+      return data.keys().hasAll([
+          'id', 'slug', 'title', 'category', 'summary', 'content',
+          'scooterModels', 'errorCodes', 'tags',
+          'coverImageUrl', 'coverImageAlt', 'manualUrl', 'manualLabel',
+          'readTimeMinutes', 'status', 'featured', 'authorName', 'publishedAt',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'slug', 'title', 'category', 'summary', 'content',
+          'scooterModels', 'errorCodes', 'tags',
+          'coverImageUrl', 'coverImageAlt', 'manualUrl', 'manualLabel',
+          'readTimeMinutes', 'status', 'featured', 'authorName', 'publishedAt',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id.size() >= 2 && data.id.size() <= 80
+        && data.slug is string
+        && data.slug.size() >= 2 && data.slug.size() <= 80
+        && data.slug.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$')
+        && isNonEmptyString(data.title, 3, 140)
+        && data.category in ['repair-job', 'error-codes', 'manual', 'guide']
+        && isNonEmptyString(data.summary, 10, 360)
+        && isNonEmptyString(data.content, 10, 15000)
+        && isOptionalStringList(data.scooterModels, 12, 80)
+        && isOptionalStringList(data.errorCodes, 20, 40)
+        && isOptionalStringList(data.tags, 12, 40)
+        && isOptionalString(data.coverImageUrl, 500)
+        && isOptionalString(data.coverImageAlt, 200)
+        && isOptionalString(data.manualUrl, 500)
+        && isOptionalString(data.manualLabel, 100)
+        && data.readTimeMinutes is number && data.readTimeMinutes >= 1 && data.readTimeMinutes <= 60
+        && data.status in ['published', 'draft']
+        && data.featured is bool
+        && isNonEmptyString(data.authorName, 2, 80)
+        && isValidDateKey(data.publishedAt)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     function isValidAdminUser(data) {
       return data.keys().hasAll(['email', 'role', 'createdAt'])
         && data.keys().hasOnly(['email', 'role', 'createdAt'])
@@ -609,6 +649,33 @@ service cloud.firestore {
         ])
         && isAdmin();
       allow delete: if isVerifiedUser() && isValidId(snippetId) && isAdmin();
+    }
+
+    match /blogPosts/{postId} {
+      // Published posts are publicly readable; drafts are strictly restricted to verified admins
+      allow get: if isValidId(postId) && (
+        (resource != null && existing().status == 'published')
+        || isAdmin()
+      );
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(postId)
+        && isValidBlogPost(incoming())
+        && incoming().id == postId
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedUser() && isValidId(postId)
+        && isValidBlogPost(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'title', 'category', 'summary', 'content',
+          'scooterModels', 'errorCodes', 'tags',
+          'coverImageUrl', 'coverImageAlt', 'manualUrl', 'manualLabel',
+          'readTimeMinutes', 'status', 'featured', 'authorName', 'publishedAt',
+          'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(postId) && isAdmin();
     }
 
     match /admins/{uid} {

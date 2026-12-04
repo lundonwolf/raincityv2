@@ -1,0 +1,680 @@
+import { useMemo, useState, type MouseEvent } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Check,
+  ExternalLink,
+  Search,
+  Share2,
+  Wrench,
+  X,
+} from 'lucide-react';
+import type { SiteSettings } from '../data/scooterData';
+import type { AppRoute } from '../types/routes';
+import { resolveBlogCoverImage } from '../utils/blogCoverAssets';
+import {
+  ALL_BLOG_CATEGORIES,
+  BLOG_CATEGORY_META,
+  filterBlogPosts,
+  formatBlogDate,
+  type BlogCategory,
+  type BlogPostRecord,
+} from '../utils/blogUtils';
+import { BlogArticleBody } from './BlogArticleBody';
+
+interface BlogSectionProps {
+  posts: BlogPostRecord[];
+  activeSlug: string | null;
+  settings: SiteSettings;
+  onNavigate: (route: AppRoute) => void;
+}
+
+function CoverPhoto({
+  post,
+  className,
+}: {
+  post: BlogPostRecord;
+  className?: string;
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const { src, alt } = resolveBlogCoverImage(post.coverImageUrl, post.coverImageAlt, post.title);
+
+  if (imgFailed) {
+    return (
+      <div
+        className={`flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0F172A] via-[#0B1220] to-[#05080F] p-6 text-center ${className ?? ''}`}
+      >
+        <Wrench className="w-6 h-6 text-accent-soft" aria-hidden="true" />
+        <span className="font-mono text-xs text-[#94A3B8]">
+          {BLOG_CATEGORY_META[post.category].label}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      onError={() => setImgFailed(true)}
+      className={`object-cover ${className ?? ''}`}
+    />
+  );
+}
+
+export function BlogSection({ posts, activeSlug, settings, onNavigate }: BlogSectionProps) {
+  const [selectedCategory, setSelectedCategory] = useState<BlogCategory | 'all'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [copiedSlug, setCopiedSlug] = useState('');
+
+  const publishedPosts = useMemo(
+    () => filterBlogPosts(posts, { status: 'published' }),
+    [posts],
+  );
+
+  const activePost = useMemo(() => {
+    if (!activeSlug) return null;
+    return publishedPosts.find((p) => p.slug === activeSlug || p.id === activeSlug) ?? null;
+  }, [publishedPosts, activeSlug]);
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<BlogCategory | 'all', number> = {
+      all: publishedPosts.length,
+      'repair-job': 0,
+      'error-codes': 0,
+      manual: 0,
+      guide: 0,
+    };
+    for (const post of publishedPosts) {
+      counts[post.category] += 1;
+    }
+    return counts;
+  }, [publishedPosts]);
+
+  const filteredPosts = useMemo(
+    () =>
+      filterBlogPosts(publishedPosts, {
+        category: selectedCategory,
+        query: searchQuery,
+        status: 'published',
+      }),
+    [publishedPosts, selectedCategory, searchQuery],
+  );
+
+  const relatedPosts = useMemo(() => {
+    if (!activePost) return [];
+    return publishedPosts
+      .filter((p) => p.id !== activePost.id)
+      .sort((a, b) => {
+        const aSameCat = a.category === activePost.category ? 0 : 1;
+        const bSameCat = b.category === activePost.category ? 0 : 1;
+        if (aSameCat !== bSameCat) return aSameCat - bSameCat;
+        return b.publishedAt.localeCompare(a.publishedAt);
+      })
+      .slice(0, 3);
+  }, [publishedPosts, activePost]);
+
+  const handleLinkNav = (event: MouseEvent<HTMLAnchorElement>, route: AppRoute) => {
+    event.preventDefault();
+    onNavigate(route);
+  };
+
+  const handleCopyPostUrl = async (slug: string) => {
+    const url = `${window.location.origin}/blog/${slug}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedSlug(slug);
+      window.setTimeout(() => setCopiedSlug(''), 2500);
+    } catch {
+      // Clipboard blocked in restricted iframe contexts
+    }
+  };
+
+  // Single post reader view (/blog/:slug)
+  if (activeSlug) {
+    if (!activePost) {
+      return (
+        <section aria-labelledby="blog-missing-heading" className="py-16 sm:py-24">
+          <div className="max-w-[820px] mx-auto px-5 sm:px-8 space-y-6">
+            <a
+              href="/blog"
+              onClick={(e) => handleLinkNav(e, '/blog')}
+              className="inline-flex items-center gap-2 text-sm text-[#94A3B8] hover:text-[#EEF4FF] transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              Back to Blog & Manuals
+            </a>
+            <div className="rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 p-8 space-y-4">
+              <p className="font-mono text-xs text-accent-soft">POST NOT FOUND</p>
+              <h1
+                id="blog-missing-heading"
+                className="text-2xl sm:text-3xl font-semibold text-[#F8FAFC] text-balance"
+              >
+                This workshop post is no longer published or has moved.
+              </h1>
+              <p className="text-sm text-[#94A3B8] leading-relaxed">
+                Browse all active repair logs, error code references, and scooter service manuals on
+                the main blog page.
+              </p>
+              <div className="pt-2 flex flex-wrap gap-3">
+                <a
+                  href="/blog"
+                  onClick={(e) => handleLinkNav(e, '/blog')}
+                  className="min-h-[42px] px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+                >
+                  Browse All Posts
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    const categoryMeta = BLOG_CATEGORY_META[activePost.category];
+    const hasSpecsBar =
+      activePost.scooterModels.length > 0 ||
+      activePost.errorCodes.length > 0 ||
+      activePost.manualUrl.length > 0;
+
+    return (
+      <article aria-labelledby="blog-article-heading" className="py-12 sm:py-16">
+        <div className="max-w-[920px] mx-auto px-5 sm:px-8 space-y-8">
+          {/* Top Bar: Back Link & Copy Link */}
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2EEFF]/10 pb-5">
+            <a
+              href="/blog"
+              onClick={(e) => handleLinkNav(e, '/blog')}
+              className="min-h-[40px] inline-flex items-center gap-2 text-sm font-medium text-[#94A3B8] hover:text-[#EEF4FF] transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              All Workshop Posts
+            </a>
+
+            <button
+              type="button"
+              onClick={() => handleCopyPostUrl(activePost.slug)}
+              className="min-h-[40px] px-3.5 py-2 rounded-lg border border-[#E2EEFF]/14 hover:bg-white/[0.06] text-xs font-medium text-[#E2E8F0] inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {copiedSlug === activePost.slug ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
+                  Link Copied
+                </>
+              ) : (
+                <>
+                  <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  Copy Link
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Article Header (Zero-pill clean typographic metadata) */}
+          <header className="space-y-4">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono text-[#94A3B8]">
+              <span className="text-accent-soft">{categoryMeta.label}</span>
+              <span aria-hidden="true">·</span>
+              <time dateTime={activePost.publishedAt}>{formatBlogDate(activePost.publishedAt)}</time>
+              <span aria-hidden="true">·</span>
+              <span className="tabular-nums">{activePost.readTimeMinutes} min read</span>
+              <span aria-hidden="true">·</span>
+              <span>{activePost.authorName}</span>
+            </div>
+
+            <h1
+              id="blog-article-heading"
+              className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#F8FAFC] leading-[1.15] text-balance"
+            >
+              {activePost.title}
+            </h1>
+
+            <p className="text-base sm:text-lg text-[#94A3B8] leading-relaxed max-w-[68ch]">
+              {activePost.summary}
+            </p>
+          </header>
+
+          {/* Cover Photo */}
+          <div className="rounded-2xl overflow-hidden border border-[#E2EEFF]/12 bg-[#070B12] aspect-[16/9]">
+            <CoverPhoto post={activePost} className="w-full h-full" />
+          </div>
+
+          {/* Structured Reference Bar (Models, Error Codes, External Manual Link) */}
+          {hasSpecsBar && (
+            <div className="rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 p-5 sm:p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {activePost.scooterModels.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="font-mono text-[11px] text-[#94A3B8]">
+                      Applicable Scooter Models
+                    </div>
+                    <p className="text-sm text-[#EEF4FF] leading-relaxed">
+                      {activePost.scooterModels.join(' · ')}
+                    </p>
+                  </div>
+                )}
+
+                {activePost.errorCodes.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="font-mono text-[11px] text-[#94A3B8]">
+                      Indexed Error / Fault Codes
+                    </div>
+                    <p className="font-mono text-sm text-accent-soft tabular-nums leading-relaxed">
+                      {activePost.errorCodes.join('  /  ')}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {activePost.manualUrl && (
+                <div className="pt-3 border-t border-[#E2EEFF]/10 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <div className="font-mono text-[11px] text-[#94A3B8]">
+                      Attached Manual / Spec Sheet
+                    </div>
+                    <div className="text-sm text-[#EEF4FF]">
+                      {activePost.manualLabel || 'View External Service Manual'}
+                    </div>
+                  </div>
+                  <a
+                    href={activePost.manualUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[40px] px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    Open Document
+                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Main Structured Body */}
+          <div className="pt-2">
+            <BlogArticleBody content={activePost.content} />
+          </div>
+
+          {/* Tags line (unboxed metadata) */}
+          {activePost.tags.length > 0 && (
+            <div className="pt-6 border-t border-[#E2EEFF]/10 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono text-[#94A3B8]">
+              <span className="text-[#64748B]">Topics:</span>
+              {activePost.tags.map((tag, idx) => (
+                <span key={tag} className="inline-flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategory('all');
+                      setSearchQuery(tag);
+                      onNavigate('/blog');
+                    }}
+                    className="hover:text-[#EEF4FF] underline-offset-4 hover:underline cursor-pointer"
+                  >
+                    {tag}
+                  </button>
+                  {idx < activePost.tags.length - 1 && <span aria-hidden="true">·</span>}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* On-Site Repair CTA */}
+          <div className="rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div className="space-y-1.5">
+              <p className="font-mono text-xs text-accent-soft">Mobile Diagnostics & Repair</p>
+              <h2 className="text-xl font-semibold text-[#F8FAFC]">
+                Dealing with this issue on your scooter?
+              </h2>
+              <p className="text-sm text-[#94A3B8] max-w-xl">
+                {settings.businessName} comes to your doorstep across Seattle with zero travel fees
+                and a {settings.warrantyDays}-day workmanship warranty.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3 shrink-0">
+              <a
+                href="/book"
+                onClick={(e) => handleLinkNav(e, '/book')}
+                className="min-h-[44px] px-5 py-2.5 rounded-lg bg-accent hover:bg-accent-hover text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+              >
+                Book Mobile Repair
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+
+          {/* Related Posts */}
+          {relatedPosts.length > 0 && (
+            <section aria-labelledby="related-posts-heading" className="pt-4 space-y-5">
+              <h2
+                id="related-posts-heading"
+                className="text-lg font-semibold text-[#F8FAFC]"
+              >
+                More from the Workshop Log
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                {relatedPosts.map((rel) => (
+                  <a
+                    key={rel.id}
+                    href={`/blog/${rel.slug}`}
+                    onClick={(e) => handleLinkNav(e, `/blog/${rel.slug}`)}
+                    className="group rounded-xl bg-canvas-elevated border border-[#E2EEFF]/10 hover:border-[#E2EEFF]/25 p-5 flex flex-col justify-between gap-3 transition-colors"
+                  >
+                    <div className="space-y-2">
+                      <div className="text-xs font-mono text-[#94A3B8]">
+                        <span className="text-accent-soft">
+                          {BLOG_CATEGORY_META[rel.category].shortLabel}
+                        </span>
+                        <span aria-hidden="true"> · </span>
+                        <span>{formatBlogDate(rel.publishedAt)}</span>
+                      </div>
+                      <h3 className="text-sm font-semibold text-[#EEF4FF] group-hover:text-white leading-snug line-clamp-2">
+                        {rel.title}
+                      </h3>
+                    </div>
+                    <span className="text-xs font-medium text-accent-soft inline-flex items-center gap-1">
+                      Read Post
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      </article>
+    );
+  }
+
+  // Index View (/blog)
+  const isUnfiltered = selectedCategory === 'all' && searchQuery.trim() === '';
+  const featuredPost = isUnfiltered && filteredPosts.length > 0 ? filteredPosts[0] : null;
+  const gridPosts = featuredPost ? filteredPosts.slice(1) : filteredPosts;
+
+  return (
+    <section aria-labelledby="blog-index-heading" className="py-12 sm:py-16">
+      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 space-y-10">
+        {/* Page Header + Search & Category Filter Bar */}
+        <div className="space-y-6 border-b border-[#E2EEFF]/10 pb-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="space-y-3 max-w-2xl">
+              <p className="font-mono text-xs text-accent-soft">
+                Workshop Log · Jobs, Error Codes & Manuals
+              </p>
+              <h1
+                id="blog-index-heading"
+                className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#F8FAFC] leading-[1.1] text-balance"
+              >
+                Field Notes, Error Codes & Service Manuals.
+              </h1>
+              <p className="text-sm sm:text-base text-[#94A3B8] leading-relaxed">
+                Real Seattle mobile repair write-ups, dashboard fault code lookups, torque and tire
+                PSI references, and wet-weather care guides straight from our workbench.
+              </p>
+            </div>
+
+            {/* Search Input */}
+            <div className="w-full lg:w-[380px] shrink-0">
+              <label htmlFor="blog-search-input" className="sr-only">
+                Search posts by error code, scooter model, or topic
+              </label>
+              <div className="relative">
+                <Search
+                  className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  id="blog-search-input"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search E14, model, or manual..."
+                  className="w-full min-h-[44px] pl-10 pr-10 py-2.5 rounded-xl bg-canvas-elevated border border-[#E2EEFF]/14 text-sm text-[#EEF4FF] placeholder:text-[#64748B] focus:outline-none focus:border-accent transition-colors"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="Clear blog search"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 min-w-[32px] min-h-[32px] inline-flex items-center justify-center rounded-md text-[#94A3B8] hover:text-[#EEF4FF] cursor-pointer"
+                  >
+                    <X className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive Category Filter Tabs */}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div
+              role="group"
+              aria-label="Filter posts by category"
+              className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-canvas-elevated border border-[#E2EEFF]/10"
+            >
+              <button
+                type="button"
+                aria-pressed={selectedCategory === 'all'}
+                onClick={() => setSelectedCategory('all')}
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer tabular-nums ${
+                  selectedCategory === 'all'
+                    ? 'bg-accent text-white'
+                    : 'text-[#94A3B8] hover:text-[#EEF4FF]'
+                }`}
+              >
+                All Posts ({categoryCounts.all})
+              </button>
+              {ALL_BLOG_CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  aria-pressed={selectedCategory === cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer tabular-nums ${
+                    selectedCategory === cat
+                      ? 'bg-accent text-white'
+                      : 'text-[#94A3B8] hover:text-[#EEF4FF]'
+                  }`}
+                >
+                  {BLOG_CATEGORY_META[cat].label} ({categoryCounts[cat]})
+                </button>
+              ))}
+            </div>
+
+            <div className="text-xs font-mono text-[#94A3B8] tabular-nums">
+              Showing {filteredPosts.length} of {publishedPosts.length}{' '}
+              {publishedPosts.length === 1 ? 'entry' : 'entries'}
+            </div>
+          </div>
+        </div>
+
+        {/* Empty Search / Category State */}
+        {filteredPosts.length === 0 ? (
+          <div className="rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 p-10 text-center space-y-4">
+            <BookOpen className="w-8 h-8 text-[#64748B] mx-auto" aria-hidden="true" />
+            <div className="space-y-1.5">
+              <h2 className="text-lg font-semibold text-[#F8FAFC]">
+                No matching posts found
+              </h2>
+              <p className="text-sm text-[#94A3B8] max-w-md mx-auto">
+                No repair jobs, error codes, or manuals matched{' '}
+                {searchQuery.trim() ? `"${searchQuery.trim()}"` : 'that category'}. Try a different
+                code or clear your filters.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategory('all');
+                setSearchQuery('');
+              }}
+              className="min-h-[40px] px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer transition-colors"
+            >
+              Reset Filters
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-10">
+            {/* Featured Spotlight Split Card */}
+            {featuredPost && (
+              <a
+                href={`/blog/${featuredPost.slug}`}
+                onClick={(e) => handleLinkNav(e, `/blog/${featuredPost.slug}`)}
+                className="group grid grid-cols-1 lg:grid-cols-12 items-stretch rounded-2xl overflow-hidden bg-canvas-elevated border border-[#E2EEFF]/12 hover:border-[#E2EEFF]/25 transition-colors"
+              >
+                <div className="lg:col-span-6 relative bg-[#070B12] min-h-[240px] lg:min-h-[340px]">
+                  <CoverPhoto
+                    post={featuredPost}
+                    className="w-full h-full lg:h-full absolute inset-0"
+                  />
+                </div>
+                <div className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono text-[#94A3B8]">
+                      <span className="text-accent-soft">
+                        {featuredPost.featured ? 'Featured' : 'Latest'} ·{' '}
+                        {BLOG_CATEGORY_META[featuredPost.category].label}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <time dateTime={featuredPost.publishedAt}>
+                        {formatBlogDate(featuredPost.publishedAt)}
+                      </time>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">{featuredPost.readTimeMinutes} min read</span>
+                    </div>
+
+                    <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F8FAFC] group-hover:text-white leading-tight text-balance">
+                      {featuredPost.title}
+                    </h2>
+
+                    <p className="text-sm sm:text-base text-[#94A3B8] leading-relaxed">
+                      {featuredPost.summary}
+                    </p>
+
+                    {(featuredPost.errorCodes.length > 0 || featuredPost.scooterModels.length > 0) && (
+                      <div className="pt-2 space-y-1.5 text-xs font-mono">
+                        {featuredPost.errorCodes.length > 0 && (
+                          <div className="text-accent-soft tabular-nums">
+                            Codes: {featuredPost.errorCodes.join(' · ')}
+                          </div>
+                        )}
+                        {featuredPost.scooterModels.length > 0 && (
+                          <div className="text-[#94A3B8]">
+                            Models: {featuredPost.scooterModels.slice(0, 3).join(' · ')}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="inline-flex items-center gap-2 text-sm font-semibold text-accent-soft">
+                    Read Full Guide
+                    <ArrowRight
+                      className="w-4 h-4 transition-transform group-hover:translate-x-1"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </div>
+              </a>
+            )}
+
+            {/* Main Post Grid */}
+            {gridPosts.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {gridPosts.map((post) => (
+                  <a
+                    key={post.id}
+                    href={`/blog/${post.slug}`}
+                    onClick={(e) => handleLinkNav(e, `/blog/${post.slug}`)}
+                    className="group rounded-2xl overflow-hidden bg-canvas-elevated border border-[#E2EEFF]/10 hover:border-[#E2EEFF]/25 flex flex-col transition-colors"
+                  >
+                    <div className="aspect-[16/10] bg-[#070B12] overflow-hidden">
+                      <CoverPhoto
+                        post={post}
+                        className="w-full h-full transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                    </div>
+                    <div className="p-6 flex-1 flex flex-col justify-between gap-4">
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-[#94A3B8]">
+                          <span className="text-accent-soft">
+                            {BLOG_CATEGORY_META[post.category].label}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <time dateTime={post.publishedAt}>{formatBlogDate(post.publishedAt)}</time>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums">{post.readTimeMinutes} min</span>
+                        </div>
+
+                        <h2 className="text-lg font-semibold text-[#F8FAFC] group-hover:text-white leading-snug text-balance">
+                          {post.title}
+                        </h2>
+
+                        <p className="text-sm text-[#94A3B8] leading-relaxed line-clamp-3">
+                          {post.summary}
+                        </p>
+                      </div>
+
+                      <div className="space-y-3 pt-2 border-t border-[#E2EEFF]/8">
+                        {post.errorCodes.length > 0 && (
+                          <div className="font-mono text-[11px] text-accent-soft tabular-nums truncate">
+                            Codes: {post.errorCodes.join(' · ')}
+                          </div>
+                        )}
+                        {post.errorCodes.length === 0 && post.scooterModels.length > 0 && (
+                          <div className="font-mono text-[11px] text-[#94A3B8] truncate">
+                            {post.scooterModels.slice(0, 3).join(' · ')}
+                          </div>
+                        )}
+                        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EEF4FF] group-hover:text-accent-soft transition-colors">
+                          {post.manualUrl ? 'View Manual & Notes' : 'Read Entry'}
+                          <ArrowRight
+                            className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
+                            aria-hidden="true"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Bottom Diagnostic / Booking Strip */}
+        <div className="rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1.5">
+            <p className="font-mono text-xs text-accent-soft">On-Site Seattle Support</p>
+            <h2 className="text-xl sm:text-2xl font-semibold text-[#F8FAFC]">
+              Stuck on a stubborn error code or mechanical failure?
+            </h2>
+            <p className="text-sm text-[#94A3B8] max-w-2xl">
+              Skip shipping your scooter away. Book a mobile diagnostic or repair visit at your
+              home or office — {settings.dispatchPolicyNote}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <a
+              href="/book"
+              onClick={(e) => handleLinkNav(e, '/book')}
+              className="min-h-[44px] px-5 py-2.5 rounded-lg bg-accent hover:bg-accent-hover text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+            >
+              Schedule Mobile Repair
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </a>
+            <a
+              href="/pricing"
+              onClick={(e) => handleLinkNav(e, '/pricing')}
+              className="min-h-[44px] px-5 py-2.5 rounded-lg border border-[#E2EEFF]/15 hover:bg-white/[0.06] text-[#EEF4FF] text-sm font-semibold inline-flex items-center justify-center transition-colors whitespace-nowrap"
+            >
+              View Pricing Menu
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

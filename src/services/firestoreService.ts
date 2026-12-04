@@ -59,6 +59,16 @@ import {
   trimStr,
   type SiteSettingsDocId,
 } from '../utils/siteSettingsStorage';
+import {
+  STARTER_BLOG_POSTS,
+  isBlogCategory,
+  sanitizeBlogCoverImageUrl,
+  sanitizeExternalManualUrl,
+  sortBlogPosts,
+  validateBlogPostDraft,
+  type BlogDraftInput,
+  type BlogPostRecord,
+} from '../utils/blogUtils';
 
 function toIsoString(val: unknown): string {
   if (val instanceof Timestamp) {
@@ -1116,6 +1126,179 @@ export async function refreshServerSeoCache(idToken: string | undefined): Promis
   } catch {
     // Non-blocking: server cache also auto-refreshes after 30s
   }
+}
+
+function mapBlogPostDoc(docSnap: QueryDocumentSnapshot): BlogPostRecord {
+  const d = docSnap.data();
+  const category = isBlogCategory(d.category) ? d.category : 'repair-job';
+  const status = d.status === 'draft' ? 'draft' : 'published';
+  return {
+    id: typeof d.id === 'string' && d.id.trim() ? d.id.trim() : docSnap.id,
+    slug: typeof d.slug === 'string' && d.slug.trim() ? d.slug.trim() : docSnap.id,
+    title: typeof d.title === 'string' ? d.title : 'Workshop Post',
+    category,
+    summary: typeof d.summary === 'string' ? d.summary : '',
+    content: typeof d.content === 'string' ? d.content : '',
+    scooterModels: Array.isArray(d.scooterModels) ? d.scooterModels.map(String).filter(Boolean) : [],
+    errorCodes: Array.isArray(d.errorCodes) ? d.errorCodes.map(String).filter(Boolean) : [],
+    tags: Array.isArray(d.tags) ? d.tags.map(String).filter(Boolean) : [],
+    coverImageUrl: sanitizeBlogCoverImageUrl(d.coverImageUrl),
+    coverImageAlt: typeof d.coverImageAlt === 'string' ? d.coverImageAlt : '',
+    manualUrl: sanitizeExternalManualUrl(d.manualUrl),
+    manualLabel: typeof d.manualLabel === 'string' ? d.manualLabel : '',
+    readTimeMinutes:
+      typeof d.readTimeMinutes === 'number' && Number.isFinite(d.readTimeMinutes)
+        ? Math.max(1, Math.min(60, Math.round(d.readTimeMinutes)))
+        : 2,
+    status,
+    featured: Boolean(d.featured),
+    authorName: typeof d.authorName === 'string' && d.authorName.trim() ? d.authorName.trim() : 'Rain City Scooter',
+    publishedAt: typeof d.publishedAt === 'string' ? d.publishedAt : new Date().toISOString().slice(0, 10),
+    createdAtIso: d.createdAt ? toIsoString(d.createdAt) : undefined,
+    updatedAtIso: d.updatedAt ? toIsoString(d.updatedAt) : undefined,
+  };
+}
+
+export function subscribePublishedBlogPosts(
+  onData: (posts: BlogPostRecord[], fromFirestore: boolean) => void,
+): Unsubscribe {
+  const q = query(collection(db, 'blogPosts'), where('status', '==', 'published'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      if (snapshot.empty) {
+        if (snapshot.metadata.fromCache) {
+          return;
+        }
+        onData(sortBlogPosts(STARTER_BLOG_POSTS), false);
+        return;
+      }
+      const list = sortBlogPosts(snapshot.docs.map(mapBlogPostDoc));
+      onData(list, true);
+    },
+    (error) => {
+      console.warn('Published blogPosts listener fallback:', error.message);
+      onData(sortBlogPosts(STARTER_BLOG_POSTS), false);
+    },
+  );
+}
+
+export function subscribeAdminBlogPosts(
+  onData: (posts: BlogPostRecord[]) => void,
+  onError?: (err: Error) => void,
+): Unsubscribe {
+  const q = query(collection(db, 'blogPosts'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list = sortBlogPosts(snapshot.docs.map(mapBlogPostDoc));
+      onData(list);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'blogPosts');
+      } catch (wrapped) {
+        onError?.(wrapped instanceof Error ? wrapped : new Error(error.message));
+      }
+    },
+  );
+}
+
+export async function saveBlogPost(draft: BlogDraftInput): Promise<BlogPostRecord> {
+  const validation = validateBlogPostDraft(draft);
+  if (!validation.valid || !validation.normalized) {
+    const firstError = Object.values(validation.errors)[0] || 'Please fix the highlighted fields.';
+    throw new Error(firstError);
+  }
+
+  const normalized = validation.normalized;
+  const path = `blogPosts/${normalized.id}`;
+  const ref = doc(db, 'blogPosts', normalized.id);
+
+  try {
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, {
+        slug: normalized.slug,
+        title: normalized.title,
+        category: normalized.category,
+        summary: normalized.summary,
+        content: normalized.content,
+        scooterModels: normalized.scooterModels,
+        errorCodes: normalized.errorCodes,
+        tags: normalized.tags,
+        coverImageUrl: normalized.coverImageUrl,
+        coverImageAlt: normalized.coverImageAlt,
+        manualUrl: normalized.manualUrl,
+        manualLabel: normalized.manualLabel,
+        readTimeMinutes: normalized.readTimeMinutes,
+        status: normalized.status,
+        featured: normalized.featured,
+        authorName: normalized.authorName,
+        publishedAt: normalized.publishedAt,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        ...normalized,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+
+  await refreshCurrentAdminServerCache();
+  return normalized;
+}
+
+export async function deleteBlogPost(postId: string): Promise<void> {
+  const path = `blogPosts/${postId}`;
+  try {
+    await deleteDoc(doc(db, 'blogPosts', postId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+  await refreshCurrentAdminServerCache();
+}
+
+export async function seedStarterBlogPostsToFirestore(): Promise<number> {
+  let createdCount = 0;
+  for (const post of STARTER_BLOG_POSTS) {
+    const ref = doc(db, 'blogPosts', post.id);
+    const snap = await getDoc(ref);
+    if (snap.exists()) continue;
+    try {
+      await setDoc(ref, {
+        id: post.id,
+        slug: post.slug,
+        title: post.title,
+        category: post.category,
+        summary: post.summary,
+        content: post.content,
+        scooterModels: post.scooterModels,
+        errorCodes: post.errorCodes,
+        tags: post.tags,
+        coverImageUrl: post.coverImageUrl,
+        coverImageAlt: post.coverImageAlt,
+        manualUrl: post.manualUrl,
+        manualLabel: post.manualLabel,
+        readTimeMinutes: post.readTimeMinutes,
+        status: post.status,
+        featured: post.featured,
+        authorName: post.authorName,
+        publishedAt: post.publishedAt,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      createdCount += 1;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, `blogPosts/${post.id}`);
+    }
+  }
+  await refreshCurrentAdminServerCache();
+  return createdCount;
 }
 
 

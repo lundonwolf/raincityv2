@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import {
+  BookOpen,
   Calendar,
   CalendarPlus,
   Check,
@@ -51,6 +52,7 @@ import {
   saveSiteSettings,
   seedDefaultServicesToFirestore,
   sendBookingMessage,
+  subscribeAdminBlogPosts,
   subscribeAdminBookings,
   subscribeAdminCustomers,
   updateAdminBooking,
@@ -81,7 +83,9 @@ import {
   type AggregatedCustomer,
 } from '../utils/repairCalculator';
 import type { SeoVerificationSettings } from '../utils/seoVerification';
+import type { BlogPostRecord } from '../utils/blogUtils';
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
+import { AdminBlogPanel } from './AdminBlogPanel';
 import { AdminCalendarPanel } from './AdminCalendarPanel';
 import { AdminCodeSnippetsPanel } from './AdminCodeSnippetsPanel';
 import { AdminImportPanel } from './AdminImportPanel';
@@ -108,6 +112,7 @@ type AdminTab =
   | 'tasks'
   | 'analytics'
   | 'customers'
+  | 'blog'
   | 'site'
   | 'snippets'
   | 'import';
@@ -135,6 +140,7 @@ export function AdminConsole({
   const [pendingCalendarBooking, setPendingCalendarBooking] = useState<BookingRecord | null>(null);
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [customers, setCustomers] = useState<CustomerProfileRecord[]>([]);
+  const [adminBlogPosts, setAdminBlogPosts] = useState<BlogPostRecord[]>([]);
   const [dataError, setDataError] = useState('');
   const [feedback, setFeedback] = useState('');
 
@@ -206,6 +212,7 @@ export function AdminConsole({
     if (!authReady || !isAdmin) {
       setBookings([]);
       setCustomers([]);
+      setAdminBlogPosts([]);
       return;
     }
 
@@ -218,10 +225,15 @@ export function AdminConsole({
       (list) => setCustomers(list),
       (err) => setDataError(err.message),
     );
+    const unsubBlogPosts = subscribeAdminBlogPosts(
+      (list) => setAdminBlogPosts(list),
+      (err) => setDataError(err.message),
+    );
 
     return () => {
       unsubBookings();
       unsubCustomers();
+      unsubBlogPosts();
     };
   }, [authReady, isAdmin]);
 
@@ -966,6 +978,7 @@ export function AdminConsole({
                   { id: 'tasks', label: 'Tasks' },
                   { id: 'analytics', label: 'Analytics' },
                   { id: 'customers', label: `Customers (${aggregatedCustomers.length})` },
+                  { id: 'blog', label: `Blog (${adminBlogPosts.length})` },
                   { id: 'site', label: 'Site, Palette & Pricing' },
                   { id: 'snippets', label: `Snippets & SEO (${codeSnippets.length})` },
                   { id: 'import', label: 'Import Data' },
@@ -985,6 +998,7 @@ export function AdminConsole({
                 >
                   {tab.id === 'calendar' && <Calendar className="w-3.5 h-3.5" aria-hidden="true" />}
                   {tab.id === 'tasks' && <CheckSquare className="w-3.5 h-3.5" aria-hidden="true" />}
+                  {tab.id === 'blog' && <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />}
                   {tab.id === 'snippets' && <Code2 className="w-3.5 h-3.5" aria-hidden="true" />}
                   {tab.label}
                 </button>
@@ -2993,7 +3007,18 @@ export function AdminConsole({
           />
         )}
 
-        {/* TAB 6: REPLIT POSTGRESQL DATA IMPORTER */}
+        {/* TAB 6: WORKSHOP BLOG, ERROR CODES & MANUALS */}
+        {activeTab === 'blog' && (
+          <AdminBlogPanel
+            posts={adminBlogPosts}
+            businessName={settings.businessName}
+            onFeedback={showToast}
+            onError={setDataError}
+            onNavigate={onNavigate}
+          />
+        )}
+
+        {/* TAB 7: REPLIT POSTGRESQL DATA IMPORTER */}
         {activeTab === 'import' && (
           <AdminImportPanel
             services={services}

@@ -326,13 +326,21 @@ async function startServer() {
     }
   });
 
-  // Dynamic XML Sitemap listing all indexable public routes (excludes /admin and /account)
-  app.get('/sitemap.xml', (req: Request, res: Response) => {
+  // Dynamic XML Sitemap listing all indexable public routes + published blog posts (excludes /admin and /account)
+  app.get('/sitemap.xml', async (req: Request, res: Response) => {
     const origin = getSafeRequestOrigin(req);
-    const xml = buildSitemapXml(origin);
-    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=300');
-    res.status(200).send(xml);
+    try {
+      const seo = await getLiveSeoRuntime();
+      const xml = buildSitemapXml(origin, undefined, seo.publishedBlogPosts);
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.status(200).send(xml);
+    } catch {
+      const xml = buildSitemapXml(origin);
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.status(200).send(xml);
+    }
   });
 
   // Dynamic ads.txt backed by admin-editable siteSettings/seo with static dist/public fallback
@@ -581,7 +589,14 @@ async function startServer() {
         html = await vite.transformIndexHtml(req.originalUrl, html);
         const origin = getSafeRequestOrigin(req);
         const seo = await getLiveSeoRuntime();
-        html = applyRouteSeoToHtml(html, req.path, origin, seo.siteSettings, seo.services);
+        html = applyRouteSeoToHtml(
+          html,
+          req.path,
+          origin,
+          seo.siteSettings,
+          seo.services,
+          seo.publishedBlogPosts,
+        );
         html = injectBootstrapIntoHtml(html, {
           siteSettings: seo.siteSettings,
           services: seo.services,
@@ -620,7 +635,14 @@ async function startServer() {
         let html = fs.readFileSync(indexPath, 'utf8');
         const origin = getSafeRequestOrigin(req);
         const seo = await getLiveSeoRuntime();
-        html = applyRouteSeoToHtml(html, req.path, origin, seo.siteSettings, seo.services);
+        html = applyRouteSeoToHtml(
+          html,
+          req.path,
+          origin,
+          seo.siteSettings,
+          seo.services,
+          seo.publishedBlogPosts,
+        );
         html = injectBootstrapIntoHtml(html, {
           siteSettings: seo.siteSettings,
           services: seo.services,

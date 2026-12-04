@@ -14,6 +14,8 @@ import {
   sanitizeRobotsTxt,
 } from '../src/utils/seoVerification';
 import { mergeSiteSettingsDocs } from '../src/utils/siteSettingsStorage';
+import { STARTER_BLOG_POSTS } from '../src/utils/blogUtils';
+import type { SitemapBlogEntry } from '../src/utils/seoMetadata';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -48,6 +50,7 @@ export interface LiveSeoRuntimeData {
   headFragments: string[];
   siteSettings: SiteSettings;
   services: ScooterService[];
+  publishedBlogPosts: SitemapBlogEntry[];
   fromFirestore: boolean;
   fetchedAtMs: number;
 }
@@ -215,22 +218,25 @@ async function queryCollectionWithTimeout(
   baseUrl: string,
   collectionId: string,
   limit: number,
+  whereFilter?: Record<string, unknown>,
 ): Promise<FirestoreRestDocument[]> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
+    const structuredQuery: Record<string, unknown> = {
+      from: [{ collectionId }],
+      limit,
+    };
+    if (whereFilter) {
+      structuredQuery.where = whereFilter;
+    }
     const response = await fetch(`${baseUrl}:runQuery`, {
       method: 'POST',
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        structuredQuery: {
-          from: [{ collectionId }],
-          limit,
-        },
-      }),
+      body: JSON.stringify({ structuredQuery }),
       signal: controller.signal,
     });
     if (!response.ok) return [];
@@ -258,6 +264,15 @@ function extractAdSenseAccountId(fragments: string[], adsTxt: string): string | 
   return null;
 }
 
+const STARTER_BLOG_SITEMAP_ENTRIES: SitemapBlogEntry[] = STARTER_BLOG_POSTS.filter(
+  (p) => p.status === 'published',
+).map((p) => ({
+  slug: p.slug,
+  title: p.title,
+  summary: p.summary,
+  publishedAt: p.publishedAt,
+}));
+
 async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
   const fallback: LiveSeoRuntimeData = {
     robotsTxt: DEFAULT_ROBOTS_TXT,
@@ -265,6 +280,7 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     headFragments: [],
     siteSettings: DEFAULT_SITE_SETTINGS,
     services: SCOOTER_SERVICES,
+    publishedBlogPosts: STARTER_BLOG_SITEMAP_ENTRIES,
     fromFirestore: false,
     fetchedAtMs: Date.now(),
   };
@@ -276,7 +292,7 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     config.projectId,
   )}/databases/${encodeURIComponent(config.databaseId)}/documents`;
 
-  const [seoDoc, mainDoc, availDoc, homePricingDoc, reviewsDoc, snippetDocs, serviceDocs] =
+  const [seoDoc, mainDoc, availDoc, homePricingDoc, reviewsDoc, snippetDocs, serviceDocs, blogDocs] =
     await Promise.all([
       fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/seo`),
       fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/main`),
@@ -285,6 +301,13 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
       fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/reviewsPolicies`),
       queryCollectionWithTimeout(baseUrl, 'codeSnippets', 100),
       queryCollectionWithTimeout(baseUrl, 'services', 50),
+      queryCollectionWithTimeout(baseUrl, 'blogPosts', 100, {
+        fieldFilter: {
+          field: { fieldPath: 'status' },
+          op: 'EQUAL',
+          value: { stringValue: 'published' },
+        },
+      }),
     ]);
 
   const rawRobots = readStringField(seoDoc?.fields, 'robotsTxt');
@@ -344,6 +367,22 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     .filter((svc): svc is ScooterService => svc !== null)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title));
 
+  const parsedBlogEntries: SitemapBlogEntry[] = blogDocs
+    .map((doc): SitemapBlogEntry | null => {
+      const f = doc.fields;
+      if (!f) return null;
+      const slug = readStringField(f, 'slug');
+      const title = readStringField(f, 'title');
+      if (!slug || !title) return null;
+      return {
+        slug,
+        title,
+        summary: readStringField(f, 'summary'),
+        publishedAt: readStringField(f, 'publishedAt') || new Date().toISOString().slice(0, 10),
+      };
+    })
+    .filter((entry): entry is SitemapBlogEntry => entry !== null);
+
   const fromFirestore = Boolean(
     mainDoc || availDoc || homePricingDoc || reviewsDoc || parsedServices.length > 0,
   );
@@ -354,6 +393,8 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     headFragments,
     siteSettings,
     services: parsedServices.length > 0 ? parsedServices : SCOOTER_SERVICES,
+    publishedBlogPosts:
+      parsedBlogEntries.length > 0 ? parsedBlogEntries : STARTER_BLOG_SITEMAP_ENTRIES,
     fromFirestore,
     fetchedAtMs: Date.now(),
   };

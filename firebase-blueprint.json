@@ -339,6 +339,55 @@
       },
       "required": ["id", "name", "placement", "code", "enabled", "sortOrder", "updatedAt"]
     },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "Workshop log article, error code reference, service manual guide, or repair job write-up authored by verified admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["repair-job", "error-codes", "manual", "guide"] },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 360 },
+        "content": { "type": "string", "minLength": 10, "maxLength": 15000 },
+        "scooterModels": { "type": "array" },
+        "errorCodes": { "type": "array" },
+        "tags": { "type": "array" },
+        "coverImageUrl": { "type": "string", "maxLength": 500 },
+        "coverImageAlt": { "type": "string", "maxLength": 200 },
+        "manualUrl": { "type": "string", "maxLength": 500 },
+        "manualLabel": { "type": "string", "maxLength": 100 },
+        "readTimeMinutes": { "type": "number" },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "featured": { "type": "boolean" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "publishedAt": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "slug",
+        "title",
+        "category",
+        "summary",
+        "content",
+        "scooterModels",
+        "errorCodes",
+        "tags",
+        "coverImageUrl",
+        "coverImageAlt",
+        "manualUrl",
+        "manualLabel",
+        "readTimeMinutes",
+        "status",
+        "featured",
+        "authorName",
+        "publishedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "AdminUser": {
       "title": "AdminUser",
       "description": "Trusted admin role directory document keyed by Firebase Auth UID.",
@@ -395,6 +444,10 @@
     "/codeSnippets/{snippetId}": {
       "schema": { "$ref": "#/entities/CodeSnippet" },
       "description": "Publicly readable, strictly admin-writable embed and script snippets rendered on configured site placements."
+    },
+    "/blogPosts/{postId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Published blog posts (repair jobs, error codes, manuals, guides) publicly readable; drafts and all writes strictly restricted to verified admins."
     },
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },

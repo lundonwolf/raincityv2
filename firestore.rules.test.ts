@@ -117,6 +117,15 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
       rules.includes("'volt-cobalt'"),
   );
 
+  // 17. Blog / Workshop Log posts isolate drafts strictly to verified admins, enforce strict schema, and lock id/createdAt
+  assert.ok(rules.includes('function isValidBlogPost('));
+  assert.ok(rules.includes("'repair-job'") && rules.includes("'error-codes'") && rules.includes("'manual'") && rules.includes("'guide'"));
+  assert.match(rules, /match \/blogPosts\/\{postId\}[\s\S]*allow get: if isValidId\(postId\) && \(\s*\(resource != null && existing\(\)\.status == 'published'\)\s*\|\| isAdmin\(\)\s*\);/);
+  assert.match(rules, /match \/blogPosts\/\{postId\}[\s\S]*allow list: if resource\.data\.status == 'published' \|\| isAdmin\(\);/);
+  assert.match(rules, /match \/blogPosts\/\{postId\}[\s\S]*allow create: if isVerifiedUser\(\) && isValidId\(postId\)[\s\S]*isValidBlogPost\(incoming\(\)\)[\s\S]*incoming\(\)\.createdAt == request\.time[\s\S]*isAdmin\(\);/);
+  assert.match(rules, /match \/blogPosts\/\{postId\}[\s\S]*allow update: if isVerifiedUser\(\) && isValidId\(postId\)[\s\S]*isValidBlogPost\(incoming\(\)\)[\s\S]*incoming\(\)\.id == existing\(\)\.id[\s\S]*incoming\(\)\.createdAt == existing\(\)\.createdAt[\s\S]*affectedKeys\(\)\.hasOnly\([\s\S]*isAdmin\(\);/);
+  assert.match(rules, /match \/blogPosts\/\{postId\}[\s\S]*allow delete: if isVerifiedUser\(\) && isValidId\(postId\) && isAdmin\(\);/);
+
   // Ensure no validator approaches Firestore's 1,000-expression runtime ceiling
   for (const m of rules.matchAll(/function (isValid[A-Za-z0-9_]+)\([\s\S]*?^\s{4}\}/gm)) {
     const body = m[0];

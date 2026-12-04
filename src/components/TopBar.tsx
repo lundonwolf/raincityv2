@@ -1,7 +1,7 @@
 import { useState, type MouseEvent } from 'react';
 import { Menu, X } from 'lucide-react';
 import type { SiteSettings } from '../data/scooterData';
-import type { AppRoute } from '../types/routes';
+import { isBlogRoute, type AppRoute } from '../types/routes';
 
 interface TopBarProps {
   currentRoute: AppRoute;
@@ -12,6 +12,7 @@ interface TopBarProps {
 
 const NAV_LINKS: { route: AppRoute; label: string; matchRoutes?: AppRoute[] }[] = [
   { route: '/pricing', label: 'Pricing' },
+  { route: '/blog', label: 'Blog' },
   { route: '/reviews', label: 'Reviews' },
   { route: '/account', label: 'My Account' },
   { route: '/warranty', label: 'Policies', matchRoutes: ['/warranty', '/terms', '/privacy'] },
@@ -49,7 +50,9 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
           {NAV_LINKS.map((link) => {
             const isActive = link.matchRoutes
               ? link.matchRoutes.includes(currentRoute)
-              : currentRoute === link.route;
+              : link.route === '/blog'
+                ? isBlogRoute(currentRoute)
+                : currentRoute === link.route;
             return (
               <a
                 key={link.route}
@@ -117,7 +120,9 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
           {NAV_LINKS.map((link) => {
             const isActive = link.matchRoutes
               ? link.matchRoutes.includes(currentRoute)
-              : currentRoute === link.route;
+              : link.route === '/blog'
+                ? isBlogRoute(currentRoute)
+                : currentRoute === link.route;
             return (
               <a
                 key={link.route}

@@ -44,6 +44,9 @@ export function Footer({ settings, onNavigate }: FooterProps) {
               <a href="/pricing" onClick={(e) => go(e, '/pricing')} className="hover:text-[#EEF4FF]">
                 Pricing & Services
               </a>
+              <a href="/blog" onClick={(e) => go(e, '/blog')} className="hover:text-[#EEF4FF]">
+                Blog & Manuals
+              </a>
               <a href="/reviews" onClick={(e) => go(e, '/reviews')} className="hover:text-[#EEF4FF]">
                 Reviews
               </a>

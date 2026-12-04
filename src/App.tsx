@@ -6,6 +6,7 @@ import { HomePage } from './components/HomePage';
 import { ServiceMatrix } from './components/ServiceMatrix';
 import { RiderProof } from './components/RiderProof';
 import { BookingConsole, type ConfirmedBooking } from './components/BookingConsole';
+import { BlogSection } from './components/BlogSection';
 import { PolicyPages } from './components/PolicyPages';
 import { AdminConsole } from './components/AdminConsole';
 import { AssistantWidget } from './components/AssistantWidget';
@@ -24,11 +25,18 @@ import { auth } from './lib/firebase';
 import {
   subscribeBookingById,
   subscribeCodeSnippets,
+  subscribePublishedBlogPosts,
   subscribeSeoVerificationSettings,
   subscribeServices,
   subscribeSiteSettings,
 } from './services/firestoreService';
-import { normalizeRoute, type AppRoute } from './types/routes';
+import {
+  isBlogRoute,
+  normalizeRoute,
+  parseBlogSlugFromPath,
+  type AppRoute,
+} from './types/routes';
+import { STARTER_BLOG_POSTS, type BlogPostRecord } from './utils/blogUtils';
 import {
   calculateRepairEstimate,
   reconcileSelectedServiceIds,
@@ -70,6 +78,7 @@ export default function App() {
     DEFAULT_SEO_VERIFICATION_SETTINGS,
   );
   const [services, setServices] = useState<ScooterService[]>(initialBootstrap.services);
+  const [blogPosts, setBlogPosts] = useState<BlogPostRecord[]>(STARTER_BLOG_POSTS);
   const [hasLiveFirestoreSync, setHasLiveFirestoreSync] = useState(false);
   const [codeSnippets, setCodeSnippets] = useState<CodeSnippetRecord[]>(DEFAULT_CODE_SNIPPETS);
   const [codeSnippetsFromFirestore, setCodeSnippetsFromFirestore] = useState(false);
@@ -105,7 +114,19 @@ export default function App() {
 
   // Keep per-route document <title>, canonical URL, robots, OpenGraph, and Twitter meta in sync on SPA navigation
   useEffect(() => {
-    const meta = getRouteSeoMetadata(currentRoute, settings);
+    const activeBlogSlug = parseBlogSlugFromPath(currentRoute);
+    const activeBlogPost = activeBlogSlug
+      ? blogPosts.find((p) => p.slug === activeBlogSlug || p.id === activeBlogSlug)
+      : undefined;
+    const baseMeta = getRouteSeoMetadata(currentRoute, settings);
+    const meta = activeBlogPost
+      ? {
+          ...baseMeta,
+          title: `${activeBlogPost.title} — ${settings.businessName.trim() || 'Rain City Scooter'}`,
+          description: activeBlogPost.summary,
+          canonicalPath: `/blog/${activeBlogPost.slug}`,
+        }
+      : baseMeta;
     const origin = window.location.origin.replace(/\/+$/, '');
     const canonicalUrl = `${origin}${meta.canonicalPath}`;
     const ogImageUrl = `${origin}${meta.ogImagePath}`;
@@ -139,9 +160,9 @@ export default function App() {
       document.head.appendChild(canonicalEl);
     }
     canonicalEl.setAttribute('href', canonicalUrl);
-  }, [currentRoute, settings]);
+  }, [currentRoute, settings, blogPosts]);
 
-  // Subscribe to public Firestore SiteSettings, SEO Verification, Services & Code Snippets so admin edits reflect live
+  // Subscribe to public Firestore SiteSettings, SEO Verification, Services, Blog Posts & Code Snippets so admin edits reflect live
   useEffect(() => {
     const unsubSettings = subscribeSiteSettings((nextSettings) => {
       setSettings(nextSettings);
@@ -152,6 +173,9 @@ export default function App() {
       setServices(nextServices);
       setHasLiveFirestoreSync(true);
     });
+    const unsubBlogPosts = subscribePublishedBlogPosts((nextPosts) => {
+      setBlogPosts(nextPosts);
+    });
     const unsubSnippets = subscribeCodeSnippets((nextSnippets, fromFirestore) => {
       setCodeSnippets(nextSnippets);
       setCodeSnippetsFromFirestore(fromFirestore);
@@ -160,6 +184,7 @@ export default function App() {
       unsubSettings();
       unsubSeo();
       unsubServices();
+      unsubBlogPosts();
       unsubSnippets();
     };
   }, []);
@@ -356,6 +381,15 @@ export default function App() {
             estimate={estimate}
             onToggleService={handleToggleService}
             onProceedToBook={() => navigate('/book')}
+          />
+        )}
+
+        {isBlogRoute(currentRoute) && (
+          <BlogSection
+            posts={blogPosts}
+            activeSlug={parseBlogSlugFromPath(currentRoute)}
+            settings={settings}
+            onNavigate={navigate}
           />
         )}
 

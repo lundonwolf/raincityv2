@@ -71,12 +71,40 @@ test('buildLocalBusinessJsonLd includes active offers and operating hours', () =
   assert.ok(catalog.itemListElement.length >= 5);
 });
 
-test('buildSitemapXml lists only public indexable routes and excludes /admin and /account', () => {
-  const xml = buildSitemapXml('https://raincityscooter.com', '2026-11-29');
+test('buildSitemapXml lists only public indexable routes plus published blog posts and excludes /admin and /account', () => {
+  const xml = buildSitemapXml('https://raincityscooter.com', '2026-11-29', [
+    {
+      slug: 'ninebot-e14-fix',
+      title: 'Ninebot E14 Fix',
+      summary: 'How to fix E14.',
+      publishedAt: '2026-12-02',
+    },
+  ]);
   assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
   for (const route of INDEXABLE_PUBLIC_ROUTES) {
     assert.ok(xml.includes(`<loc>https://raincityscooter.com${route.path}</loc>`));
   }
+  assert.ok(xml.includes('<loc>https://raincityscooter.com/blog</loc>'));
+  assert.ok(xml.includes('<loc>https://raincityscooter.com/blog/ninebot-e14-fix</loc>'));
   assert.equal(xml.includes('/admin'), false);
   assert.equal(xml.includes('/account'), false);
+});
+
+test('getRouteSeoMetadata resolves /blog and /blog/:slug post titles cleanly', () => {
+  const blogIndex = getRouteSeoMetadata('/blog');
+  assert.equal(blogIndex.robots, 'index, follow');
+  assert.equal(blogIndex.canonicalPath, '/blog');
+
+  const postMeta = getRouteSeoMetadata('/blog/ninebot-e14-fix', undefined, [
+    {
+      slug: 'ninebot-e14-fix',
+      title: 'Segway Ninebot Error 14 Diagnosis',
+      summary: 'Decode E14 throttle hall sensor faults.',
+      publishedAt: '2026-12-02',
+    },
+  ]);
+  assert.equal(postMeta.ogType, 'article');
+  assert.equal(postMeta.canonicalPath, '/blog/ninebot-e14-fix');
+  assert.ok(postMeta.title.includes('Segway Ninebot Error 14 Diagnosis'));
+  assert.equal(postMeta.description, 'Decode E14 throttle hall sensor faults.');
 });
