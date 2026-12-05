@@ -295,7 +295,7 @@ export function BlogSection({ posts, activeSlug, settings, onNavigate }: BlogSec
 
           {/* Main Structured Body */}
           <div className="pt-2">
-            <BlogArticleBody content={activePost.content} />
+            <BlogArticleBody content={activePost.content} onNavigate={onNavigate} />
           </div>
 
           {/* Tags line (unboxed metadata) */}

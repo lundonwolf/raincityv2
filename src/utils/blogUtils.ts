@@ -424,17 +424,253 @@ export function filterBlogPosts(
   );
 }
 
+export function sanitizeBlogLinkHref(raw: unknown): { href: string; external: boolean } | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 500) return null;
+
+  // Relative in-app route (e.g. /book, /pricing, /blog/foo)
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.includes('..')) {
+    return { href: trimmed, external: false };
+  }
+
+  // Same-page heading anchor
+  if (/^#[a-z0-9-]+$/i.test(trimmed)) {
+    return { href: trimmed, external: false };
+  }
+
+  // mailto: or tel:
+  if (/^(mailto:[^\s@]+@[^\s@]+\.[^\s@]+|tel:[+0-9().\-\s]{5,25})$/i.test(trimmed)) {
+    return { href: trimmed, external: false };
+  }
+
+  const externalUrl = sanitizeExternalManualUrl(trimmed);
+  if (externalUrl) {
+    return { href: externalUrl, external: true };
+  }
+  return null;
+}
+
+export function parseSafeVideoEmbedUrl(
+  rawUrl: string,
+): { embedUrl: string; provider: 'youtube' | 'vimeo' } | null {
+  const safe = sanitizeExternalManualUrl(rawUrl);
+  if (!safe) return null;
+  try {
+    const parsed = new URL(safe);
+    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+
+    if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+      let videoId = parsed.searchParams.get('v') || '';
+      if (!videoId && parsed.pathname.startsWith('/embed/')) {
+        videoId = parsed.pathname.split('/')[2] || '';
+      } else if (!videoId && parsed.pathname.startsWith('/shorts/')) {
+        videoId = parsed.pathname.split('/')[2] || '';
+      }
+      if (/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+        return {
+          embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
+          provider: 'youtube',
+        };
+      }
+    }
+
+    if (host === 'youtu.be') {
+      const videoId = parsed.pathname.replace(/^\/+/, '').split('/')[0] || '';
+      if (/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+        return {
+          embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
+          provider: 'youtube',
+        };
+      }
+    }
+
+    if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+      const match = parsed.pathname.match(/\/(?:video\/)?(\d{6,12})(?:$|\/)/);
+      if (match?.[1]) {
+        return {
+          embedUrl: `https://player.vimeo.com/video/${match[1]}`,
+          provider: 'vimeo',
+        };
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export type BlogCalloutVariant = 'quote' | 'note' | 'tip' | 'warning' | 'danger';
+export type TableColumnAlignment = 'left' | 'center' | 'right';
+
+export interface BlogImageItem {
+  src: string;
+  alt: string;
+  caption: string;
+}
+
+export interface BlogChecklistItem {
+  checked: boolean;
+  text: string;
+}
+
+export interface BlogSpecItem {
+  label: string;
+  value: string;
+}
+
 // Safe structured block parser for post content (zero HTML injection / zero dangerouslySetInnerHTML)
 export type BlogContentBlock =
-  | { type: 'h2'; text: string }
-  | { type: 'h3'; text: string }
+  | { type: 'h2'; id: string; text: string }
+  | { type: 'h3'; id: string; text: string }
+  | { type: 'h4'; id: string; text: string }
+  | { type: 'toc' }
+  | { type: 'hr' }
   | { type: 'paragraph'; text: string }
   | { type: 'ul'; items: string[] }
   | { type: 'ol'; items: string[] }
-  | { type: 'callout'; text: string }
-  | { type: 'codeblock'; lines: string[] };
+  | { type: 'checklist'; items: BlogChecklistItem[] }
+  | {
+      type: 'callout';
+      variant: BlogCalloutVariant;
+      title?: string;
+      text: string;
+      blocks: BlogContentBlock[];
+    }
+  | { type: 'codeblock'; language?: string; lines: string[] }
+  | {
+      type: 'table';
+      headers: string[];
+      alignments: TableColumnAlignment[];
+      rows: string[][];
+    }
+  | {
+      type: 'details';
+      summary: string;
+      defaultOpen: boolean;
+      blocks: BlogContentBlock[];
+    }
+  | { type: 'image'; src: string; alt: string; caption: string }
+  | { type: 'gallery'; columns: 2 | 3; items: BlogImageItem[] }
+  | { type: 'columns'; left: BlogContentBlock[]; right: BlogContentBlock[] }
+  | { type: 'specs'; items: BlogSpecItem[] }
+  | { type: 'video'; embedUrl: string; provider: 'youtube' | 'vimeo'; caption: string }
+  | { type: 'button'; label: string; href: string; external: boolean };
 
-export function parseBlogBlocks(markdown: string): BlogContentBlock[] {
+const SINGLE_IMAGE_LINE_REGEX = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)$/;
+const TABLE_DIVIDER_CELL_REGEX = /^:?-{3,}:?$/;
+const CONTAINER_OPEN_REGEX =
+  /^:::(details(?:\[open\])?|gallery(?:\[[23]\])?|columns|specs|note|tip|warning|danger)(?:\s+(.*))?$/i;
+
+function parseImageLine(trimmed: string): BlogImageItem | null {
+  const match = trimmed.match(SINGLE_IMAGE_LINE_REGEX);
+  if (!match) return null;
+  const alt = match[1].trim();
+  const safeSrc = sanitizeBlogCoverImageUrl(match[2].trim());
+  if (!safeSrc) return null;
+  const caption = (match[3] || '').trim();
+  return { src: safeSrc, alt: alt || caption || 'Workshop photo', caption };
+}
+
+function splitTableRow(line: string): string[] {
+  let trimmed = line.trim();
+  if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
+  if (trimmed.endsWith('|')) trimmed = trimmed.slice(0, -1);
+  return trimmed.split('|').map((cell) => cell.trim());
+}
+
+function parseTableAlignments(dividerLine: string): TableColumnAlignment[] | null {
+  if (!dividerLine.includes('|') && !dividerLine.includes('-')) return null;
+  const cells = splitTableRow(dividerLine);
+  if (cells.length < 2) return null;
+  const alignments: TableColumnAlignment[] = [];
+  for (const cell of cells) {
+    if (!TABLE_DIVIDER_CELL_REGEX.test(cell)) return null;
+    if (cell.startsWith(':') && cell.endsWith(':')) {
+      alignments.push('center');
+    } else if (cell.endsWith(':')) {
+      alignments.push('right');
+    } else {
+      alignments.push('left');
+    }
+  }
+  return alignments;
+}
+
+function collectContainerBody(
+  lines: string[],
+  startIndex: number,
+): { bodyLines: string[]; nextIndex: number } {
+  const bodyLines: string[] = [];
+  let depth = 1;
+  let i = startIndex;
+
+  while (i < lines.length) {
+    const trimmed = lines[i].trim();
+    if (CONTAINER_OPEN_REGEX.test(trimmed)) {
+      depth += 1;
+      bodyLines.push(lines[i]);
+      i += 1;
+      continue;
+    }
+    if (trimmed === ':::') {
+      depth -= 1;
+      if (depth === 0) {
+        return { bodyLines, nextIndex: i + 1 };
+      }
+      bodyLines.push(lines[i]);
+      i += 1;
+      continue;
+    }
+    bodyLines.push(lines[i]);
+    i += 1;
+  }
+
+  return { bodyLines, nextIndex: i };
+}
+
+function isBlockBoundaryLine(lines: string[], idx: number): boolean {
+  const trimmed = lines[idx]?.trim() ?? '';
+  if (!trimmed) return true;
+  if (
+    trimmed.startsWith('#') ||
+    trimmed.startsWith('> ') ||
+    trimmed === '>' ||
+    trimmed.startsWith('```') ||
+    trimmed.startsWith(':::') ||
+    /^\[toc\]$/i.test(trimmed) ||
+    /^(-{3,}|\*{3,}|_{3,})$/.test(trimmed) ||
+    /^[-*]\s+\[[ xX]\]\s+/.test(trimmed) ||
+    /^[-*]\s+/.test(trimmed) ||
+    /^\d+\.\s+/.test(trimmed) ||
+    SINGLE_IMAGE_LINE_REGEX.test(trimmed)
+  ) {
+    return true;
+  }
+  // Check if a Markdown pipe table starts at this line
+  if (
+    trimmed.includes('|') &&
+    idx + 1 < lines.length &&
+    parseTableAlignments(lines[idx + 1].trim()) !== null
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function makeHeadingId(text: string, usedIds: Map<string, number>): string {
+  const plain = text.replace(/[*_`~+=\[\]()^]/g, '');
+  const base = slugifyBlogTitle(plain) || 'section';
+  const count = usedIds.get(base) ?? 0;
+  usedIds.set(base, count + 1);
+  return count === 0 ? base : `${base}-${count + 1}`;
+}
+
+export function parseBlogBlocks(
+  markdown: string,
+  depth = 0,
+  usedHeadingIds: Map<string, number> = new Map(),
+): BlogContentBlock[] {
   const lines = markdown.replace(/\r\n/g, '\n').split('\n');
   const blocks: BlogContentBlock[] = [];
   let i = 0;
@@ -448,8 +684,139 @@ export function parseBlogBlocks(markdown: string): BlogContentBlock[] {
       continue;
     }
 
-    // Fenced code block ```
+    // Table of Contents token ([toc])
+    if (/^\[toc\]$/i.test(trimmed)) {
+      blocks.push({ type: 'toc' });
+      i += 1;
+      continue;
+    }
+
+    // Horizontal divider (---, ***, ___)
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+      blocks.push({ type: 'hr' });
+      i += 1;
+      continue;
+    }
+
+    // Single-line :::video URL | Caption :::
+    const inlineVideoMatch = trimmed.match(/^:::video\s+(.+?)\s*:::\s*$/i);
+    if (inlineVideoMatch) {
+      const [rawUrl, ...captionParts] = inlineVideoMatch[1].split('|');
+      const parsedVideo = parseSafeVideoEmbedUrl(rawUrl.trim());
+      if (parsedVideo) {
+        blocks.push({
+          type: 'video',
+          embedUrl: parsedVideo.embedUrl,
+          provider: parsedVideo.provider,
+          caption: captionParts.join('|').trim(),
+        });
+      }
+      i += 1;
+      continue;
+    }
+
+    // Single-line :::button [Label](url) :::
+    const inlineButtonMatch = trimmed.match(/^:::button\s+\[([^\]]+)\]\(([^)\s]+)\)\s*:::\s*$/i);
+    if (inlineButtonMatch) {
+      const safeLink = sanitizeBlogLinkHref(inlineButtonMatch[2]);
+      if (safeLink) {
+        blocks.push({
+          type: 'button',
+          label: inlineButtonMatch[1].trim(),
+          href: safeLink.href,
+          external: safeLink.external,
+        });
+      }
+      i += 1;
+      continue;
+    }
+
+    // Multi-line container blocks (:::details, :::gallery, :::columns, :::specs, :::note/tip/warning/danger)
+    const containerMatch = trimmed.match(CONTAINER_OPEN_REGEX);
+    if (containerMatch && depth < 3) {
+      const directiveRaw = containerMatch[1].toLowerCase();
+      const headerArg = (containerMatch[2] || '').trim();
+      const { bodyLines, nextIndex } = collectContainerBody(lines, i + 1);
+      i = nextIndex;
+
+      if (directiveRaw.startsWith('details')) {
+        const defaultOpen = directiveRaw === 'details[open]';
+        const nestedBlocks = parseBlogBlocks(bodyLines.join('\n'), depth + 1, usedHeadingIds);
+        blocks.push({
+          type: 'details',
+          summary: headerArg || 'Expand section',
+          defaultOpen,
+          blocks: nestedBlocks,
+        });
+        continue;
+      }
+
+      if (directiveRaw.startsWith('gallery')) {
+        const columns: 2 | 3 = directiveRaw === 'gallery[2]' ? 2 : 3;
+        const items: BlogImageItem[] = [];
+        for (const line of bodyLines) {
+          const parsedImg = parseImageLine(line.trim());
+          if (parsedImg) items.push(parsedImg);
+        }
+        if (items.length > 0) {
+          blocks.push({ type: 'gallery', columns, items });
+        }
+        continue;
+      }
+
+      if (directiveRaw === 'columns') {
+        const splitIdx = bodyLines.findIndex((line) => line.trim() === '|||');
+        const leftRaw = splitIdx >= 0 ? bodyLines.slice(0, splitIdx).join('\n') : bodyLines.join('\n');
+        const rightRaw = splitIdx >= 0 ? bodyLines.slice(splitIdx + 1).join('\n') : '';
+        const left = parseBlogBlocks(leftRaw, depth + 1, usedHeadingIds);
+        const right = parseBlogBlocks(rightRaw, depth + 1, usedHeadingIds);
+        if (left.length > 0 || right.length > 0) {
+          blocks.push({ type: 'columns', left, right });
+        }
+        continue;
+      }
+
+      if (directiveRaw === 'specs') {
+        const items: BlogSpecItem[] = [];
+        for (const line of bodyLines) {
+          const clean = line.trim();
+          if (!clean) continue;
+          const sepIdx = clean.indexOf('::');
+          if (sepIdx > 0) {
+            const label = clean.slice(0, sepIdx).trim();
+            const value = clean.slice(sepIdx + 2).trim();
+            if (label && value) {
+              items.push({ label, value });
+            }
+          }
+        }
+        if (items.length > 0) {
+          blocks.push({ type: 'specs', items });
+        }
+        continue;
+      }
+
+      if (
+        directiveRaw === 'note' ||
+        directiveRaw === 'tip' ||
+        directiveRaw === 'warning' ||
+        directiveRaw === 'danger'
+      ) {
+        const nestedBlocks = parseBlogBlocks(bodyLines.join('\n'), depth + 1, usedHeadingIds);
+        blocks.push({
+          type: 'callout',
+          variant: directiveRaw,
+          title: headerArg || undefined,
+          text: bodyLines.join(' ').trim(),
+          blocks: nestedBlocks,
+        });
+        continue;
+      }
+    }
+
+    // Fenced code block ```language
     if (trimmed.startsWith('```')) {
+      const language = trimmed.slice(3).trim() || undefined;
       const codeLines: string[] = [];
       i += 1;
       while (i < lines.length && !lines[i].trim().startsWith('```')) {
@@ -458,43 +825,122 @@ export function parseBlogBlocks(markdown: string): BlogContentBlock[] {
       }
       if (i < lines.length) i += 1; // skip closing fence
       if (codeLines.length > 0) {
-        blocks.push({ type: 'codeblock', lines: codeLines });
+        blocks.push({ type: 'codeblock', language, lines: codeLines });
       }
       continue;
     }
 
-    // Headings (## or ###)
+    // Standalone image with optional caption (![Alt](url "Caption"))
+    const singleImage = parseImageLine(trimmed);
+    if (singleImage) {
+      blocks.push({
+        type: 'image',
+        src: singleImage.src,
+        alt: singleImage.alt,
+        caption: singleImage.caption,
+      });
+      i += 1;
+      continue;
+    }
+
+    // Markdown pipe table (Header row + Alignment divider + 1+ body rows)
+    if (trimmed.includes('|') && i + 1 < lines.length) {
+      const alignments = parseTableAlignments(lines[i + 1].trim());
+      if (alignments) {
+        const headers = splitTableRow(trimmed);
+        const colCount = Math.max(headers.length, alignments.length);
+        const normalizedHeaders = Array.from({ length: colCount }, (_, idx) => headers[idx] ?? '');
+        const normalizedAlignments: TableColumnAlignment[] = Array.from(
+          { length: colCount },
+          (_, idx) => alignments[idx] ?? 'left',
+        );
+        const rows: string[][] = [];
+        i += 2;
+        while (i < lines.length) {
+          const rowTrimmed = lines[i].trim();
+          if (!rowTrimmed || !rowTrimmed.includes('|') || rowTrimmed.startsWith(':::')) break;
+          const cells = splitTableRow(rowTrimmed);
+          rows.push(Array.from({ length: colCount }, (_, idx) => cells[idx] ?? ''));
+          i += 1;
+        }
+        blocks.push({
+          type: 'table',
+          headers: normalizedHeaders,
+          alignments: normalizedAlignments,
+          rows,
+        });
+        continue;
+      }
+    }
+
+    // Headings (####, ###, ##, #)
+    if (trimmed.startsWith('#### ')) {
+      const text = trimmed.slice(5).trim();
+      blocks.push({ type: 'h4', id: makeHeadingId(text, usedHeadingIds), text });
+      i += 1;
+      continue;
+    }
     if (trimmed.startsWith('### ')) {
-      blocks.push({ type: 'h3', text: trimmed.slice(4).trim() });
+      const text = trimmed.slice(4).trim();
+      blocks.push({ type: 'h3', id: makeHeadingId(text, usedHeadingIds), text });
       i += 1;
       continue;
     }
     if (trimmed.startsWith('## ')) {
-      blocks.push({ type: 'h2', text: trimmed.slice(3).trim() });
+      const text = trimmed.slice(3).trim();
+      blocks.push({ type: 'h2', id: makeHeadingId(text, usedHeadingIds), text });
       i += 1;
       continue;
     }
     if (trimmed.startsWith('# ')) {
-      blocks.push({ type: 'h2', text: trimmed.slice(2).trim() });
+      const text = trimmed.slice(2).trim();
+      blocks.push({ type: 'h2', id: makeHeadingId(text, usedHeadingIds), text });
       i += 1;
       continue;
     }
 
     // Callout / blockquote (> ...)
-    if (trimmed.startsWith('> ')) {
+    if (trimmed.startsWith('> ') || trimmed === '>') {
       const calloutLines: string[] = [];
-      while (i < lines.length && lines[i].trim().startsWith('> ')) {
-        calloutLines.push(lines[i].trim().slice(2).trim());
+      while (i < lines.length && (lines[i].trim().startsWith('> ') || lines[i].trim() === '>')) {
+        calloutLines.push(lines[i].trim().replace(/^>\s?/, '').trim());
         i += 1;
       }
-      blocks.push({ type: 'callout', text: calloutLines.join(' ') });
+      const joined = calloutLines.filter(Boolean).join(' ');
+      blocks.push({
+        type: 'callout',
+        variant: 'quote',
+        text: joined,
+        blocks: joined ? [{ type: 'paragraph', text: joined }] : [],
+      });
+      continue;
+    }
+
+    // Interactive checklist (- [ ] or - [x])
+    if (/^[-*]\s+\[[ xX]\]\s+/.test(trimmed)) {
+      const items: BlogChecklistItem[] = [];
+      while (i < lines.length && /^[-*]\s+\[[ xX]\]\s+/.test(lines[i].trim())) {
+        const match = lines[i].trim().match(/^[-*]\s+\[([ xX])\]\s+(.*)$/);
+        if (match) {
+          items.push({
+            checked: match[1].toLowerCase() === 'x',
+            text: match[2].trim(),
+          });
+        }
+        i += 1;
+      }
+      blocks.push({ type: 'checklist', items });
       continue;
     }
 
     // Unordered list (- or *)
     if (/^[-*]\s+/.test(trimmed)) {
       const items: string[] = [];
-      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+      while (
+        i < lines.length &&
+        /^[-*]\s+/.test(lines[i].trim()) &&
+        !/^[-*]\s+\[[ xX]\]\s+/.test(lines[i].trim())
+      ) {
         items.push(lines[i].trim().replace(/^[-*]\s+/, '').trim());
         i += 1;
       }
@@ -515,20 +961,16 @@ export function parseBlogBlocks(markdown: string): BlogContentBlock[] {
 
     // Regular paragraph (merge consecutive plain lines)
     const paraLines: string[] = [];
-    while (
-      i < lines.length &&
-      lines[i].trim() !== '' &&
-      !lines[i].trim().startsWith('#') &&
-      !lines[i].trim().startsWith('> ') &&
-      !lines[i].trim().startsWith('```') &&
-      !/^[-*]\s+/.test(lines[i].trim()) &&
-      !/^\d+\.\s+/.test(lines[i].trim())
-    ) {
+    while (i < lines.length && !isBlockBoundaryLine(lines, i)) {
       paraLines.push(lines[i].trim());
       i += 1;
     }
     if (paraLines.length > 0) {
       blocks.push({ type: 'paragraph', text: paraLines.join(' ') });
+    } else {
+      // Unclosed or stray delimiter line fallback so parser always advances
+      blocks.push({ type: 'paragraph', text: trimmed });
+      i += 1;
     }
   }
 
@@ -537,12 +979,29 @@ export function parseBlogBlocks(markdown: string): BlogContentBlock[] {
 
 export type InlineTextToken =
   | { type: 'text'; value: string }
-  | { type: 'bold'; value: string }
-  | { type: 'code'; value: string };
+  | { type: 'bold'; value: string; children: InlineTextToken[] }
+  | { type: 'italic'; value: string; children: InlineTextToken[] }
+  | { type: 'underline'; value: string; children: InlineTextToken[] }
+  | { type: 'strike'; value: string; children: InlineTextToken[] }
+  | { type: 'highlight'; value: string; children: InlineTextToken[] }
+  | { type: 'code'; value: string }
+  | { type: 'kbd'; value: string }
+  | { type: 'sup'; value: string }
+  | { type: 'sub'; value: string }
+  | { type: 'link'; label: string; href: string; external: boolean; children: InlineTextToken[] };
 
-export function parseInlineTokens(text: string): InlineTextToken[] {
+// Priority order ensures longer delimiters (**, ++, ~~, ==, [[) match before single-char (*, ~, ^)
+const INLINE_TOKEN_REGEX =
+  /(`[^`\n]+`|\[\[[^\]\n]+\]\]|\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*([^*\n]+?)\*\*|\+\+([^+\n]+?)\+\+|~~([^~\n]+?)~~|==([^=\n]+?)==|\*(?!\s)([^*\n]+?)(?<!\s)\*|\^([^\s^\n]+)\^|~([^\s~\n]+)~)/g;
+
+export function parseInlineTokens(text: string, depth = 0): InlineTextToken[] {
+  if (!text) return [];
+  if (depth >= 4) {
+    return [{ type: 'text', value: text }];
+  }
+
   const tokens: InlineTextToken[] = [];
-  const regex = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+  const regex = new RegExp(INLINE_TOKEN_REGEX.source, 'g');
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
@@ -550,12 +1009,65 @@ export function parseInlineTokens(text: string): InlineTextToken[] {
     if (match.index > lastIndex) {
       tokens.push({ type: 'text', value: text.slice(lastIndex, match.index) });
     }
+
     const raw = match[0];
-    if (raw.startsWith('**') && raw.endsWith('**')) {
-      tokens.push({ type: 'bold', value: raw.slice(2, -2) });
-    } else if (raw.startsWith('`') && raw.endsWith('`')) {
+
+    if (raw.startsWith('`') && raw.endsWith('`')) {
       tokens.push({ type: 'code', value: raw.slice(1, -1) });
+    } else if (raw.startsWith('[[') && raw.endsWith(']]')) {
+      tokens.push({ type: 'kbd', value: raw.slice(2, -2).trim() });
+    } else if (match[2] !== undefined && match[3] !== undefined) {
+      const label = match[2];
+      const safeLink = sanitizeBlogLinkHref(match[3]);
+      if (safeLink) {
+        tokens.push({
+          type: 'link',
+          label,
+          href: safeLink.href,
+          external: safeLink.external,
+          children: parseInlineTokens(label, depth + 1),
+        });
+      } else {
+        tokens.push({ type: 'text', value: label });
+      }
+    } else if (match[4] !== undefined) {
+      tokens.push({
+        type: 'bold',
+        value: match[4],
+        children: parseInlineTokens(match[4], depth + 1),
+      });
+    } else if (match[5] !== undefined) {
+      tokens.push({
+        type: 'underline',
+        value: match[5],
+        children: parseInlineTokens(match[5], depth + 1),
+      });
+    } else if (match[6] !== undefined) {
+      tokens.push({
+        type: 'strike',
+        value: match[6],
+        children: parseInlineTokens(match[6], depth + 1),
+      });
+    } else if (match[7] !== undefined) {
+      tokens.push({
+        type: 'highlight',
+        value: match[7],
+        children: parseInlineTokens(match[7], depth + 1),
+      });
+    } else if (match[8] !== undefined) {
+      tokens.push({
+        type: 'italic',
+        value: match[8],
+        children: parseInlineTokens(match[8], depth + 1),
+      });
+    } else if (match[9] !== undefined) {
+      tokens.push({ type: 'sup', value: match[9] });
+    } else if (match[10] !== undefined) {
+      tokens.push({ type: 'sub', value: match[10] });
+    } else {
+      tokens.push({ type: 'text', value: raw });
     }
+
     lastIndex = regex.lastIndex;
   }
 
@@ -572,55 +1084,95 @@ export const BLOG_TEMPLATES: Record<
 > = {
   'repair-job': {
     label: 'Repair Job Template',
-    summary: 'Symptom, on-site diagnosis, parts replaced, and post-repair test notes.',
-    content: `## Reported Symptom
-Describe what the rider experienced (noise, power cutoff, flat tire, loose stem, or brake rub).
+    summary: 'Symptom, on-site diagnosis, specs strip, photo gallery, and post-repair checklist.',
+    content: `:::specs
+Scooter Model :: Segway Ninebot Max G30P
+Service Location :: Seattle (Mobile Van)
+Turnaround :: 45 min on-site
+Warranty :: 90-Day Workmanship
+:::
 
-## On-Site Diagnosis
-- Inspected wheel alignment, tire bead, and fastener torque
-- Tested voltage under load and checked connector continuity
-- Verified controller and hall sensor readings
+## Reported Symptom
+Describe what the rider experienced (*noise, power cutoff, flat tire, loose stem, or brake rub*).
 
-## Work Completed
-1. Removed worn hardware and cleaned mounting surfaces
-2. Installed replacement components and applied medium threadlocker
-3. Torqued axle nuts and performed a full hill-test and brake check
+## Before & After Summary
+:::columns
+### Before Service
+- Worn hardware or loose electrical connector
+- Failing load test on hills
+|||
+### After Service
+- Installed genuine replacement parts with **blue threadlocker**
+- Passed full brake & hill-climb verification
+:::
 
-> Shop Note: Always re-check tire pressure (PSI) and folding latch tension after the first 50 miles.`,
+## Job Photo Gallery
+:::gallery[2]
+![Diagnostic bench check](preset:electrical "Initial electrical & connector check")
+![Finished wheel and brake alignment](preset:brake "Torqued and road-tested")
+:::
+
+## Post-Repair Verification Checklist
+- [x] Inspected wheel alignment, tire bead, and fastener torque
+- [x] Tested voltage under load and verified connector continuity
+- [x] Completed full hill-test and brake modulation check
+
+:::tip Shop Follow-Up
+Re-check cold tire pressure (**45–50 PSI**) and folding latch tension after the first 50 miles.
+:::`,
   },
   'error-codes': {
     label: 'Error Code Template',
-    summary: 'Quick-reference fault code meanings, beep patterns, and step-by-step troubleshooting.',
-    content: `## Common Fault Codes
-- \`E10\` — Dashboard-to-controller communication timeout (check stem harness plug)
-- \`E14\` — Throttle hall sensor out of range (inspect magnet alignment and 5V feed)
-- \`E15\` — Brake lever hall sensor stuck active (check lever return spring and sensor wire)
-- \`E18\` — Motor hall sensor fault (test 5-pin hall connector at controller)
+    summary: 'Lookup table of fault codes, button combos, collapsible fix guides, and safety warnings.',
+    content: `[toc]
 
-## First Steps Before Replacing Parts
-1. Power off the scooter and unplug the main stem communication cable for 30 seconds
-2. Inspect pins for Seattle rain corrosion or bent contacts
-3. Check for pinched cables near the folding neck before ordering a new dashboard
+## Fault Code Lookup Table
+| Code | System | Root Cause | Typical Fix |
+| :--- | :--- | :--- | :--- |
+| \`E10\` | Dashboard Comm | Loose 4-pin stem harness plug | Dry & reseat pins |
+| \`E14\` | Throttle | Hall sensor / magnet drift | Realign or swap throttle |
+| \`E15\` | Brake Lever | Electronic brake hall stuck active | Inspect return spring |
+| \`E18\` | Motor Hall | Melted phase plugs or 5-pin JST | Upgrade plugs & re-test |
 
-> Safety Check: Disconnect the battery XT60/XT30 lead before probing controller MOSFETs or phase wires.`,
+## Collapsible Bench Diagnostics
+:::details Step-by-step E14 throttle hall sensor test
+1. Power off and hold [[Power + Throttle + Brake]] for 3 seconds to confirm dash reset.
+2. Probe the 3-pin throttle lead: **+5V** supply, ` + '`GND`' + `, and **0.8V–4.2V** linear signal sweep.
+3. Replace the thumb throttle if voltage stays stuck at \`0V\` or \`5V\`.
+:::
+
+:::danger High-Voltage Safety
+Always disconnect the main battery **XT60 / XT30** lead before probing controller MOSFETs or phase wires.
+:::`,
   },
   manual: {
     label: 'Manual & Specs Template',
-    summary: 'Key torque values, tire pressures, fuse ratings, and official service manual link.',
-    content: `## Quick Reference Specs
-- **Front / Rear Tire Pressure**: 45–50 PSI (check weekly for Seattle hills)
-- **Stem Folding Pinch Bolts**: 8–10 Nm with blue threadlocker
-- **Motor Axle Nuts**: 25–30 Nm (verify torque washer orientation)
-- **Brake Rotor Bolts**: 4–5 Nm in a star pattern
+    summary: 'Structured torque table, tire PSI matrix, wiring pinout block, and maintenance checklist.',
+    content: `[toc]
 
-## Wiring & Connector Notes
-\`\`\`
-Red / Black (XT60)   -> Main Battery Pack (36V / 48V / 52V)
+## Fastener Torque & Tire PSI Table
+| Component | Recommended Spec | Threadlocker | Interval |
+| :--- | ---: | :---: | :--- |
+| Front & Rear Tire PSI | 45–50 PSI | — | Every 2 weeks |
+| Stem Folding Pinch Bolts | 8–10 Nm | Blue 242 | Every 300 mi |
+| Brake Rotor Screws | 4–5 Nm | Blue 242 | On pad swap |
+| Motor Axle Nuts | 28–35 Nm | None | Every tire change |
+
+## Wiring & Connector Pinout
+\`\`\`wiring
+Red / Black (XT60)    -> Main Battery Pack (36V / 48V / 52V)
 Yellow / Green / Blue -> 3-Phase Motor Leads
-5-Pin White JST      -> Motor Hall Sensors (+5V, GND, Ha, Hb, Hc)
+5-Pin White JST       -> Motor Hall Sensors (+5V, GND, Ha, Hb, Hc)
 \`\`\`
 
-> Always verify your exact scooter revision (Gen 1 vs Gen 2 controller) before flashing firmware or swapping parts.`,
+## 300-Mile Service Checklist
+- [ ] Check cold tire pressure with a digital gauge
+- [ ] Inspect folding stem latch pin for play
+- [ ] Measure brake pad thickness (> 1.5 mm remaining)
+
+:::note Revision Check
+Always verify your scooter's controller revision (**Gen 1** vs **Gen 2**) before flashing firmware or ordering parts.
+:::`,
   },
 };
 
@@ -632,27 +1184,68 @@ export const STARTER_BLOG_POSTS: BlogPostRecord[] = [
     category: 'error-codes',
     summary:
       'Red wrench flashing on your Ninebot Max dashboard? Use this shop reference to decode the most common Ninebot error codes, moisture triggers, and what actually fixes them.',
-    content: `## Most Common Ninebot Max Fault Codes
-Seattle rain and pothole vibration trigger a handful of repeat fault codes on the Ninebot Max G30P, G30LP, and Max G2. Here is what each code means on our diagnostic bench:
+    content: `[toc]
 
-- \`E10\` — **Dashboard / Controller Comm Error**: Loose or corroded 4-pin waterproof plug inside the stem neck, or a moisture-damaged BLE dashboard.
-- \`E14\` — **Throttle Hall Sensor Fault**: The thumb throttle magnet or return spring is out of calibration, or water crept into the handlebar plug.
-- \`E15\` — **Brake Lever Hall Sensor Fault**: The electronic brake lever sensor is reading permanently engaged (very common after a minor tip-over).
-- \`E18\` — **Motor Hall Sensor Abnormal**: Either a melted phase connector shorting nearby wires or a damaged 5-pin motor hall plug on the controller.
-- \`E21\` — **Battery BMS Communication Fault**: Broken data wire between the BMS and controller, or a BMS locked out after water ingress.
+## Ninebot Max Error Code Lookup Table
+Seattle rain and pothole vibration trigger a handful of repeat fault codes on the **Ninebot Max G30P**, **G30LP**, and **Max G2**. Use the table below to match your flashing dashboard number to its root cause:
 
-## Quick Checks You Can Try First
-1. **Inspect the throttle and brake return**: Flick both levers firmly and make sure neither sticks even 1 mm off resting position before powering on.
-2. **Check the stem neck connector**: Remove the 6 handlebar screws, unplug the 4-pin harness, check for green oxidation, dry thoroughly, and reseat firmly.
-3. **Never force-ride on E18**: Continuing to power-cycle a scooter with melted phase connectors can take out the controller MOSFETs too.
+| Code | Subsystem | Common Cause | Shop Fix |
+| :--- | :--- | :--- | :--- |
+| \`E10\` | Dashboard / Controller | Corroded 4-pin stem harness or wet BLE board | Dry, clean & reseat plug |
+| \`E14\` | Throttle Sensor | Sticking magnet or wet handlebar plug | Recalibrate or swap throttle |
+| \`E15\` | Brake Lever Sensor | Electronic brake hall reading permanently on | Adjust lever spring / sensor |
+| \`E18\` | Motor Hall Sensor | ==Melted phase bullet plugs== or loose 5-pin JST | Upgrade to MR60 connectors |
+| \`E21\` | Battery BMS Comm | Broken BMS data wire or water-locked pack | Inspect deck harness & BMS |
 
-## Bench Upgrade We Recommend on G30 Units
+## Quick Rider Checks Before Booking
+Try a soft controller reset by holding [[Throttle]] + [[Brake]] + [[Power]] for 3 seconds until the dash beeps twice, then run through these checks:
+
+- [ ] Flick both the thumb throttle and brake lever firmly — neither should stick even *1 mm* off rest
+- [ ] Inspect the charging port flap and lower stem rubber grommet for standing rainwater
+- [ ] Spin the rear wheel by hand with power **off** — heavy magnetic resistance points straight to a shorted phase wire
+
+## Detailed Troubleshooting Guides (Click to Expand)
+:::details[open] Fixing E14 (Throttle) & E15 (Brake Lever)
+Both \`E14\` and \`E15\` are triggered when the controller sees a resting hall voltage outside the expected \`0.7V–1.0V\` window at startup.
+
+1. Remove the 6 M3 handlebar bolts and gently lift the stem head.
+2. Unplug the 3-pin yellow/black throttle or brake connector and inspect for green oxidation.
+3. ++Dry both halves thoroughly++ with contact cleaner and re-test before ordering a replacement lever.
+:::
+
+:::details Diagnosing E18 (Melted Phase Connectors on G30)
+Early Ninebot Max G30 scooters shipped with push-on **bullet phase connectors** that oxidize and overheat on steep Seattle hills (Capitol Hill, Queen Anne, First Hill).
+
+\`\`\`pinout
+Yellow / Brown / Blue  -> 3-Phase Motor Leads (upgrade to MR60)
+5-Pin White JST        -> Motor Hall Array (+5V, GND, Ha, Hb, Hc)
 \`\`\`
-Factory bullet connectors  -> Known to overheat on steep Seattle hills
-Shop fix                   -> Upgrade to genuine MR60 / MT60 high-current phase plugs
-\`\`\`
 
-> Need hands-on electrical diagnostics? We test hall sensors, phase continuity, and BMS communication right at your doorstep with our $45 electrical diagnosis.`,
+~~Do not keep power-cycling the scooter~~ once \`E18\` appears — running shorted phase wires can blow the controller's internal MOSFETs in seconds.
+:::
+
+:::details Decoding E21 (Battery BMS Communication Loss)
+\`E21\` means the ESC cannot read serial packets from the internal 36V battery pack. Check the slim 3-wire BMS data plug inside the deck for vibration fatigue or white moisture residue near the XT60 harness.
+:::
+
+## Factory Plugs vs. Rain City MR60 Upgrade
+:::columns
+### Factory Bullet Connectors
+- High contact resistance once oxidized by rain
+- Prone to melting insulation under 20A+ hill climbs
+- Causes repeat \`E18\` errors and blown controllers
+|||
+### Genuine MR60 / MT60 Upgrade
+- Soldered gold-plated 3-pin high-current plug
+- Heat-shrunk strain relief resists wet-weather vibration
+- Standard shop upgrade on every G30 electrical overhaul
+:::
+
+:::danger Battery & Controller Safety Warning
+Never pry open a lithium deck enclosure with metal tools or probe controller MOSFETs while the main **XT60** battery lead is still connected.
+:::
+
+:::button [Book $45 On-Site Electrical Diagnosis](/book) :::`,
     scooterModels: ['Segway Ninebot Max G30P', 'Ninebot Max G30LP', 'Ninebot Max G2'],
     errorCodes: ['E10', 'E14', 'E15', 'E18', 'E21'],
     tags: ['Segway', 'Ninebot', 'Electrical', 'Hall Sensor', 'Error Codes'],
@@ -660,7 +1253,7 @@ Shop fix                   -> Upgrade to genuine MR60 / MT60 high-current phase 
     coverImageAlt: 'Electric scooter controller and diagnostic wiring harness on a repair bench',
     manualUrl: '',
     manualLabel: '',
-    readTimeMinutes: 3,
+    readTimeMinutes: 4,
     status: 'published',
     featured: true,
     authorName: 'Rain City Scooter',
@@ -673,20 +1266,49 @@ Shop fix                   -> Upgrade to genuine MR60 / MT60 high-current phase 
     category: 'repair-job',
     summary:
       'A commuter picked up a construction nail on Broadway. Here is how we swapped the self-healing rear tubeless tire, cleaned the drum/disc hardware, and checked axle torque on-site.',
-    content: `## Reported Symptom
-The rider lost rear air pressure overnight after riding through construction debris near Capitol Hill. Re-inflating showed air bubbling straight through the center tread, and the rear brake had begun dragging slightly.
+    content: `:::specs
+Scooter :: Apollo City (Rear Hub)
+Tire Spec :: 10 × 2.75" Self-Healing Tubeless
+Cold Pressure :: 48 PSI
+Turnaround :: 55 min on-site (Capitol Hill)
+:::
 
-## On-Site Inspection & Tear-Down
-- Disconnected the rear motor quick-disconnect cleanly so the wheel could come off the swingarm without stressing the axle cable
-- Checked the rim flange for bends — rim was true, meaning a fresh tubeless tire would seal cleanly without needing a tube conversion
-- Cleaned dried old sealant from the bead seat with isopropyl alcohol before mounting the new 10x2.75 tubeless tire
+## Reported Symptom
+The rider lost rear air pressure overnight after riding through construction debris near Broadway in Capitol Hill. Soapy-water inspection showed air bubbling straight through the center tread, and the rear brake had begun dragging slightly on every wheel rotation.
 
-## Reassembly & Road Test
-1. Seated both tire beads evenly using our portable high-volume inflator and verified zero valve-stem leaks in soapy water
-2. Set cold pressure to **48 PSI** (the sweet spot for wet Seattle pavement and pinch protection)
-3. Re-centered the brake hardware, applied blue threadlocker to axle and caliper bolts, and ran a full downhill braking check
+## Job Photo Walkthrough
+Click any photo below to open the full-screen workbench viewer:
 
-> Turnaround Time: Completed on-site in 55 minutes with zero travel fee — the rider rode straight to work the next morning.`,
+:::gallery[3]
+![Tubeless tire bead prep on workbench](preset:tire "Cleaning dried sealant from the rim bead seat before mounting")
+![Rear hub rotor and caliper alignment](preset:brake "Re-centering rear brake hardware and checking rotor runout")
+![Mobile repair van setup in Seattle](preset:van "Completed curb-side right outside the rider's apartment")
+:::
+
+## On-Site Tear-Down & Reassembly
+1. Unplugged the rear motor quick-disconnect cleanly so the wheel could come off the swingarm without stressing the axle cable.
+2. Verified the rim flange was true — ==zero bends== meant a fresh tubeless tire would seal cleanly without needing a tube conversion.
+3. Scrubbed old dried sealant from the bead shelf with isopropyl alcohol, mounted the new **10×2.75" tubeless tire**, and seated both beads with our portable high-volume inflator.
+4. Set cold pressure to **48 PSI**, applied *medium blue threadlocker* to axle hardware, and calibrated the rear brake lever pull.
+
+## Post-Repair Bench Checklist
+- [x] Soapy-water leak test passed around bead & valve stem
+- [x] Axle nuts torqued to **30 Nm** with anti-rotation washers seated
+- [x] Rear brake calibrated with zero rotor rub
+- [x] Hill-climb & downhill braking test completed
+
+:::details Parts & Torque Specs Used on This Job
+| Item | Spec / Measurement | Notes |
+| :--- | ---: | :--- |
+| Rear Tubeless Tire | 10 × 2.75" | Pre-gelled puncture layer |
+| Cold Tire Pressure | 48 PSI | Ideal for wet Seattle hills |
+| Rear Axle Nuts | 30 Nm | Verified torque washer alignment |
+| Caliper Bolts | 7 Nm | Blue Loctite 242 applied |
+:::
+
+:::tip Rider Takeaway
+Completed on-site in **55 minutes** with zero travel fee — the rider commuted to work the very next morning. Check your tubeless tire PSI every 2 weeks to prevent bead unseating on potholes.
+:::`,
     scooterModels: ['Apollo City', 'Apollo City Pro', 'Apollo Phantom'],
     errorCodes: [],
     tags: ['Job Log', 'Tubeless Tire', 'Capitol Hill', 'Brakes'],
@@ -694,7 +1316,7 @@ The rider lost rear air pressure overnight after riding through construction deb
     coverImageAlt: 'Electric scooter tubeless tire and hub motor wheel service on a workbench',
     manualUrl: '',
     manualLabel: '',
-    readTimeMinutes: 2,
+    readTimeMinutes: 3,
     status: 'published',
     featured: false,
     authorName: 'Rain City Scooter',
@@ -707,27 +1329,46 @@ The rider lost rear air pressure overnight after riding through construction deb
     category: 'manual',
     summary:
       'Shop reference sheet covering recommended tire pressures, stem and axle bolt torque specs, and 300-mile maintenance checkpoints for popular Seattle commuter scooters.',
-    content: `## Recommended Tire Pressure (Cold PSI)
-Under-inflated tires are the #1 cause of pinch flats and premature sidewall cracking on Seattle streets. Check pressure every 1–2 weeks:
+    content: `[toc]
 
-- **8.5" Pneumatic Tube Tires (Xiaomi M365 / Hiboy / Gotrax)**: 45–50 PSI
-- **10" Tubeless Commuter Tires (Ninebot Max G30 / G2 / NIU KQi3)**: 45–50 PSI
-- **10"–11" High-Power Dual-Motor Scooters (Apollo / Kaabo / VSETT)**: 45–55 PSI (match sidewall rating)
+## Recommended Cold Tire Pressure (PSI)
+Under-inflated tires are the **#1 cause of pinch flats** and sidewall cracking on Seattle streets. Measure pressure cold every 1–2 weeks:
 
-## Critical Fastener Torque Specs
+| Scooter Class | Tire Type | Cold PSI | Check Interval |
+| :--- | :--- | ---: | :--- |
+| Xiaomi M365 / Hiboy / Gotrax | 8.5" Tube | 45–50 PSI | Weekly |
+| Ninebot Max G30 / G2 / NIU KQi3 | 10" Tubeless | 45–50 PSI | Every 2 weeks |
+| Apollo / Kaabo / VSETT Dual-Motor | 10"–11" High-Load | 45–55 PSI | Weekly |
+
+## Critical Fastener Torque Table
+| Fastener Location | Torque Spec | Threadlocker | Pattern / Notes |
+| :--- | ---: | :---: | :--- |
+| Handlebar / Stem Clamp Bolts | 6–8 Nm | Blue 242 | Tighten evenly in X-pattern |
+| Brake Caliper Mounting Bolts | 6–8 Nm | Blue 242 | Hold lever squeezed to center |
+| 6-Bolt Disc Rotor Screws | 4–5 Nm | Blue 242 | Star torque sequence |
+| Motor Axle Nuts (M12 / M14) | 28–35 Nm | None | ++Confirm anti-rotation washers++ |
+
+## Standard Commuter Wiring Reference
+\`\`\`wiring
+Red / Black (XT60)     -> Main Battery Pack (36V / 48V / 52V)
+Yellow / Green / Blue  -> 3-Phase Hub Motor Leads
+5-Pin White JST        -> Motor Hall Sensors (+5V, GND, Ha, Hb, Hc)
+4-Pin Waterproof Plug  -> Stem Dashboard Serial Bus (TX / RX / +5V / GND)
 \`\`\`
-Handlebar / Stem Clamp Bolts   -> 6 - 8 Nm (tighten evenly in X pattern)
-Brake Caliper Mounting Bolts   -> 6 - 8 Nm
-6-Bolt Disc Rotor Screws       -> 4 - 5 Nm (blue threadlocker)
-Motor Axle Nuts (M12 / M14)    -> 28 - 35 Nm (confirm anti-rotation washers)
-\`\`\`
 
-## Every 300 Miles (or After Heavy Rain)
-1. Inspect folding latch pin play and stem headset bearings for knocking under front braking
-2. Measure brake pad thickness — replace pads before they wear down to 1 mm of friction material
-3. Wipe down charging port rubber gasket and confirm the deck seal screws are snug
+## Interactive 300-Mile Maintenance Checklist
+Check off each item as you service your scooter at home:
 
-> Always consult your model's factory owner manual for warranty-specific fastener torque limits before servicing suspension or lithium battery enclosures.`,
+- [ ] Verify front & rear cold tire pressure matches the chart above
+- [ ] Check folding latch pin play and stem headset bearings for knocking under front braking
+- [ ] Measure brake pad material — replace pads before friction layer drops below **1.5 mm**
+- [ ] Wipe charging port gasket dry and verify bottom deck seal screws are snug
+
+:::warning Factory Revision Note
+Always confirm your model's exact revision (*Gen 1 vs. Gen 2 motor or controller*) before servicing suspension pivots or lithium battery enclosures.
+:::
+
+:::button [View Full Repair Pricing Menu](/pricing) :::`,
     scooterModels: ['Segway Ninebot Max', 'Xiaomi M365', 'NIU KQi3', 'Hiboy S2', 'VSETT 10+'],
     errorCodes: [],
     tags: ['Manual', 'Torque Specs', 'Tire PSI', 'Maintenance'],
@@ -749,20 +1390,31 @@ Motor Axle Nuts (M12 / M14)    -> 28 - 35 Nm (confirm anti-rotation washers)
     summary:
       'Practical habits from hundreds of wet-weather repairs in Seattle — how to keep water out of your deck, prevent rusty hub bearings, and charge your lithium pack safely.',
     content: `## Why "Water-Resistant" Still Fails in Pacific Northwest Rain
-Even scooters rated IPX5 or IP54 pull moisture past aging silicone seals when ridden through deep puddles or parked outside overnight. Most water-damage failures we diagnose aren't dramatic splashes — they are slow capillary leaks around cable grommets and dashboard bezels.
+Even scooters rated **IPX5** or **IP54** pull moisture past aging silicone seals when ridden through standing puddles or left outside overnight. Most water failures we diagnose aren't dramatic splashes — they are *slow capillary leaks* around cable grommets and dashboard bezels.
 
-## Four Habits That Save Hundreds in Repairs
-- **Let the scooter warm up before charging**: Never plug in a cold, soaked battery right after a 40°F ride. Dry the port, let the pack sit indoors for 30 minutes, then charge.
-- **Avoid standing puddles deeper than the rim**: Hub motor bearings sit right at axle height; submerged bearings wash out grease and start grinding within days.
-- **Keep the scooter upright while drying**: Tipping a wet scooter upside down to inspect a tire lets trapped deck water run straight onto the controller PCB.
-- **Check your charging port cover**: A torn $4 rubber flap is one of the most common causes of corroded charge ports and blown BMS fuses.
+## Post-Rain Rider Checklist
+- [ ] Wipe down the charging port and confirm the rubber flap seals flush
+- [ ] Let a cold, rain-soaked lithium pack warm indoors for **30 minutes** before plugging in
+- [ ] Keep the scooter **upright** while drying — never flip it upside down onto the handlebars
+- [ ] Spin both wheels by hand once a week to listen for early bearing grit
 
-## Warning Signs of Early Moisture Intrusion
-1. Condensation or fog inside the LCD speedometer glass
-2. Random power button presses, ghost beeps, or intermittent headlight flicker
-3. A grinding rumble when spinning either wheel by hand
+## Wet-Weather Inspection Gallery
+:::gallery[2]
+![Lithium battery safety test](preset:battery "Inspecting deck seals & BMS voltage after heavy Seattle rain")
+![Full chassis bearing overhaul](preset:overhaul "Replacing washed-out hub and headset bearings")
+:::
 
-> If your scooter got caught in a downpour and starts acting erratic, power it off and do NOT plug in the charger — book an electrical inspection before corrosion spreads.`,
+## What to Do If Your Scooter Gets Caught in a Downpour
+:::details Emergency Drying Steps (Before Corrosion Starts)
+1. **Power off immediately** and do ++not++ plug in the charger.
+2. Blot moisture off the dashboard bezel, throttle seam, and brake levers with a microfiber towel.
+3. Park upright in a warm, ventilated room for 24 hours.
+4. If the scooter flashes \`E10\`, \`E21\`, or powers on by itself, book a deck-open inspection before corrosion bridges controller traces.
+:::
+
+:::warning Watch for Early Moisture Symptoms
+Condensation under the LCD glass, phantom beeps, headlight flicker, or a grinding rumble when spinning either wheel by hand mean moisture has already entered a sealed cavity.
+:::`,
     scooterModels: ['All Commuter Electric Scooters', 'Dual-Motor Scooters', 'Mobility Scooters'],
     errorCodes: ['E10', 'E21'],
     tags: ['Seattle Rain', 'Waterproofing', 'Battery Care', 'Bearings'],
@@ -777,3 +1429,4 @@ Even scooters rated IPX5 or IP54 pull moisture past aging silicone seals when ri
     publishedAt: '2026-11-12',
   },
 ];
+

@@ -1,18 +1,15 @@
-import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
 import {
   BookOpen,
   Check,
-  Code2,
+  Columns2,
   Download,
   Edit3,
   ExternalLink,
   Eye,
   FileText,
-  List,
-  ListOrdered,
   Loader2,
   Plus,
-  Quote,
   Save,
   Search,
   Star,
@@ -28,6 +25,7 @@ import {
 } from '../services/firestoreService';
 import type { AppRoute } from '../types/routes';
 import { BLOG_COVER_PRESET_SRC, resolveBlogCoverImage } from '../utils/blogCoverAssets';
+import { insertBlockSnippet, wrapSelectionWithMarkers } from '../utils/blogEditorHelpers';
 import {
   ALL_BLOG_CATEGORIES,
   BLOG_CATEGORY_META,
@@ -47,6 +45,7 @@ import {
 } from '../utils/blogUtils';
 import { validateClientImageFile } from '../utils/heroImage';
 import { BlogArticleBody } from './BlogArticleBody';
+import { BlogEditorToolbar } from './BlogEditorToolbar';
 
 interface AdminBlogPanelProps {
   posts: BlogPostRecord[];
@@ -138,7 +137,7 @@ export function AdminBlogPanel({
   const [searchQuery, setSearchQuery] = useState('');
 
   const [editor, setEditor] = useState<EditorState | null>(null);
-  const [editorMode, setEditorMode] = useState<'write' | 'preview'>('write');
+  const [editorMode, setEditorMode] = useState<'write' | 'split' | 'preview'>('write');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [seeding, setSeeding] = useState(false);
@@ -194,40 +193,72 @@ export function AdminBlogPanel({
     });
   };
 
-  const insertFormattingSnippet = (snippet: string) => {
+  const handleWrapInline = (prefix: string, suffix: string, placeholder: string) => {
     setEditor((prev) => {
       if (!prev) return prev;
       const textarea = contentTextareaRef.current;
-      if (!textarea) {
-        return {
-          ...prev,
-          content: prev.content ? `${prev.content}\n${snippet}` : snippet,
-        };
+      const start = textarea?.selectionStart ?? prev.content.length;
+      const end = textarea?.selectionEnd ?? prev.content.length;
+      const result = wrapSelectionWithMarkers(
+        prev.content,
+        start,
+        end,
+        prefix,
+        suffix,
+        placeholder,
+      );
+      if (textarea) {
+        window.requestAnimationFrame(() => {
+          textarea.focus();
+          textarea.setSelectionRange(result.selectionStart, result.selectionEnd);
+        });
       }
-      const start = textarea.selectionStart ?? prev.content.length;
-      const end = textarea.selectionEnd ?? prev.content.length;
-      const next = `${prev.content.slice(0, start)}${snippet}${prev.content.slice(end)}`;
-      window.requestAnimationFrame(() => {
-        textarea.focus();
-        const cursor = start + snippet.length;
-        textarea.setSelectionRange(cursor, cursor);
-      });
-      return { ...prev, content: next };
+      return { ...prev, content: result.nextValue };
     });
   };
 
-  const handleCoverUpload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
+  const handleInsertBlock = (snippet: string) => {
+    setEditor((prev) => {
+      if (!prev) return prev;
+      const textarea = contentTextareaRef.current;
+      const start = textarea?.selectionStart ?? prev.content.length;
+      const end = textarea?.selectionEnd ?? prev.content.length;
+      const result = insertBlockSnippet(prev.content, start, end, snippet);
+      if (textarea) {
+        window.requestAnimationFrame(() => {
+          textarea.focus();
+          textarea.setSelectionRange(result.selectionStart, result.selectionEnd);
+        });
+      }
+      return { ...prev, content: result.nextValue };
+    });
+  };
 
+  const handleEditorKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (!(event.metaKey || event.ctrlKey)) return;
+    const key = event.key.toLowerCase();
+    if (key === 'b') {
+      event.preventDefault();
+      handleWrapInline('**', '**', 'bold text');
+    } else if (key === 'i') {
+      event.preventDefault();
+      handleWrapInline('*', '*', 'italic text');
+    } else if (key === 'u') {
+      event.preventDefault();
+      handleWrapInline('++', '++', 'underlined text');
+    } else if (key === 'e') {
+      event.preventDefault();
+      handleWrapInline('`', '`', 'E14');
+    }
+  };
+
+  const uploadBlogImageFile = async (file: File): Promise<string | null> => {
     const validation = validateClientImageFile(file);
     if (!validation.valid) {
       setUploadError(validation.error || 'Please choose a valid JPG, PNG, or WebP photo.');
-      return;
+      return null;
     }
 
-    setUploadingCover(true);
     setUploadError('');
     try {
       const idToken = await auth.currentUser?.getIdToken();
@@ -249,11 +280,26 @@ export function AdminBlogPanel({
         error?: string;
       };
       if (!response.ok || !payload.ok || !payload.url) {
-        throw new Error(payload.error || 'Could not upload cover photo.');
+        throw new Error(payload.error || 'Could not upload photo.');
       }
-      setEditor((prev) => (prev ? { ...prev, coverImageUrl: payload.url! } : prev));
+      return payload.url;
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Upload failed.');
+      return null;
+    }
+  };
+
+  const handleCoverUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setUploadingCover(true);
+    try {
+      const uploadedUrl = await uploadBlogImageFile(file);
+      if (uploadedUrl) {
+        setEditor((prev) => (prev ? { ...prev, coverImageUrl: uploadedUrl } : prev));
+      }
     } finally {
       setUploadingCover(false);
     }
@@ -691,8 +737,8 @@ export function AdminBlogPanel({
             </div>
           </div>
 
-          {/* Body Editor with Write / Live Preview & Formatting Helpers */}
-          <div className="space-y-2.5">
+          {/* Body Editor with Rich Formatting Toolbar & Write / Split / Preview Modes */}
+          <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <label htmlFor="blog-editor-content" className="text-xs font-semibold text-[#E2E8F0]">
@@ -714,7 +760,7 @@ export function AdminBlogPanel({
                   role="tab"
                   aria-selected={editorMode === 'write'}
                   onClick={() => setEditorMode('write')}
-                  className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                     editorMode === 'write'
                       ? 'bg-[#F4F4F0] text-[#121214]'
                       : 'text-[#A1A1AA] hover:text-white'
@@ -726,9 +772,23 @@ export function AdminBlogPanel({
                 <button
                   type="button"
                   role="tab"
+                  aria-selected={editorMode === 'split'}
+                  onClick={() => setEditorMode('split')}
+                  className={`hidden lg:inline-flex px-3 py-1 rounded-md text-xs font-semibold items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                    editorMode === 'split'
+                      ? 'bg-[#F4F4F0] text-[#121214]'
+                      : 'text-[#A1A1AA] hover:text-white'
+                  }`}
+                >
+                  <Columns2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  Split View
+                </button>
+                <button
+                  type="button"
+                  role="tab"
                   aria-selected={editorMode === 'preview'}
                   onClick={() => setEditorMode('preview')}
-                  className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                     editorMode === 'preview'
                       ? 'bg-[#F4F4F0] text-[#121214]'
                       : 'text-[#A1A1AA] hover:text-white'
@@ -740,97 +800,58 @@ export function AdminBlogPanel({
               </div>
             </div>
 
-            {editorMode === 'write' ? (
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => insertFormattingSnippet('\n## Section Heading\n')}
-                    className="px-2.5 py-1.5 rounded-md border border-white/12 hover:bg-white/10 text-[11px] font-mono text-[#CBD5E1] cursor-pointer"
-                  >
-                    H2 Heading
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertFormattingSnippet('\n### Subheading\n')}
-                    className="px-2.5 py-1.5 rounded-md border border-white/12 hover:bg-white/10 text-[11px] font-mono text-[#CBD5E1] cursor-pointer"
-                  >
-                    H3
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertFormattingSnippet('\n- Bullet point\n')}
-                    className="px-2.5 py-1.5 rounded-md border border-white/12 hover:bg-white/10 text-[11px] font-mono text-[#CBD5E1] inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <List className="w-3 h-3" aria-hidden="true" />
-                    Bullets
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertFormattingSnippet('\n1. Step one\n2. Step two\n')}
-                    className="px-2.5 py-1.5 rounded-md border border-white/12 hover:bg-white/10 text-[11px] font-mono text-[#CBD5E1] inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <ListOrdered className="w-3 h-3" aria-hidden="true" />
-                    Steps
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertFormattingSnippet('`E14`')}
-                    className="px-2.5 py-1.5 rounded-md border border-white/12 hover:bg-white/10 text-[11px] font-mono text-[#CBD5E1] inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <Code2 className="w-3 h-3" aria-hidden="true" />
-                    Fault Code
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertFormattingSnippet('\n```\nPin 1 -> +5V\nPin 2 -> GND\n```\n')}
-                    className="px-2.5 py-1.5 rounded-md border border-white/12 hover:bg-white/10 text-[11px] font-mono text-[#CBD5E1] cursor-pointer"
-                  >
-                    Specs Block
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertFormattingSnippet('\n> Shop Note: \n')}
-                    className="px-2.5 py-1.5 rounded-md border border-white/12 hover:bg-white/10 text-[11px] font-mono text-[#CBD5E1] inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <Quote className="w-3 h-3" aria-hidden="true" />
-                    Callout
-                  </button>
-                </div>
+            {editorMode !== 'preview' && (
+              <BlogEditorToolbar
+                onWrapInline={handleWrapInline}
+                onInsertBlock={handleInsertBlock}
+                onUploadImageFile={uploadBlogImageFile}
+              />
+            )}
 
-                <textarea
-                  ref={contentTextareaRef}
-                  id="blog-editor-content"
-                  rows={12}
-                  maxLength={BLOG_FIELD_LIMITS.contentMax}
-                  value={editor.content}
-                  onChange={(e) =>
-                    setEditor((prev) => (prev ? { ...prev, content: e.target.value } : prev))
-                  }
-                  placeholder="Write repair notes, fault code tables, torque specs, or step-by-step instructions. Supports ## Headings, - bullets, 1. numbered steps, **bold**, `E14` code tags, ```spec blocks```, and > callout notes."
-                  className="w-full px-4 py-3 rounded-xl bg-[#0A0C10] border border-white/15 font-mono text-xs sm:text-[13px] leading-relaxed text-[#F4F4F0] focus:outline-none focus:border-accent"
-                />
-                {fieldErrors.content && (
-                  <p className="text-xs text-[#FCA5A5]">{fieldErrors.content}</p>
-                )}
-              </div>
-            ) : (
-              <div className="rounded-xl bg-[#070B12] border border-white/12 p-6 space-y-5">
-                <div className="space-y-2 border-b border-white/10 pb-4">
-                  <div className="text-xs font-mono text-accent-soft">
-                    {BLOG_CATEGORY_META[editor.category].label} · {formatBlogDate(editor.publishedAt)} ·{' '}
-                    {estimateBlogReadTime(editor.content)} min read
-                  </div>
-                  <h4 className="text-2xl font-semibold text-white">
-                    {editor.title.trim() || 'Untitled Post'}
-                  </h4>
-                  {editor.summary.trim() && (
-                    <p className="text-sm text-[#94A3B8]">{editor.summary.trim()}</p>
+            <div
+              className={
+                editorMode === 'split' ? 'grid grid-cols-1 lg:grid-cols-2 gap-4 items-start' : ''
+              }
+            >
+              {editorMode !== 'preview' && (
+                <div className="space-y-1.5">
+                  <textarea
+                    ref={contentTextareaRef}
+                    id="blog-editor-content"
+                    rows={editorMode === 'split' ? 20 : 14}
+                    maxLength={BLOG_FIELD_LIMITS.contentMax}
+                    value={editor.content}
+                    onKeyDown={handleEditorKeyDown}
+                    onChange={(e) =>
+                      setEditor((prev) => (prev ? { ...prev, content: e.target.value } : prev))
+                    }
+                    placeholder="Write rich workshop posts using the toolbar above or keyboard shortcuts (Ctrl/Cmd+B bold, I italic, U underline, E code). Supports tables, collapsible accordions, photo galleries, interactive checklists, 2-column comparisons, spec strips, callouts, videos, and buttons."
+                    className="w-full px-4 py-3 rounded-xl bg-[#0A0C10] border border-white/15 font-mono text-xs sm:text-[13px] leading-relaxed text-[#F4F4F0] focus:outline-none focus:border-accent"
+                  />
+                  {fieldErrors.content && (
+                    <p className="text-xs text-[#FCA5A5]">{fieldErrors.content}</p>
                   )}
                 </div>
-                <BlogArticleBody content={editor.content} />
-              </div>
-            )}
+              )}
+
+              {editorMode !== 'write' && (
+                <div className="rounded-xl bg-[#070B12] border border-white/12 p-5 sm:p-6 space-y-5 max-h-[680px] overflow-y-auto">
+                  <div className="space-y-2 border-b border-white/10 pb-4">
+                    <div className="text-xs font-mono text-accent-soft">
+                      {BLOG_CATEGORY_META[editor.category].label} · {formatBlogDate(editor.publishedAt)} ·{' '}
+                      {estimateBlogReadTime(editor.content)} min read
+                    </div>
+                    <h4 className="text-2xl font-semibold text-white">
+                      {editor.title.trim() || 'Untitled Post'}
+                    </h4>
+                    {editor.summary.trim() && (
+                      <p className="text-sm text-[#94A3B8]">{editor.summary.trim()}</p>
+                    )}
+                  </div>
+                  <BlogArticleBody content={editor.content} />
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Structured Scooter Metadata (Models, Error Codes, Tags, External Manual PDF) */}
