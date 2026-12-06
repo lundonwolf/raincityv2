@@ -74,6 +74,7 @@ export interface SiteSettings {
   bookingTimeSlots: string[];
   blackoutDates: string[];
   blackoutNotice: string;
+  bookingLeadDays: number;
   // Policy pages copy
   policyEffectiveDate: string;
   warrantyHighlightNote: string;
@@ -333,6 +334,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   bookingTimeSlots: [...TIME_WINDOWS],
   blackoutDates: [],
   blackoutNotice: 'This date is unavailable (shop closed / blackout date). Please pick another open date.',
+  bookingLeadDays: 3,
   policyEffectiveDate: 'September 24, 2026',
   warrantyHighlightNote:
     'Unless otherwise stated on your invoice, repair labor performed by Rain City Scooter carries a 30-day workmanship warranty beginning on the date the repair is completed. When a covered workmanship issue is confirmed, our first remedy is to correct or repeat the affected labor at no additional charge.',

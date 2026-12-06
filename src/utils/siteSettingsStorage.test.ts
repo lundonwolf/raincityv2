@@ -38,6 +38,7 @@ test('partitionSiteSettingsForFirestore enforces required minLengths and preserv
     googlePlaceId: 'ChIJ-z3T_XkQkFQRHDocmda248A!@#',
     colorPalette: 'invalid-palette' as unknown as typeof DEFAULT_SITE_SETTINGS.colorPalette,
     blackoutDates: ['2026-12-25', 'invalid-date', '2026-12-24'],
+    bookingLeadDays: 0,
   });
 
   assert.equal(partitioned.main.businessName, DEFAULT_SITE_SETTINGS.businessName);
@@ -51,6 +52,7 @@ test('partitionSiteSettingsForFirestore enforces required minLengths and preserv
   assert.equal(partitioned.main.googlePlaceId, 'ChIJ-z3T_XkQkFQRHDocmda248A');
   assert.equal(partitioned.main.colorPalette, 'crimson-carbon');
   assert.deepEqual(partitioned.availability.blackoutDates, ['2026-12-24', '2026-12-25']);
+  assert.equal(partitioned.availability.bookingLeadDays, 0);
 });
 
 test('mergeSiteSettingsDocs preserves legacy fields on siteSettings/main before migration', () => {
@@ -78,6 +80,7 @@ test('mergeSiteSettingsDocs preserves legacy fields on siteSettings/main before 
   assert.equal(merged.colorPalette, 'crimson-carbon');
   assert.deepEqual(merged.operatingDays, DEFAULT_SITE_SETTINGS.operatingDays);
   assert.deepEqual(merged.blackoutDates, []);
+  assert.equal(merged.bookingLeadDays, 3);
 });
 
 test('mergeSiteSettingsDocs prefers split sub-documents over legacy fields on main', () => {
@@ -94,6 +97,7 @@ test('mergeSiteSettingsDocs prefers split sub-documents over legacy fields on ma
       operatingDays: ['Monday', 'Wednesday', 'Friday'],
       bookingTimeSlots: ['9:00 AM – 11:00 AM', '1:00 PM – 3:00 PM'],
       blackoutDates: ['2026-12-25'],
+      bookingLeadDays: 5,
     },
     reviewsPolicies: {
       reviewsHeadline: 'Updated Reviews Headline',
@@ -105,6 +109,7 @@ test('mergeSiteSettingsDocs prefers split sub-documents over legacy fields on ma
   assert.deepEqual(merged.operatingDays, ['Monday', 'Wednesday', 'Friday']);
   assert.deepEqual(merged.bookingTimeSlots, ['9:00 AM – 11:00 AM', '1:00 PM – 3:00 PM']);
   assert.deepEqual(merged.blackoutDates, ['2026-12-25']);
+  assert.equal(merged.bookingLeadDays, 5);
   assert.equal(merged.reviewsHeadline, 'Updated Reviews Headline');
 });
 

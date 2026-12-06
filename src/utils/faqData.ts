@@ -1,5 +1,6 @@
 import type { ScooterService, SiteSettings } from '../data/scooterData';
 import type { AppRoute } from '../types/routes';
+import { normalizeBookingLeadDays } from './bookingDates';
 
 export type FaqTopic = 'repair-times' | 'pricing' | 'warranty';
 export type FaqCategory = 'all' | FaqTopic;
@@ -62,6 +63,12 @@ export function buildHomepageFaqItems(
       ? settings.bookingTimeSlots.join(', ')
       : '10:00 AM – 12:00 PM, 12:00 PM – 2:30 PM, and 2:30 PM – 5:00 PM';
 
+  const leadDays = normalizeBookingLeadDays(settings.bookingLeadDays, 3);
+  const leadNoticeText =
+    leadDays > 0
+      ? ` Appointments require at least ${leadDays} ${leadDays === 1 ? 'day' : 'days'} advance notice so we can confirm scope and prep parts.`
+      : '';
+
   const items: Omit<FaqItem, 'index'>[] = [
     {
       id: 'repair-duration',
@@ -77,7 +84,7 @@ export function buildHomepageFaqItems(
       topic: 'repair-times',
       topicLabel: 'Repair Times',
       question: 'When are appointments available, and how do arrival windows work?',
-      answer: `We currently dispatch mobile repairs on ${operatingDaysText} (${settings.hoursShort}) across these arrival windows: ${windowsText}. Once you submit a request online, we confirm scooter compatibility and exact arrival timing before heading out, and you can follow live repair progress directly in My Account.`,
+      answer: `We currently dispatch mobile repairs on ${operatingDaysText} (${settings.hoursShort}) across these arrival windows: ${windowsText}.${leadNoticeText} Once you submit a request online, we confirm scooter compatibility and exact arrival timing before heading out, and you can follow live repair progress directly in My Account.`,
       actionLabel: 'Check Open Time Slots',
       actionRoute: '/book',
     },

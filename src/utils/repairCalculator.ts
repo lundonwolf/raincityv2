@@ -11,11 +11,14 @@ import {
   type TimeWindow,
 } from '../data/scooterData';
 import {
+  formatBookingDate,
   formatOperatingDaysSummary,
   getOperatingDayFromDateKey,
   getTodayPacificDateKey,
   isBlackoutDate,
   isValidDateKey,
+  normalizeBookingLeadDays,
+  shiftCalendarDateKey,
 } from './bookingDates';
 
 export interface RepairEstimate {
@@ -55,6 +58,9 @@ export interface BookingAvailabilityConfig {
   blackoutDates?: readonly string[];
   blackoutNotice?: string;
   todayDateKey?: string;
+  bookingLeadDays?: number;
+  earliestBookableDateKey?: string;
+  nextOpenDateKey?: string;
 }
 
 export interface SeattleScheduleStatus {
@@ -248,6 +254,19 @@ export function validateBookingForm(
 
   if (typeof input.bookingDate === 'string') {
     const trimmedDate = input.bookingDate.trim();
+    const leadDays =
+      typeof availability?.bookingLeadDays === 'number'
+        ? normalizeBookingLeadDays(availability.bookingLeadDays, 0)
+        : 0;
+    const earliestDateKey =
+      availability?.earliestBookableDateKey && isValidDateKey(availability.earliestBookableDateKey)
+        ? availability.earliestBookableDateKey
+        : availability?.todayDateKey &&
+            isValidDateKey(availability.todayDateKey) &&
+            leadDays > 0
+          ? shiftCalendarDateKey(availability.todayDateKey, leadDays)
+          : undefined;
+
     if (!trimmedDate || !isValidDateKey(trimmedDate)) {
       errors.bookingDate = 'Choose a valid appointment date.';
     } else if (
@@ -255,7 +274,16 @@ export function validateBookingForm(
       isValidDateKey(availability.todayDateKey) &&
       trimmedDate < availability.todayDateKey
     ) {
-      errors.bookingDate = 'Please choose today or an upcoming appointment date.';
+      errors.bookingDate = 'Please choose an upcoming appointment date.';
+    } else if (earliestDateKey && trimmedDate < earliestDateKey) {
+      const displayDateKey =
+        availability?.nextOpenDateKey && isValidDateKey(availability.nextOpenDateKey)
+          ? availability.nextOpenDateKey
+          : earliestDateKey;
+      errors.bookingDate =
+        leadDays > 0
+          ? `Bookings require at least ${leadDays} ${leadDays === 1 ? 'day' : 'days'} advance notice so we can confirm and prepare — next open date is ${formatBookingDate(displayDateKey)}.`
+          : `Please choose ${formatBookingDate(displayDateKey)} or a later date.`;
     } else if (isBlackoutDate(trimmedDate, activeBlackoutDates)) {
       errors.bookingDate =
         availability?.blackoutNotice?.trim() ||

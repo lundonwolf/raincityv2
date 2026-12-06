@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { BookingRecord } from '../data/scooterData';
 import {
+  DEFAULT_BOOKING_LEAD_DAYS,
   buildMonthCalendarGrid,
   expandDateRange,
   extractDateKeyFromRaw,
   formatBookingDate,
   formatOperatingDaysSummary,
   getBookingsMissingDate,
+  getEarliestBookableDateKey,
   getOngoingBookings,
   getOperatingDayFromDateKey,
   getUpcomingDatedBookings,
@@ -15,6 +17,7 @@ import {
   isDateBookable,
   isValidDateKey,
   normalizeBlackoutDates,
+  normalizeBookingLeadDays,
 } from './bookingDates';
 
 function makeBooking(overrides: Partial<BookingRecord>): BookingRecord {
@@ -193,4 +196,67 @@ test('expandDateRange, normalizeBlackoutDates, and formatOperatingDaysSummary ha
     'Daily (Mon–Sun)',
   );
 });
+
+test('3-day booking lead window blocks today and next 2 days and advances upcoming open dates', () => {
+  assert.equal(DEFAULT_BOOKING_LEAD_DAYS, 3);
+  assert.equal(normalizeBookingLeadDays(undefined), 3);
+  assert.equal(normalizeBookingLeadDays(0), 0);
+  assert.equal(normalizeBookingLeadDays(-4), 0);
+  assert.equal(normalizeBookingLeadDays(99), 14);
+  assert.equal(normalizeBookingLeadDays('5'), 5);
+
+  // Today: Sat Dec 5, 2026 PT -> 3-day no-booking window blocks Dec 5, Dec 6, Dec 7; earliest calendar date is Tue Dec 8
+  const satDec5 = new Date('2026-12-05T20:00:00Z');
+  const earliest = getEarliestBookableDateKey(satDec5, 3);
+  assert.equal(earliest, '2026-12-08');
+
+  // Mon/Fri/Sat/Sun operating days: Dec 5, 6, 7 are too_soon; Dec 8-10 are closed_day; Fri Dec 11 is bookable
+  assert.equal(
+    isDateBookable('2026-12-05', undefined, [], { minDateKey: earliest }).reason,
+    'too_soon',
+  );
+  assert.equal(
+    isDateBookable('2026-12-06', undefined, [], { minDateKey: earliest }).reason,
+    'too_soon',
+  );
+  assert.equal(
+    isDateBookable('2026-12-07', undefined, [], { minDateKey: earliest }).reason,
+    'too_soon',
+  );
+  assert.equal(
+    isDateBookable('2026-12-08', undefined, [], { minDateKey: earliest }).reason,
+    'closed_day',
+  );
+  assert.deepEqual(
+    isDateBookable('2026-12-11', undefined, [], { minDateKey: earliest }),
+    { ok: true, dayName: 'Friday' },
+  );
+
+  const upcomingDefaultDays = getUpcomingOperatingDates(3, satDec5, undefined, [], 3);
+  assert.deepEqual(
+    upcomingDefaultDays.map((u) => [u.dateKey, u.dayName]),
+    [
+      ['2026-12-11', 'Friday'],
+      ['2026-12-12', 'Saturday'],
+      ['2026-12-13', 'Sunday'],
+    ],
+  );
+
+  // If Tuesday is open, Tue Dec 8 is immediately the first bookable date
+  const upcomingWithTuesday = getUpcomingOperatingDates(
+    2,
+    satDec5,
+    ['Tuesday', 'Friday'],
+    [],
+    3,
+  );
+  assert.deepEqual(
+    upcomingWithTuesday.map((u) => [u.dateKey, u.dayName]),
+    [
+      ['2026-12-08', 'Tuesday'],
+      ['2026-12-11', 'Friday'],
+    ],
+  );
+});
+
 

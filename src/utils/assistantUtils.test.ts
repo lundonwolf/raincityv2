@@ -62,6 +62,7 @@ test('buildScooterAssistantSystemInstruction embeds live shop settings, pricing,
   assert.match(chatPrompt, /45-day workmanship warranty/);
   assert.match(chatPrompt, /Tuesday, Saturday/);
   assert.match(chatPrompt, /9:00 AM – 11:00 AM/);
+  assert.match(chatPrompt, /3 days advance notice/);
   assert.match(chatPrompt, /2099-12-25/);
   assert.match(chatPrompt, /Segway Max G2 tubeless tires are in stock/);
   assert.match(chatPrompt, /CHAT RESPONSE RULES/);

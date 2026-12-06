@@ -115,12 +115,12 @@ service cloud.firestore {
       return data.keys().hasAll([
           'bookingHeadline', 'bookingIntro', 'bookingSubmitLabel', 'bookingNoUpfrontNote',
           'operatingDays', 'bookingTimeSlots', 'blackoutDates', 'blackoutNotice',
-          'aiCustomInstructions', 'updatedAt'
+          'bookingLeadDays', 'aiCustomInstructions', 'updatedAt'
         ])
         && data.keys().hasOnly([
           'bookingHeadline', 'bookingIntro', 'bookingSubmitLabel', 'bookingNoUpfrontNote',
           'operatingDays', 'bookingTimeSlots', 'blackoutDates', 'blackoutNotice',
-          'aiCustomInstructions', 'updatedAt'
+          'bookingLeadDays', 'aiCustomInstructions', 'updatedAt'
         ])
         && isOptionalString(data.bookingHeadline, 140)
         && isOptionalString(data.bookingIntro, 360)
@@ -130,6 +130,7 @@ service cloud.firestore {
         && isOptionalStringList(data.bookingTimeSlots, 12, 40)
         && isOptionalStringList(data.blackoutDates, 90, 10)
         && isOptionalString(data.blackoutNotice, 200)
+        && data.bookingLeadDays is number && data.bookingLeadDays >= 0 && data.bookingLeadDays <= 14
         && isOptionalString(data.aiCustomInstructions, 1500)
         && data.updatedAt == request.time;
     }
@@ -447,7 +448,7 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'bookingHeadline', 'bookingIntro', 'bookingSubmitLabel', 'bookingNoUpfrontNote',
           'operatingDays', 'bookingTimeSlots', 'blackoutDates', 'blackoutNotice',
-          'aiCustomInstructions', 'updatedAt'
+          'bookingLeadDays', 'aiCustomInstructions', 'updatedAt'
         ]);
       allow delete: if false;
     }

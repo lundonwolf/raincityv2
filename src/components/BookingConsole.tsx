@@ -36,12 +36,15 @@ import {
   type RepairEstimate,
 } from '../utils/repairCalculator';
 import {
+  DEFAULT_BOOKING_LEAD_DAYS,
   formatBookingDate,
   formatBookingDateShort,
   formatOperatingDaysSummary,
+  getEarliestBookableDateKey,
   getTodayPacificDateKey,
   getUpcomingOperatingDates,
   isDateBookable,
+  normalizeBookingLeadDays,
 } from '../utils/bookingDates';
 
 export interface ConfirmedBooking {
@@ -100,15 +103,22 @@ export function BookingConsole({
     settings.bookingTimeSlots.length > 0 ? settings.bookingTimeSlots : [...TIME_WINDOWS];
   const activeBlackoutDates = settings.blackoutDates ?? [];
   const operatingDaysSummary = formatOperatingDaysSummary(activeOperatingDays);
+  const leadDays = normalizeBookingLeadDays(
+    settings.bookingLeadDays,
+    DEFAULT_BOOKING_LEAD_DAYS,
+  );
   const todayDateKey = getTodayPacificDateKey();
+  const earliestBookableDateKey = getEarliestBookableDateKey(new Date(), leadDays);
   const upcomingDates = getUpcomingOperatingDates(
     6,
     new Date(),
     activeOperatingDays,
     activeBlackoutDates,
+    leadDays,
   );
+  const firstOpenDateKey = upcomingDates[0]?.dateKey ?? earliestBookableDateKey;
   const upcomingBlackouts = activeBlackoutDates
-    .filter((d) => d >= todayDateKey)
+    .filter((d) => d >= earliestBookableDateKey)
     .slice(0, 6);
 
   const [scooterModel, setScooterModel] = useState('');
@@ -145,7 +155,9 @@ export function BookingConsole({
       return;
     }
     if (bookingDate) {
-      const check = isDateBookable(bookingDate, activeOperatingDays, activeBlackoutDates);
+      const check = isDateBookable(bookingDate, activeOperatingDays, activeBlackoutDates, {
+        minDateKey: earliestBookableDateKey,
+      });
       if (check.ok && check.dayName) {
         if (preferredDay !== check.dayName) {
           setPreferredDay(check.dayName);
@@ -158,6 +170,7 @@ export function BookingConsole({
   }, [
     activeOperatingDays.join(','),
     activeBlackoutDates.join(','),
+    earliestBookableDateKey,
     upcomingDates[0]?.dateKey,
   ]);
 
@@ -171,14 +184,22 @@ export function BookingConsole({
       setPreferredDay('');
       setErrors((prev) => ({
         ...prev,
-        bookingDate: 'Please choose today or an upcoming appointment date.',
+        bookingDate: 'Please choose an upcoming appointment date.',
       }));
       return;
     }
-    const check = isDateBookable(nextDateKey, activeOperatingDays, activeBlackoutDates);
+    const check = isDateBookable(nextDateKey, activeOperatingDays, activeBlackoutDates, {
+      minDateKey: earliestBookableDateKey,
+    });
     if (check.ok && check.dayName) {
       setPreferredDay(check.dayName);
       setErrors((prev) => ({ ...prev, bookingDate: undefined, preferredDay: undefined }));
+    } else if (check.reason === 'too_soon') {
+      setPreferredDay('');
+      setErrors((prev) => ({
+        ...prev,
+        bookingDate: `Bookings require at least ${leadDays} ${leadDays === 1 ? 'day' : 'days'} advance notice so we can confirm and prepare — next open date is ${formatBookingDate(firstOpenDateKey)}.`,
+      }));
     } else if (check.reason === 'blackout') {
       setPreferredDay('');
       setErrors((prev) => ({
@@ -246,7 +267,9 @@ export function BookingConsole({
     setSubmitError('');
     onDismissRemovedNotice?.();
 
-    const dateCheck = isDateBookable(bookingDate, activeOperatingDays, activeBlackoutDates);
+    const dateCheck = isDateBookable(bookingDate, activeOperatingDays, activeBlackoutDates, {
+      minDateKey: earliestBookableDateKey,
+    });
     const derivedDay = dateCheck.ok && dateCheck.dayName ? dateCheck.dayName : preferredDay;
 
     const payload: BookingFormInput = {
@@ -268,6 +291,9 @@ export function BookingConsole({
       blackoutDates: activeBlackoutDates,
       blackoutNotice: settings.blackoutNotice,
       todayDateKey,
+      bookingLeadDays: leadDays,
+      earliestBookableDateKey,
+      nextOpenDateKey: firstOpenDateKey,
     });
     if (!validation.valid) {
       setErrors(validation.errors);
@@ -687,11 +713,29 @@ export function BookingConsole({
                   </span>
                   <span className="font-mono text-[11px] text-[#94A3B8]">
                     {bookingDate &&
-                    isDateBookable(bookingDate, activeOperatingDays, activeBlackoutDates).ok
+                    isDateBookable(bookingDate, activeOperatingDays, activeBlackoutDates, {
+                      minDateKey: earliestBookableDateKey,
+                    }).ok
                       ? formatBookingDate(bookingDate)
                       : 'Choose an open date'}
                   </span>
                 </div>
+
+                {leadDays > 0 && (
+                  <p
+                    data-testid="booking-lead-notice"
+                    className="text-[11px] text-[#CBD5E1] bg-[#070B13] border border-[#E2EEFF]/12 rounded-[10px] px-3 py-2 leading-relaxed"
+                  >
+                    <span className="font-mono font-semibold text-accent-soft">
+                      {leadDays}-DAY ADVANCE NOTICE:
+                    </span>{' '}
+                    Bookings open starting{' '}
+                    <strong className="text-white">
+                      {formatBookingDate(upcomingDates[0]?.dateKey ?? earliestBookableDateKey)}
+                    </strong>{' '}
+                    so we have time to confirm compatibility and get ready.
+                  </p>
+                )}
 
                 {/* Quick-pick upcoming open dates */}
                 {upcomingDates.length > 0 ? (
@@ -743,7 +787,7 @@ export function BookingConsole({
                     <input
                       id="booking-date"
                       type="date"
-                      min={todayDateKey}
+                      min={earliestBookableDateKey}
                       value={bookingDate}
                       onChange={(e) => handleDateChange(e.target.value)}
                       aria-invalid={Boolean(errors.bookingDate || errors.preferredDay)}

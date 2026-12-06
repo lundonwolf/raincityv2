@@ -91,6 +91,8 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.ok(rules.includes("'bookingTimeSlots'"));
   assert.ok(rules.includes("'blackoutDates'"));
   assert.ok(rules.includes("'blackoutNotice'"));
+  assert.ok(rules.includes("'bookingLeadDays'"));
+  assert.ok(rules.includes('data.bookingLeadDays is number && data.bookingLeadDays >= 0 && data.bookingLeadDays <= 14'));
   assert.ok(rules.includes("'aiCustomInstructions'"));
   assert.ok(rules.includes("'homeCardTitles'"));
   assert.ok(rules.includes("'warrantyCoveredItems'"));

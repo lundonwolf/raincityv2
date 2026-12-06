@@ -4,6 +4,7 @@ import {
 } from '../data/scooterData';
 import {
   normalizeBlackoutDates,
+  normalizeBookingLeadDays,
   normalizeOperatingDays,
 } from './bookingDates';
 import { MAX_HERO_IMAGE_ALT_LEN, sanitizeHeroImageUrl } from './heroImage';
@@ -42,6 +43,7 @@ export interface SiteSettingsAvailabilityPayload {
   bookingTimeSlots: string[];
   blackoutDates: string[];
   blackoutNotice: string;
+  bookingLeadDays: number;
   aiCustomInstructions: string;
 }
 
@@ -252,6 +254,10 @@ export function partitionSiteSettingsForFirestore(
         1,
         200,
         DEFAULT_SITE_SETTINGS.blackoutNotice,
+      ),
+      bookingLeadDays: normalizeBookingLeadDays(
+        settings.bookingLeadDays,
+        DEFAULT_SITE_SETTINGS.bookingLeadDays,
       ),
       aiCustomInstructions: trimStr(settings.aiCustomInstructions || '', 1500),
     },
@@ -664,6 +670,10 @@ export function mergeSiteSettingsDocs(docs: {
     blackoutNotice: readOptionalNonEmptyString(
       pickField(a, m, 'blackoutNotice'),
       DEFAULT_SITE_SETTINGS.blackoutNotice,
+    ),
+    bookingLeadDays: normalizeBookingLeadDays(
+      pickField(a, m, 'bookingLeadDays'),
+      DEFAULT_SITE_SETTINGS.bookingLeadDays,
     ),
     aiCustomInstructions: readOptionalString(pickField(a, m, 'aiCustomInstructions'), ''),
   };

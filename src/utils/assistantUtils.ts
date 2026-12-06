@@ -4,6 +4,7 @@ import {
   type ScooterService,
   type SiteSettings,
 } from '../data/scooterData';
+import { normalizeBookingLeadDays } from './bookingDates';
 
 export type AssistantChatModel = 'gemini-4-hydrogen' | 'gemini-3.1-flash-lite';
 export type LiveVoiceName = 'Zephyr' | 'Kore' | 'Puck' | 'Fenrir' | 'Charon';
@@ -138,6 +139,20 @@ export function buildScooterAssistantSystemInstruction(
     upcomingBlackouts.length > 0
       ? `- Upcoming Blackout / Closed Dates (no appointments available): ${upcomingBlackouts.join(', ')}.`
       : '- Upcoming Blackout / Closed Dates: None currently scheduled.';
+  const leadDays = normalizeBookingLeadDays(
+    settings.bookingLeadDays,
+    DEFAULT_SITE_SETTINGS.bookingLeadDays,
+  );
+  const blockedDaysPhrase =
+    leadDays === 1
+      ? 'today is blocked'
+      : leadDays === 2
+        ? 'today and tomorrow are blocked'
+        : `today and the next ${leadDays - 1} days are blocked`;
+  const leadTimeLine =
+    leadDays > 0
+      ? `- Advance Booking Window: Requires at least ${leadDays} ${leadDays === 1 ? 'day' : 'days'} advance notice (${blockedDaysPhrase} so the mechanic can confirm scope and prepare parts).`
+      : '- Advance Booking Window: Same-day bookings are permitted on open operating days.';
   const customOwnerNotes = settings.aiCustomInstructions?.trim();
 
   const modeRules =
@@ -164,6 +179,7 @@ export function buildScooterAssistantSystemInstruction(
     `- Contact: Phone ${settings.phoneDisplay} | Email ${settings.email}`,
     `- Operating Hours: ${settings.hoursShort} (Open days: ${operatingDaysLine})`,
     `- Available Arrival Time Slots: ${slotsLine}`,
+    leadTimeLine,
     blackoutLine,
     `- Dispatch Fee: $0 — ${settings.dispatchPolicyNote}`,
     `- General Hourly Labor Rate: $${settings.hourlyRate}/hr (labor only; parts and applicable tax are additional and always approved before work)`,

@@ -30,12 +30,17 @@ import {
 import { auth } from '../lib/firebase';
 import type { AppRoute } from '../types/routes';
 import {
+  DEFAULT_BOOKING_LEAD_DAYS,
+  MAX_BOOKING_LEAD_DAYS,
   expandDateRange,
+  formatBookingDate,
   formatBookingDateShort,
   formatOperatingDaysSummary,
+  getEarliestBookableDateKey,
   getTodayPacificDateKey,
   isValidDateKey,
   normalizeBlackoutDates,
+  normalizeBookingLeadDays,
   normalizeOperatingDays,
 } from '../utils/bookingDates';
 import {
@@ -202,6 +207,10 @@ export function AdminSiteEditor({
       .filter(Boolean)
       .slice(0, 12),
     blackoutDates: normalizeBlackoutDates(draft.blackoutDates),
+    bookingLeadDays: normalizeBookingLeadDays(
+      draft.bookingLeadDays,
+      DEFAULT_BOOKING_LEAD_DAYS,
+    ),
     standupHourlyItems: linesToList(standupText, 16, 160),
     mobilityHourlyItems: linesToList(mobilityText, 16, 160),
     estimateRules: linesToList(rulesText, 16, 240),
@@ -457,6 +466,7 @@ export function AdminSiteEditor({
         bookingTimeSlots: [...TIME_WINDOWS],
         blackoutDates: [],
         blackoutNotice: DEFAULT_SITE_SETTINGS.blackoutNotice,
+        bookingLeadDays: DEFAULT_SITE_SETTINGS.bookingLeadDays,
       }));
       return;
     }
@@ -1161,6 +1171,106 @@ export function AdminSiteEditor({
               />
             </div>
           </div>
+
+          {/* 4. Advance Booking Notice Window (Lead Time) */}
+          {(() => {
+            const safeLeadDays = normalizeBookingLeadDays(
+              draft.bookingLeadDays,
+              DEFAULT_BOOKING_LEAD_DAYS,
+            );
+            const previewEarliestKey = getEarliestBookableDateKey(new Date(), safeLeadDays);
+            return (
+              <div className="rounded-[16px] bg-white border border-black/10 p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="font-mono text-[11px] font-semibold text-[#52525B] flex items-center gap-1.5">
+                      <CalendarClock className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+                      4. ADVANCE BOOKING NOTICE WINDOW (LEAD TIME)
+                    </div>
+                    <p className="text-xs text-[#52525B] mt-0.5">
+                      Block upcoming days automatically so you have time to confirm bookings and
+                      prepare parts. Admin manual edits are never restricted.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[
+                      { days: 0, label: 'Same-day (0d)' },
+                      { days: 1, label: '1 day' },
+                      { days: 2, label: '2 days' },
+                      { days: 3, label: '3 days' },
+                      { days: 5, label: '5 days' },
+                      { days: 7, label: '7 days' },
+                    ].map((preset) => {
+                      const active = safeLeadDays === preset.days;
+                      return (
+                        <button
+                          key={preset.days}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            setDraft((prev) => ({ ...prev, bookingLeadDays: preset.days }))
+                          }
+                          className={`min-h-[30px] px-2.5 rounded-[8px] border text-[11px] font-semibold transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#121214] text-[#F4F4F0] border-[#121214]'
+                              : 'border-black/15 hover:bg-black/5 text-[#3F3F46]'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-4 items-center">
+                  <div className="space-y-1">
+                    <label htmlFor="edit-booking-lead-days" className="block text-xs font-semibold">
+                      Blocked Lead Window (0–{MAX_BOOKING_LEAD_DAYS} days)
+                    </label>
+                    <input
+                      id="edit-booking-lead-days"
+                      type="number"
+                      min={0}
+                      max={MAX_BOOKING_LEAD_DAYS}
+                      step={1}
+                      value={safeLeadDays}
+                      onChange={(e) => {
+                        const nextVal = normalizeBookingLeadDays(e.target.value, 0);
+                        setDraft((prev) => ({ ...prev, bookingLeadDays: nextVal }));
+                      }}
+                      className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F8F8F5] border border-black/15 text-sm font-mono tabular-nums"
+                    />
+                  </div>
+
+                  <div className="rounded-[12px] bg-[#F8F8F5] border border-black/10 px-4 py-3 text-xs text-[#3F3F46] leading-relaxed">
+                    {safeLeadDays === 0 ? (
+                      <span>
+                        <strong className="text-[#121214]">Same-day booking enabled:</strong>{' '}
+                        Customers can book starting today ({formatBookingDate(previewEarliestKey)}).
+                      </span>
+                    ) : (
+                      <span>
+                        <strong className="text-[#121214]">
+                          {safeLeadDays}-day no-booking window active:
+                        </strong>{' '}
+                        {safeLeadDays === 1
+                          ? 'Today is blocked.'
+                          : safeLeadDays === 2
+                            ? 'Today and tomorrow are blocked.'
+                            : `Today and the next ${safeLeadDays - 1} days are blocked.`}{' '}
+                        Earliest calendar date customers can select:{' '}
+                        <strong className="text-[#121214]">
+                          {formatBookingDate(previewEarliestKey)}
+                        </strong>
+                        .
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -1739,7 +1849,10 @@ export function AdminSiteEditor({
               <p className="text-xs text-[#3F3F46]">
                 Currently open <strong>{formatOperatingDaysSummary(draft.operatingDays)}</strong> ·{' '}
                 <strong>{draft.bookingTimeSlots.length}</strong> arrival slots ·{' '}
-                <strong>{draft.blackoutDates.length}</strong> blackout dates.
+                <strong>
+                  {normalizeBookingLeadDays(draft.bookingLeadDays, DEFAULT_BOOKING_LEAD_DAYS)}d
+                </strong>{' '}
+                advance notice · <strong>{draft.blackoutDates.length}</strong> blackout dates.
               </p>
             </div>
             <button
@@ -1969,9 +2082,12 @@ export function AdminSiteEditor({
               Your AI chat and voice assistant automatically reads your live pricing catalog, hourly
               rate (<strong>${draft.hourlyRate}/hr</strong>), warranty ({draft.warrantyDays} days),
               open days (<strong>{formatOperatingDaysSummary(draft.operatingDays)}</strong>),
-              arrival slots (<strong>{draft.bookingTimeSlots.length}</strong>), and upcoming
-              blackout dates (<strong>{draft.blackoutDates.filter((d) => d >= todayDateKey).length}</strong>
-              ).
+              arrival slots (<strong>{draft.bookingTimeSlots.length}</strong>),{' '}
+              <strong>
+                {normalizeBookingLeadDays(draft.bookingLeadDays, DEFAULT_BOOKING_LEAD_DAYS)}-day
+              </strong>{' '}
+              advance notice window, and upcoming blackout dates (
+              <strong>{draft.blackoutDates.filter((d) => d >= todayDateKey).length}</strong>).
             </p>
           </div>
 

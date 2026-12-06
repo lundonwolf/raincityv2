@@ -7,6 +7,9 @@ import {
 
 const PACIFIC_TZ = 'America/Los_Angeles';
 
+export const DEFAULT_BOOKING_LEAD_DAYS = 3;
+export const MAX_BOOKING_LEAD_DAYS = 14;
+
 const WEEKDAY_LONG = [
   'Sunday',
   'Monday',
@@ -153,17 +156,48 @@ export function getOperatingDayFromDateKey(
   return operatingDays.includes(weekday) ? (weekday as OperatingDay) : null;
 }
 
+export function normalizeBookingLeadDays(
+  value: unknown,
+  fallback: number = DEFAULT_BOOKING_LEAD_DAYS,
+): number {
+  if (value === undefined || value === null || value === '') {
+    return Math.max(0, Math.min(MAX_BOOKING_LEAD_DAYS, Math.round(fallback)));
+  }
+  const parsed = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(parsed)) {
+    return Math.max(0, Math.min(MAX_BOOKING_LEAD_DAYS, Math.round(fallback)));
+  }
+  return Math.max(0, Math.min(MAX_BOOKING_LEAD_DAYS, Math.round(parsed)));
+}
+
+export function getEarliestBookableDateKey(
+  fromDate: Date = new Date(),
+  leadDays: number = DEFAULT_BOOKING_LEAD_DAYS,
+): string {
+  const todayKey = getTodayPacificDateKey(fromDate);
+  const safeLead = normalizeBookingLeadDays(leadDays, 0);
+  return shiftCalendarDateKey(todayKey, safeLead);
+}
+
 export function isDateBookable(
   dateKey: string,
   operatingDays: readonly string[] = OPERATING_DAYS,
   blackoutDates: readonly string[] = [],
+  options?: { minDateKey?: string },
 ): {
   ok: boolean;
   dayName: OperatingDay | null;
-  reason?: 'invalid' | 'closed_day' | 'blackout';
+  reason?: 'invalid' | 'too_soon' | 'closed_day' | 'blackout';
 } {
   if (!isValidDateKey(dateKey)) {
     return { ok: false, dayName: null, reason: 'invalid' };
+  }
+  if (
+    options?.minDateKey &&
+    isValidDateKey(options.minDateKey) &&
+    dateKey < options.minDateKey
+  ) {
+    return { ok: false, dayName: null, reason: 'too_soon' };
   }
   if (isBlackoutDate(dateKey, blackoutDates)) {
     return { ok: false, dayName: null, reason: 'blackout' };
@@ -215,11 +249,12 @@ export function getUpcomingOperatingDates(
   fromDate: Date = new Date(),
   operatingDays: readonly string[] = OPERATING_DAYS,
   blackoutDates: readonly string[] = [],
+  leadDays = 0,
 ): UpcomingOperatingDate[] {
   const activeDays = normalizeOperatingDays(operatingDays);
   if (activeDays.length === 0) return [];
   const blackoutSet = new Set(normalizeBlackoutDates(blackoutDates));
-  const startKey = getTodayPacificDateKey(fromDate);
+  const startKey = getEarliestBookableDateKey(fromDate, leadDays);
   const results: UpcomingOperatingDate[] = [];
   let cursor = startKey;
   let guard = 0;

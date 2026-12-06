@@ -279,5 +279,45 @@ test('validateBookingForm rejects past dates when todayDateKey is provided', () 
   assert.match(past.errors.bookingDate ?? '', /upcoming|today/i);
 });
 
+test('validateBookingForm enforces 3-day advance notice window and allows dates on or after earliest date', () => {
+  const base = {
+    selectedServiceIds: ['gold-commuter'],
+    scooterModel: 'Segway Max G2',
+    riderName: 'Alex Rider',
+    contactEmail: 'alex@example.com',
+    contactPhone: '(206) 555-0144',
+    address: '100 Main St, Seattle, WA',
+    preferredWindow: '10:00 AM – 12:00 PM',
+    notes: '',
+  };
+
+  // Today is Fri Dec 4, 2026 with 3-day lead time -> Dec 4, 5, 6 blocked; Mon Dec 7 allowed
+  const availability = {
+    todayDateKey: '2026-12-04',
+    bookingLeadDays: 3,
+  };
+
+  const sameDay = validateBookingForm(
+    { ...base, bookingDate: '2026-12-04', preferredDay: 'Friday' },
+    availability,
+  );
+  assert.equal(sameDay.valid, false);
+  assert.match(sameDay.errors.bookingDate ?? '', /3 days advance notice/i);
+
+  const twoDaysOut = validateBookingForm(
+    { ...base, bookingDate: '2026-12-06', preferredDay: 'Sunday' },
+    availability,
+  );
+  assert.equal(twoDaysOut.valid, false);
+  assert.match(twoDaysOut.errors.bookingDate ?? '', /Mon, Dec 7, 2026/);
+
+  const threeDaysOut = validateBookingForm(
+    { ...base, bookingDate: '2026-12-07', preferredDay: 'Monday' },
+    availability,
+  );
+  assert.equal(threeDaysOut.valid, true);
+});
+
+
 
 

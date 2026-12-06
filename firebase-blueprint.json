@@ -58,6 +58,7 @@
         "bookingTimeSlots": { "type": "array" },
         "blackoutDates": { "type": "array" },
         "blackoutNotice": { "type": "string", "maxLength": 200 },
+        "bookingLeadDays": { "type": "number" },
         "aiCustomInstructions": { "type": "string", "maxLength": 1500 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -70,6 +71,7 @@
         "bookingTimeSlots",
         "blackoutDates",
         "blackoutNotice",
+        "bookingLeadDays",
         "aiCustomInstructions",
         "updatedAt"
       ]
