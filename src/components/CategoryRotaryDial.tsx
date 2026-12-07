@@ -311,10 +311,10 @@ export function CategoryRotaryDial({
         </span>
       </div>
 
-      {/* Category Readout + Backlit Stop Selector */}
-      <div className="flex-1 min-w-0 w-full space-y-2.5 text-center sm:text-left">
+      {/* Category Readout + Luminous Stop Selector */}
+      <div className="flex-1 min-w-0 w-full space-y-3 text-center sm:text-left">
         <div className="flex flex-wrap items-baseline justify-center sm:justify-between gap-2">
-          <h2 className="text-lg font-semibold text-[#EEF4FF] leading-snug">
+          <h2 className="text-xl font-light tracking-tight text-[#F4F8FF] leading-snug">
             {activeOption?.label ?? 'All Services'}
           </h2>
           <span className="font-mono text-xs text-[#94A3B8] tabular-nums">
@@ -326,7 +326,7 @@ export function CategoryRotaryDial({
         <div
           role="group"
           aria-label="Service category dial stops"
-          className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3.5 gap-y-1.5"
+          className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1.5"
         >
           {options.map((option, idx) => {
             const isCurrent = idx === activeIndex;
@@ -339,10 +339,10 @@ export function CategoryRotaryDial({
                   triggerDetentPulse();
                   onSelectCategory(option.id);
                 }}
-                className={`py-1 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer border-b-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                className={`relative py-1.5 text-xs whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   isCurrent
-                    ? 'text-[#EEF4FF] font-semibold border-accent'
-                    : 'text-[#94A3B8] border-transparent hover:text-[#EEF4FF]'
+                    ? 'text-[#F4F8FF] font-medium after:content-[""] after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:rounded-full after:bg-accent after:shadow-[0_0_10px_rgba(var(--cockpit-accent-rgb),0.9)]'
+                    : 'text-[#94A3B8] font-light hover:text-[#F4F8FF]'
                 }`}
               >
                 {option.shortLabel}
@@ -356,10 +356,13 @@ export function CategoryRotaryDial({
             <button
               type="button"
               onClick={onOpenMenu}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EEF4FF] hover:text-accent-soft transition-colors cursor-pointer whitespace-nowrap"
+              className="group inline-flex items-center gap-1.5 text-xs font-medium text-accent-soft hover:text-white transition-colors cursor-pointer whitespace-nowrap"
             >
               Open {activeOption?.label ?? 'Service'} Window
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              <ArrowRight
+                className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
             </button>
           </div>
         )}

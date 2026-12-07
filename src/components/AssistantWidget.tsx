@@ -180,23 +180,23 @@ export function AssistantWidget({
 
   return (
     <>
-      {/* Floating Hardware Launcher */}
+      {/* Floating Frosted Glass Launcher */}
       {!open && (
-        <div className="fixed bottom-5 right-5 z-40">
+        <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40">
           <button
             type="button"
             onClick={() => setOpen(true)}
             aria-label="Open Rain City Scooter Mechanic Assistant"
-            className="min-h-[50px] pl-4 pr-5 py-2.5 rounded-[16px] bg-[#141418] hover:bg-[#1C1C22] text-[#F4F4F0] border border-white/15 shadow-2xl shadow-black/60 inline-flex items-center gap-3 transition-colors cursor-pointer"
+            className="os-glass-bar hover:border-white/25 min-h-[48px] pl-3.5 pr-4 sm:pl-4 sm:pr-5 py-2 rounded-[18px] text-[#F4F8FF] inline-flex items-center gap-3 transition-all cursor-pointer"
           >
-            <span className="relative flex items-center justify-center w-8 h-8 rounded-[10px] bg-accent text-white shrink-0">
+            <span className="os-cta-glow relative flex items-center justify-center w-8 h-8 rounded-[10px] text-white shrink-0">
               <Wrench className="w-4 h-4" aria-hidden="true" />
             </span>
             <span className="text-left leading-tight">
-              <span className="block text-xs font-semibold text-[#F4F4F0]">
+              <span className="block text-xs font-medium text-[#F4F8FF]">
                 Ask Mechanic
               </span>
-              <span className="block font-mono text-[10px] text-[#A1A1AA]">
+              <span className="block font-mono text-[10px] text-[#94A3B8]">
                 Chat &amp; Live Voice
               </span>
             </span>

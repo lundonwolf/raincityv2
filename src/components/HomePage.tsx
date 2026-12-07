@@ -118,41 +118,59 @@ export function HomePage({
     onNavigate(route);
   };
 
+  const bentoSpans = ['md:col-span-7', 'md:col-span-5', 'md:col-span-5', 'md:col-span-7'] as const;
+
   return (
-    <section className="pt-10 pb-20 sm:pt-14 sm:pb-24">
-      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 space-y-10">
-        {/* Hero 2-Column Split + High-End Scooter VA-LCD Instrument Cluster */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1.02fr_1.18fr] gap-8 items-stretch">
-          <div className="flex flex-col justify-between gap-7">
-            <div className="space-y-5">
-              <p className="font-mono text-xs tracking-wider text-[#94A3B8]">
-                {settings.heroEyebrow}
-              </p>
+    <section className="os-stage pt-6 pb-20 sm:pt-10 sm:pb-24 overflow-x-clip">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-8 space-y-8 sm:space-y-10">
+        {/* Hero 2-Column Floating Spatial OS Split */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1.02fr_1.18fr] gap-6 lg:gap-7 items-stretch">
+          <div className="flex flex-col justify-between gap-6">
+            {/* Floating Frosted-Glass Hero Statement Module */}
+            <div className="os-glass rounded-[28px] p-6 sm:p-8 flex-1 flex flex-col justify-between gap-7 relative overflow-hidden">
+              <div className="space-y-5">
+                <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-accent-soft">
+                  {settings.heroEyebrow}
+                </p>
 
-              <h1 className="text-[clamp(2.25rem,4vw,3.6rem)] font-semibold tracking-tight leading-[1.06] text-[#EEF4FF] [text-wrap:balance]">
-                {settings.heroHeadline}
-              </h1>
+                <h1 className="os-thin-display text-[clamp(2.25rem,4vw,3.65rem)] leading-[1.06] text-[#F4F8FF] [text-wrap:balance]">
+                  {settings.heroHeadline}
+                </h1>
 
-              <p className="text-base sm:text-lg text-[#CBD5E1] leading-relaxed max-w-[54ch]">
-                {settings.heroSubcopy}
-              </p>
+                <p className="text-[15px] sm:text-base font-light text-[#CBD5E1] leading-relaxed max-w-[52ch]">
+                  {settings.heroSubcopy}
+                </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <a
-                  href="/book"
-                  onClick={(e) => handleLinkClick(e, '/book')}
-                  className="min-h-[46px] px-6 py-2.5 rounded-[12px] bg-accent hover:bg-accent-hover text-white text-sm font-semibold inline-flex items-center justify-center whitespace-nowrap shrink-0 shadow-[0_0_20px_rgba(var(--cockpit-accent-rgb),0.32)] transition-colors cursor-pointer"
-                >
-                  {settings.heroPrimaryCta}
-                </a>
-                <a
-                  href="/pricing"
-                  onClick={(e) => handleLinkClick(e, '/pricing')}
-                  className="min-h-[46px] px-5 py-2.5 rounded-[12px] border border-[#E2EEFF]/18 bg-[#0E131D]/70 hover:bg-[#161D2B] text-sm font-semibold text-[#EEF4FF] inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-                >
-                  {settings.heroSecondaryCta}
-                  <ArrowRight className="w-4 h-4 text-[#94A3B8]" aria-hidden="true" />
-                </a>
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <a
+                    href="/book"
+                    onClick={(e) => handleLinkClick(e, '/book')}
+                    className="os-cta-glow min-h-[46px] px-6 py-2.5 rounded-[14px] text-white text-sm font-medium inline-flex items-center justify-center whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {settings.heroPrimaryCta}
+                  </a>
+                  <a
+                    href="/pricing"
+                    onClick={(e) => handleLinkClick(e, '/pricing')}
+                    className="os-glass-control min-h-[46px] px-5 py-2.5 rounded-[14px] text-sm font-medium text-[#F4F8FF] inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {settings.heroSecondaryCta}
+                    <ArrowRight className="w-4 h-4 text-[#94A3B8]" aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
+
+              {/* Clean Unboxed Hairline Telemetry Summary */}
+              <div className="pt-5 border-t border-white/[0.08] font-mono text-[11px] text-[#94A3B8] flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span className="text-[#4ADE80]">$0 Travel Fee</span>
+                <span aria-hidden="true" className="text-white/20">
+                  ·
+                </span>
+                <span>{settings.warrantyDays}-Day Warranty</span>
+                <span aria-hidden="true" className="text-white/20">
+                  ·
+                </span>
+                <span>{settings.bookingLeadDays}-Day Advance Notice</span>
               </div>
             </div>
 
@@ -169,10 +187,10 @@ export function HomePage({
           />
         </div>
 
-        {/* Handlebar Throttle Dial + Smoked VA-LCD Quick Jump Preview */}
+        {/* Floating Frosted-Glass Control Rack: Rotary Dial + Quick Jump Viewport */}
         <div
           data-testid="home-instrument-rack"
-          className="scooter-bezel rounded-[24px] p-4 sm:p-5 text-[#EEF4FF] flex flex-col lg:flex-row items-stretch gap-5"
+          className="os-glass rounded-[28px] p-5 sm:p-6 text-[#F4F8FF] flex flex-col lg:flex-row items-stretch gap-6"
         >
           <div className="flex-1 min-w-0 flex items-center">
             <CategoryRotaryDial
@@ -183,11 +201,11 @@ export function HomePage({
             />
           </div>
 
-          <div className="hidden lg:block w-px bg-[#E2EEFF]/12 self-stretch" aria-hidden="true" />
+          <div className="hidden lg:block w-px bg-white/[0.08] self-stretch" aria-hidden="true" />
 
           <div className="w-full lg:w-[390px] xl:w-[420px] shrink-0 flex flex-col justify-center">
-            <div className="lcd-screen rounded-[14px] p-3.5 text-[#EEF4FF] overflow-hidden">
-              <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-[#E2EEFF]/12">
+            <div className="os-glass-inset rounded-[20px] p-4 text-[#F4F8FF] overflow-hidden">
+              <div className="flex items-center justify-between gap-2 pb-2.5 mb-2 border-b border-white/[0.08]">
                 <span className="font-mono text-[11px] text-[#94A3B8]">
                   Quick Jump · {activeCategoryServices.length}{' '}
                   {activeCategoryServices.length === 1 ? 'service' : 'services'}
@@ -208,7 +226,7 @@ export function HomePage({
                   animate={{ opacity: 1, y: 0 }}
                   exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
                   transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                  className="divide-y divide-[#E2EEFF]/10"
+                  className="divide-y divide-white/[0.06]"
                 >
                   {activeCategoryServices.slice(0, 3).map((service) => (
                     <li key={service.id}>
@@ -217,9 +235,9 @@ export function HomePage({
                         onClick={() =>
                           onInspectService ? onInspectService(service.id) : onNavigate('/pricing')
                         }
-                        className="w-full py-2 text-left flex items-center justify-between gap-3 group cursor-pointer"
+                        className="w-full py-2.5 px-2 -mx-2 rounded-lg hover:bg-white/[0.04] text-left flex items-center justify-between gap-3 group transition-colors cursor-pointer"
                       >
-                        <span className="text-xs font-medium text-[#E2E8F0] group-hover:text-white truncate transition-colors">
+                        <span className="text-xs font-light text-[#E2E8F0] group-hover:text-white truncate transition-colors">
                           {service.title}
                         </span>
                         <span className="font-mono text-xs text-[#94A3B8] group-hover:text-accent-soft shrink-0 tabular-nums transition-colors">
@@ -234,8 +252,8 @@ export function HomePage({
           </div>
         </div>
 
-        {/* Full-Width 16:9 Architectural Hero Studio Backdrop */}
-        <div className="relative rounded-[24px] overflow-hidden border border-[#E2EEFF]/12 bg-[#0B0F17] aspect-[16/9] max-h-[480px] w-full">
+        {/* Full-Width 16:9 Architectural Studio Showcase with Floating Glass HUD */}
+        <div className="relative rounded-[28px] overflow-hidden border border-white/[0.14] shadow-[0_28px_72px_rgba(0,0,0,0.55)] bg-[#080C16] aspect-[16/9] max-h-[500px] w-full">
           <SafeImage
             src={resolveHeroImageSrc(settings.heroImageUrl)}
             fallbackSrc={DEFAULT_HERO_IMAGE_SRC}
@@ -246,15 +264,15 @@ export function HomePage({
             className="w-full h-full object-cover object-center"
           />
           <div
-            className="absolute inset-0 bg-gradient-to-t from-[#06080E]/90 via-[#06080E]/25 to-transparent"
+            className="absolute inset-0 bg-gradient-to-t from-[#050811]/88 via-[#050811]/20 to-transparent"
             aria-hidden="true"
           />
-          <div className="absolute bottom-0 inset-x-0 p-5 sm:p-7 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-1">
-              <div className="font-mono text-xs text-[#CBD5E1]">
+          <div className="absolute bottom-3 inset-x-3 sm:bottom-6 sm:inset-x-6 os-glass rounded-[20px] px-4 py-3.5 sm:px-6 sm:py-5 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1 min-w-0">
+              <div className="font-mono text-[11px] tracking-[0.12em] text-accent-soft">
                 {settings.studioKicker.toUpperCase()} · {settings.dispatchPolicyNote.toUpperCase()}
               </div>
-              <p className="text-lg sm:text-xl font-semibold text-white">
+              <p className="text-base sm:text-xl font-light tracking-tight text-[#F4F8FF]">
                 {settings.studioHeadline}
               </p>
             </div>
@@ -266,7 +284,7 @@ export function HomePage({
 
         {/* Custom Home Page Code Snippets (if any enabled) */}
         {homeSnippets.length > 0 && (
-          <div className="cockpit-panel rounded-[22px] p-5 sm:p-7 space-y-5">
+          <div className="os-glass rounded-[24px] p-5 sm:p-7 space-y-5">
             {homeSnippets.map((snippet) => (
               <CodeSnippetMount
                 key={snippet.id}
@@ -278,30 +296,38 @@ export function HomePage({
           </div>
         )}
 
-        {/* Dedicated Page Launchpad Modules (Unified Matte-Black Scooter Cockpit Modules) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-2">
+        {/* Asymmetric Modular Floating OS Bento Launchpad */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 pt-1">
           {PAGE_DIRECTORY.map((card, idx) => {
             const title = settings.homeCardTitles?.[idx] || card.title;
             const description = settings.homeCardDescriptions?.[idx] || card.description;
             const cta = settings.homeCardCtas?.[idx] || card.cta;
+            const spanClass = bentoSpans[idx] ?? 'md:col-span-6';
             return (
               <a
                 key={card.route}
                 href={card.route}
                 onClick={(e) => handleLinkClick(e, card.route)}
-                className="group cockpit-panel rounded-[20px] p-5 text-left flex flex-col justify-between gap-5 hover:border-accent/65 transition-colors cursor-pointer"
+                className={`${spanClass} group os-glass os-glass-card-hover rounded-[24px] p-6 sm:p-7 text-left flex flex-col justify-between gap-6 relative overflow-hidden cursor-pointer`}
               >
-                <div className="space-y-2.5">
-                  <span className="font-mono text-xs text-[#94A3B8] tabular-nums">
-                    {card.index}.
+                <div className="space-y-3">
+                  <span className="font-mono text-[11px] tracking-[0.14em] text-accent-soft tabular-nums block">
+                    {card.index}
                   </span>
-                  <h2 className="text-lg font-semibold text-[#EEF4FF] leading-snug">{title}</h2>
-                  <p className="text-xs text-[#94A3B8] leading-relaxed">{description}</p>
+                  <h2 className="text-xl sm:text-2xl font-light tracking-tight text-[#F4F8FF] leading-snug">
+                    {title}
+                  </h2>
+                  <p className="text-[13px] font-light text-[#94A3B8] leading-relaxed max-w-[48ch]">
+                    {description}
+                  </p>
                 </div>
 
-                <span className="text-xs font-semibold inline-flex items-center gap-1.5 text-[#EEF4FF] group-hover:text-accent-soft transition-colors">
+                <span className="text-xs font-medium inline-flex items-center gap-1.5 text-[#F4F8FF] group-hover:text-accent-soft transition-colors">
                   {cta}
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  <ArrowRight
+                    className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
                 </span>
               </a>
             );

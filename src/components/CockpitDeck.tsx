@@ -83,17 +83,17 @@ export function CockpitDeck({
   return (
     <div
       id="diagnostics"
-      className="scooter-bezel scooter-bezel-crimson rounded-[26px] p-4 sm:p-5 text-[#EEF4FF] flex flex-col justify-between gap-4"
+      className="os-glass-accent rounded-[28px] p-5 sm:p-6 text-[#F4F8FF] flex flex-col justify-between gap-5"
     >
-      {/* Wide Smoked VA-LCD Instrument Cluster */}
+      {/* Translucent Smoked-Glass Instrument Viewport */}
       <div
-        className="lcd-screen flex-1 rounded-[16px] p-4 sm:p-5 text-[#EEF4FF] flex flex-col justify-between gap-4"
+        className="os-glass-inset flex-1 rounded-[20px] p-4 sm:p-5 text-[#F4F8FF] flex flex-col justify-between gap-5"
         data-testid="cockpit-oled-screen"
       >
-        {/* Top VA-LCD Status Strip: READY + Mode Index + Segmented Battery Gauge */}
-        <div className="flex items-center justify-between gap-3 border-b border-[#E2EEFF]/12 pb-2.5">
+        {/* Top Hairline Status Strip */}
+        <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="font-mono text-[11px] font-semibold tracking-[0.14em] lcd-glow">
+            <span className="font-mono text-[11px] font-medium tracking-[0.16em] os-text-glow">
               READY
             </span>
             <span className="font-mono text-[11px] tracking-wider text-[#94A3B8] truncate">
@@ -107,7 +107,7 @@ export function CockpitDeck({
               onClick={handleCycleKnob}
               aria-label="Cycle featured service"
               title="Next featured service"
-              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#94A3B8] hover:text-[#EEF4FF] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#94A3B8] hover:text-[#F4F8FF] transition-colors cursor-pointer"
             >
               <RotateCw className="w-3 h-3" aria-hidden="true" />
               <span className="tabular-nums">
@@ -115,7 +115,7 @@ export function CockpitDeck({
               </span>
             </button>
 
-            {/* High-End Scooter Segmented Battery Indicator */}
+            {/* Translucent Segmented Battery Indicator */}
             <svg
               width="44"
               height="20"
@@ -129,21 +129,21 @@ export function CockpitDeck({
                 y="2"
                 width="37"
                 height="16"
-                rx="3"
+                rx="3.5"
                 stroke="#E2EEFF"
-                strokeOpacity="0.65"
-                strokeWidth="1.5"
+                strokeOpacity="0.45"
+                strokeWidth="1.25"
               />
-              <rect x="39.5" y="6.5" width="3" height="7" rx="1" fill="#E2EEFF" fillOpacity="0.65" />
+              <rect x="39.5" y="6.5" width="3" height="7" rx="1" fill="#E2EEFF" fillOpacity="0.45" />
               {[0, 1, 2, 3, 4].map((bar) => {
                 const isLit = bar < batteryBars;
                 const fill = !isLit
-                  ? 'rgba(203, 213, 225, 0.14)'
+                  ? 'rgba(203, 213, 225, 0.12)'
                   : bar === 0
                     ? 'var(--cockpit-accent)'
                     : bar === 1
                       ? '#F59E0B'
-                      : '#EEF4FF';
+                      : '#F4F8FF';
                 return (
                   <rect
                     key={bar}
@@ -151,7 +151,7 @@ export function CockpitDeck({
                     y="5"
                     width="4.6"
                     height="10"
-                    rx="0.8"
+                    rx="1"
                     fill={fill}
                   />
                 );
@@ -160,11 +160,10 @@ export function CockpitDeck({
           </div>
         </div>
 
-        {/* Center VA-LCD Readout: Ghosted/Lit Drive Modes + Curved Power Arc + Main Price/Service */}
-        <div className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-4 items-start py-1">
-          {/* Left Column: Mode Stack (TURBO / STD / ECO) + Curved Power Bar Arc */}
-          <div className="flex sm:flex-col items-center sm:items-start justify-between gap-3 sm:gap-2.5 pr-1">
-            <div className="flex sm:flex-col gap-3 sm:gap-1 font-mono text-[11px] font-semibold tracking-[0.12em]">
+        {/* Center Spatial Readout: Modes + Illuminated Power Arc + Service Details */}
+        <div className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-4 sm:gap-5 items-start py-1">
+          <div className="flex sm:flex-col items-center sm:items-start justify-between gap-3 sm:gap-3 pr-1">
+            <div className="flex sm:flex-col gap-3 sm:gap-1 font-mono text-[11px] font-medium tracking-[0.14em]">
               {(['TURBO', 'STD', 'ECO'] as const).map((mode) => {
                 const isActive = dashMode === mode;
                 const activeClass =
@@ -172,11 +171,11 @@ export function CockpitDeck({
                     ? 'lcd-glow-green'
                     : mode === 'TURBO'
                       ? 'lcd-glow-red'
-                      : 'lcd-glow';
+                      : 'os-text-glow';
                 return (
                   <span
                     key={mode}
-                    className={isActive ? activeClass : 'lcd-ghost'}
+                    className={isActive ? activeClass : 'text-[#64748B]/40'}
                     aria-hidden={!isActive}
                   >
                     {mode}
@@ -185,7 +184,6 @@ export function CockpitDeck({
               })}
             </div>
 
-            {/* Curved Segmented Throttle/Power Gauge (inspired by wide scooter VA-LCD dash) */}
             <svg
               width="74"
               height="84"
@@ -197,19 +195,19 @@ export function CockpitDeck({
               <path
                 d="M1.5 82V42C1.5 21 16 4 38 4H72"
                 stroke="#E2EEFF"
-                strokeOpacity="0.45"
-                strokeWidth="1.5"
+                strokeOpacity="0.28"
+                strokeWidth="1.25"
                 strokeLinecap="round"
               />
               {ARC_SEGMENTS.map((seg, i) => {
                 const isLit = i < litArcCount;
                 const fill = !isLit
-                  ? 'rgba(203, 213, 225, 0.14)'
+                  ? 'rgba(203, 213, 225, 0.1)'
                   : i >= 7
                     ? 'var(--cockpit-accent)'
                     : i <= 2
                       ? 'var(--cockpit-eco)'
-                      : '#EEF4FF';
+                      : '#F4F8FF';
                 return (
                   <rect
                     key={i}
@@ -217,7 +215,7 @@ export function CockpitDeck({
                     y={seg.y}
                     width={seg.w}
                     height={seg.h}
-                    rx="1.5"
+                    rx="1.75"
                     fill={fill}
                   />
                 );
@@ -225,23 +223,22 @@ export function CockpitDeck({
             </svg>
           </div>
 
-          {/* Right Column: Glowing Primary Numeric Rate + Title + Included Scope */}
           <div className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-lg sm:text-xl font-semibold text-white leading-snug">
+              <h2 className="text-xl sm:text-2xl font-light tracking-tight text-white leading-snug">
                 {active.title}
               </h2>
-              <span className="font-dot text-2xl sm:text-3xl font-extrabold lcd-glow tabular-nums leading-none">
+              <span className="font-dot text-3xl sm:text-[34px] font-medium os-text-glow tabular-nums leading-none">
                 {formatServicePrice(active)}
               </span>
             </div>
 
-            <p className="text-xs sm:text-[13px] leading-relaxed text-[#CBD5E1]">
+            <p className="text-xs sm:text-[13px] font-light leading-relaxed text-[#CBD5E1]">
               {active.summary}
             </p>
 
             {active.includes.length > 0 && (
-              <ul className="space-y-1.5 pt-0.5 text-xs text-[#E2E8F0]">
+              <ul className="space-y-1.5 pt-0.5 text-xs font-light text-[#E2E8F0]">
                 {active.includes.slice(0, 3).map((item) => (
                   <li key={item} className="flex items-start gap-2 leading-snug">
                     <Check
@@ -256,40 +253,40 @@ export function CockpitDeck({
           </div>
         </div>
 
-        {/* Bottom Chamfered-Style Luminous VA-LCD Sub-Readout Boxes */}
-        <div className="grid grid-cols-3 gap-2.5 pt-1">
-          <div className="lcd-frame rounded-[10px] px-2.5 py-2 space-y-0.5">
-            <span className="font-mono text-[10px] tracking-wider text-[#94A3B8] block">
+        {/* Bottom Hairline-Divided Telemetry Strip (Zero Nested Cards) */}
+        <div className="grid grid-cols-3 border-t border-white/[0.08] pt-3.5 divide-x divide-white/[0.08]">
+          <div className="pr-3 space-y-1">
+            <span className="font-mono text-[10px] tracking-[0.14em] text-[#94A3B8] block">
               EST TIME
             </span>
-            <span className="font-dot text-sm sm:text-base font-bold lcd-glow tabular-nums block truncate">
-              {formatDuration(active.durationMinutes).toUpperCase()}
+            <span className="font-sans font-light text-sm sm:text-base os-text-glow tabular-nums block truncate">
+              {formatDuration(active.durationMinutes)}
             </span>
           </div>
-          <div className="lcd-frame rounded-[10px] px-2.5 py-2 space-y-0.5">
-            <span className="font-mono text-[10px] tracking-wider text-[#94A3B8] block">
+          <div className="px-3 space-y-1">
+            <span className="font-mono text-[10px] tracking-[0.14em] text-[#94A3B8] block">
               TRAVEL FEE
             </span>
-            <span className="font-dot text-sm sm:text-base font-bold lcd-glow-green tabular-nums block">
+            <span className="font-sans font-light text-sm sm:text-base text-[#4ADE80] tabular-nums block">
               $0
             </span>
           </div>
-          <div className="lcd-frame rounded-[10px] px-2.5 py-2 space-y-0.5">
-            <span className="font-mono text-[10px] tracking-wider text-[#94A3B8] block">
+          <div className="pl-3 space-y-1">
+            <span className="font-mono text-[10px] tracking-[0.14em] text-[#94A3B8] block">
               WARRANTY
             </span>
-            <span className="font-dot text-sm sm:text-base font-bold lcd-glow tabular-nums block truncate">
-              {settings.warrantyDays} DAYS
+            <span className="font-sans font-light text-sm sm:text-base os-text-glow tabular-nums block truncate">
+              {settings.warrantyDays} Days
             </span>
           </div>
         </div>
       </div>
 
-      {/* Tactile Matte-Black Handlebar Switch Keys (1-4) + Action Bar */}
+      {/* Floating Frosted-Glass Service Dock + Action Bar */}
       <div className="space-y-3">
         <div className="flex items-center justify-between text-xs text-[#94A3B8] px-0.5">
-          <span className="font-medium text-[#CBD5E1]">Select Service Package</span>
-          <span className="font-mono text-[11px] tabular-nums">
+          <span className="font-light text-[#CBD5E1]">Select Service Package</span>
+          <span className="font-mono text-[11px] tabular-nums text-[#94A3B8]">
             {active.mode === 'pickup' ? 'Pickup Bench' : 'Mobile On-Site'}
           </span>
         </div>
@@ -309,23 +306,23 @@ export function CockpitDeck({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveIdx(idx)}
-                className={`hw-key min-h-[70px] rounded-[12px] p-2.5 flex flex-col items-start justify-between gap-2 text-left cursor-pointer ${
-                  isActive ? 'hw-key-active' : ''
+                className={`min-h-[70px] rounded-[14px] p-2.5 flex flex-col items-start justify-between gap-2 text-left cursor-pointer ${
+                  isActive ? 'os-glass-control-active' : 'os-glass-control'
                 }`}
               >
                 <div className="w-full flex items-center justify-between">
                   <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center font-mono text-[11px] font-semibold ${
+                    className={`w-5 h-5 rounded-md flex items-center justify-center font-mono text-[10px] font-medium ${
                       isActive
-                        ? 'bg-accent text-white'
-                        : 'bg-white/8 text-[#CBD5E1]'
+                        ? 'bg-accent text-white shadow-[0_0_12px_rgba(var(--cockpit-accent-rgb),0.75)]'
+                        : 'bg-white/[0.08] text-[#CBD5E1]'
                     }`}
                   >
                     {idx + 1}
                   </span>
                   {inManifest && (
                     <span
-                      className="text-[10px] font-mono font-semibold text-[#4ADE80]"
+                      className="text-[10px] font-mono font-medium text-[#4ADE80]"
                       aria-label={`${svc.shortLabel} selected`}
                     >
                       ADDED
@@ -333,7 +330,7 @@ export function CockpitDeck({
                   )}
                 </div>
                 <span
-                  className={`text-[11px] font-semibold leading-tight line-clamp-2 w-full ${
+                  className={`text-[11px] font-normal leading-tight line-clamp-2 w-full ${
                     isActive ? 'text-white' : 'text-[#CBD5E1]'
                   }`}
                 >
@@ -348,10 +345,10 @@ export function CockpitDeck({
           <button
             type="button"
             onClick={() => onToggleService(active.id)}
-            className={`min-h-[44px] flex-1 px-4 py-2.5 rounded-[12px] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`min-h-[44px] flex-1 px-4 py-2.5 rounded-[13px] text-sm font-medium inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
               isSelected
-                ? 'bg-[#17231C] border border-[#22C55E]/45 text-[#86EFAC] hover:bg-[#1D2D24]'
-                : 'bg-accent text-white hover:bg-accent-hover shadow-[0_0_18px_rgba(var(--cockpit-accent-rgb),0.3)]'
+                ? 'bg-[#10B981]/18 border border-[#34D399]/50 text-[#A7F3D0] hover:bg-[#10B981]/25 shadow-[0_0_20px_-4px_rgba(16,185,129,0.45)]'
+                : 'os-cta-glow text-white'
             }`}
           >
             {isSelected ? (
@@ -370,7 +367,7 @@ export function CockpitDeck({
           <button
             type="button"
             onClick={onJumpToBooking}
-            className="hw-key min-h-[44px] px-4 py-2.5 rounded-[12px] text-sm font-semibold text-[#EEF4FF] whitespace-nowrap cursor-pointer"
+            className="os-glass-control min-h-[44px] px-4 py-2.5 rounded-[13px] text-sm font-medium text-[#F4F8FF] whitespace-nowrap cursor-pointer"
           >
             Open Booking
           </button>

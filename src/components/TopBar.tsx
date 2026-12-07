@@ -28,16 +28,13 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
   };
 
   return (
-    <header
-      className="sticky top-0 z-40 h-16 backdrop-blur-md border-b border-[#E2EEFF]/10"
-      style={{ backgroundColor: 'var(--cockpit-nav-bg)' }}
-    >
-      <div className="max-w-[1280px] mx-auto h-full px-4 sm:px-8 flex items-center justify-between gap-3 md:gap-8">
+    <header className="sticky top-0 z-40 pt-2.5 sm:pt-3.5 px-3 sm:px-6 pointer-events-none">
+      <div className="pointer-events-auto max-w-[1280px] mx-auto h-14 px-4 sm:px-6 rounded-[20px] os-glass-bar flex items-center justify-between gap-3 md:gap-8">
         {/* Zone 1: Single-line brand wordmark */}
         <a
           href="/"
           onClick={(e) => handleLinkClick(e, '/')}
-          className="font-dot text-base sm:text-xl font-bold tracking-tight text-[#EEF4FF] whitespace-nowrap shrink-0 hover:text-white transition-colors"
+          className="font-dot text-base sm:text-lg font-medium tracking-tight os-text-glow whitespace-nowrap shrink-0 hover:text-white transition-colors"
         >
           {settings.businessName}
         </a>
@@ -45,7 +42,7 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
         {/* Zone 2: Single-line page links */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-6 lg:gap-7 text-sm font-medium text-[#94A3B8]"
+          className="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-normal"
         >
           {NAV_LINKS.map((link) => {
             const isActive = link.matchRoutes
@@ -59,10 +56,10 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
                 href={link.route}
                 aria-current={isActive ? 'page' : undefined}
                 onClick={(e) => handleLinkClick(e, link.route)}
-                className={`whitespace-nowrap shrink-0 py-1 transition-colors underline-offset-4 ${
+                className={`relative whitespace-nowrap shrink-0 py-1.5 transition-colors ${
                   isActive
-                    ? 'text-[#EEF4FF] underline decoration-accent decoration-2'
-                    : 'hover:text-[#EEF4FF] hover:underline decoration-accent'
+                    ? 'text-[#F4F8FF] after:content-[""] after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:rounded-full after:bg-accent after:shadow-[0_0_10px_rgba(var(--cockpit-accent-rgb),0.9)]'
+                    : 'text-[#94A3B8] hover:text-[#F4F8FF]'
                 }`}
               >
                 {link.label}
@@ -72,11 +69,11 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
         </nav>
 
         {/* Zone 3: Single primary CTA + mobile menu toggle */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           <a
             href="/book"
             onClick={(e) => handleLinkClick(e, '/book')}
-            className="min-h-[40px] px-3 sm:px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center whitespace-nowrap shrink-0 shadow-[0_0_16px_rgba(var(--cockpit-accent-rgb),0.3)] transition-colors cursor-pointer"
+            className="os-cta-glow min-h-[38px] px-3.5 sm:px-4 py-2 rounded-[12px] text-white text-xs sm:text-sm font-medium inline-flex items-center justify-center whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span className="sm:hidden">
               {selectedCount > 0 ? `Book (${selectedCount})` : 'Book'}
@@ -91,27 +88,27 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="md:hidden min-h-[42px] min-w-[42px] inline-flex items-center justify-center rounded-lg border border-[#E2EEFF]/15 text-[#EEF4FF] hover:bg-white/10 transition-colors cursor-pointer"
+            className="md:hidden os-glass-control min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-[12px] text-[#EEF4FF] cursor-pointer"
           >
             {mobileOpen ? (
-              <X className="w-5 h-5" aria-hidden="true" />
+              <X className="w-4 h-4" aria-hidden="true" />
             ) : (
-              <Menu className="w-5 h-5" aria-hidden="true" />
+              <Menu className="w-4 h-4" aria-hidden="true" />
             )}
           </button>
         </div>
       </div>
 
-      {/* Mobile navigation drawer */}
+      {/* Floating Mobile Glass Drawer */}
       {mobileOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden bg-canvas-elevated border-b border-[#E2EEFF]/10 px-5 py-4 flex flex-col gap-1"
+          className="md:hidden pointer-events-auto max-w-[1280px] mx-auto mt-2 rounded-[20px] os-glass-bar px-5 py-2 flex flex-col divide-y divide-white/[0.07]"
         >
           <a
             href="/"
             onClick={(e) => handleLinkClick(e, '/')}
-            className={`min-h-[44px] flex items-center text-base font-medium border-b border-white/5 ${
+            className={`min-h-[44px] flex items-center text-sm font-medium ${
               currentRoute === '/' ? 'text-accent-soft' : 'text-[#E2E8F0]'
             }`}
           >
@@ -128,7 +125,7 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
                 key={link.route}
                 href={link.route}
                 onClick={(e) => handleLinkClick(e, link.route)}
-                className={`min-h-[44px] flex items-center text-base font-medium border-b border-white/5 last:border-b-0 ${
+                className={`min-h-[44px] flex items-center text-sm font-medium ${
                   isActive ? 'text-accent-soft' : 'text-[#E2E8F0]'
                 }`}
               >
