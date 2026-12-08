@@ -15,6 +15,12 @@
 6. **Customer Accounts (`/userAccounts/{uid}`)**: Strictly isolated to `uid == request.auth.uid` (verified email) or verified admins, with schema validation and server timestamps.
 7. **Booking Updates & Messaging (`/bookings/{bookingId}/messages/{messageId}`)**: Messages are append-only (`update`/`delete` denied). Verified customers may only read messages matching their own email/UID and may only create `senderRole == 'customer'` and `messageType == 'chat'` messages on bookings they own (verified against parent booking). Only verified admins may post `admin` replies, `status_update`, or `confirmation_email` events.
 8. **Public Catalog Read, Admin Write**: `siteSettings` and `services` are publicly readable so the website renders live pricing and business settings, and strictly writable only by verified admins with full schema validation.
+9. **Strict Un-Overridable Single-Booking-Per-Timeslot Lock (`/bookingSlots/{slotId}`)**:
+   - Every active dated booking (`status in ['pending', 'confirmed', 'ongoing', 'new', 'in_progress']`) MUST hold a unique canonical lock document at `/bookingSlots/{slotId}` where `slotId == bookingDate + '__' + preferredWindow.trim().lower().replace('[^a-z0-9]+', '-')`.
+   - Public booking creates MUST include `bookingDate`, MUST NOT collide with an existing `/bookingSlots/{slotId}`, and MUST atomically create the matching `/bookingSlots/{slotId}` pointing to `bookingId` (`!exists(...)` + `getAfter(...)`).
+   - Admin booking creates, imports, and reschedules are bound by the exact same atomic uniqueness rule — no override or bypass exists.
+   - `/bookingSlots/{slotId}` stores zero PII (`slotId`, `bookingDate`, `preferredWindow`, `bookingId`, `createdAt`), is immutable (`allow update: if false`), and can ONLY be deleted when the owning booking is atomically deleted, cancelled, completed, or moved to a different timeslot.
+10. **Error Code Database (`/errorCodes/{codeId}`)**: Published error code entries (`status == 'published'`) are publicly readable; drafts (`status == 'draft'`) and all `create`, `update`, and `delete` operations are strictly restricted to verified admins (`isAdmin()`), with strict key allowlists (`hasAll`/`hasOnly`), immutable `id` and `createdAt`, bounded arrays/strings, and server timestamps.
 
 ## 2. The "Dirty Dozen" Attack Payloads
 1. Unauthenticated `get` on `/bookings/b1` -> DENIED (PII isolation).
@@ -31,3 +37,7 @@
 12. Non-admin `create` on `/admins/attackerUid` (self-assigned admin privilege) -> DENIED (Privilege Escalation).
 13. Customer posting `senderRole: 'admin'` or `messageType: 'confirmation_email'` in `/bookings/{id}/messages` -> DENIED (Role & Event Spoofing).
 14. Customer accessing another customer's `/userAccounts/{otherUid}` -> DENIED (Account Isolation).
+15. Second booking `create` (or admin reschedule `update`) targeting an already-occupied `(bookingDate, preferredWindow)` -> DENIED (Atomic Slot Uniqueness).
+16. Public booking `create` omitting `bookingDate` or omitting the paired `/bookingSlots/{slotId}` lock write -> DENIED (Atomicity Guarantee).
+17. Standalone `create` on `/bookingSlots/{slotId}` without a matching active booking, or `update` on `/bookingSlots/{slotId}`, or `delete` while the owning booking remains active in that slot -> DENIED (Lock Integrity).
+18. Public or non-admin `get`/`list` of draft `/errorCodes/{codeId}` or non-admin write/delete on `/errorCodes/{codeId}` -> DENIED (Draft Isolation & Admin RBAC).

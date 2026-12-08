@@ -58,6 +58,44 @@ service cloud.firestore {
       return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
     }
 
+    function isActiveBookingStatus(status) {
+      return status in ['pending', 'confirmed', 'ongoing', 'new', 'in_progress'];
+    }
+
+    function hasActiveBookingSlot(data) {
+      return isActiveBookingStatus(data.status)
+        && ('bookingDate' in data)
+        && isValidDateKey(data.bookingDate)
+        && isNonEmptyString(data.preferredWindow, 4, 40);
+    }
+
+    function buildBookingSlotId(dateKey, windowStr) {
+      return dateKey + '__' + windowStr.trim().lower().replace('[^a-z0-9]+', '-');
+    }
+
+    function slotDocPath(slotId) {
+      return /databases/$(database)/documents/bookingSlots/$(slotId);
+    }
+
+    function bookingDocPath(bookingId) {
+      return /databases/$(database)/documents/bookings/$(bookingId);
+    }
+
+    function bookingDataMatchesSlot(data, slotId) {
+      return hasActiveBookingSlot(data)
+        && buildBookingSlotId(data.bookingDate, data.preferredWindow) == slotId;
+    }
+
+    function slotDocBelongsToBooking(slotId, bookingId) {
+      return exists(slotDocPath(slotId))
+        && get(slotDocPath(slotId)).data.bookingId == bookingId;
+    }
+
+    function slotDocAfterBelongsToBooking(slotId, bookingId) {
+      return existsAfter(slotDocPath(slotId))
+        && getAfter(slotDocPath(slotId)).data.bookingId == bookingId;
+    }
+
     function isBookingOwner(data) {
       return isVerifiedUser() && (
         ('customerUid' in data && data.customerUid == request.auth.uid)
@@ -293,6 +331,19 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidBookingSlot(data, slotId) {
+      return data.keys().hasAll(['slotId', 'bookingDate', 'preferredWindow', 'bookingId', 'createdAt'])
+        && data.keys().hasOnly(['slotId', 'bookingDate', 'preferredWindow', 'bookingId', 'createdAt'])
+        && isValidId(data.slotId)
+        && data.slotId == slotId
+        && isValidDateKey(data.bookingDate)
+        && isNonEmptyString(data.preferredWindow, 4, 40)
+        && data.slotId == buildBookingSlotId(data.bookingDate, data.preferredWindow)
+        && data.slotId.matches('^\\d{4}-\\d{2}-\\d{2}__[a-z0-9][a-z0-9\\-]*$')
+        && isValidId(data.bookingId)
+        && data.createdAt == request.time;
+    }
+
     function isValidUserAccount(data) {
       return data.keys().hasAll([
           'uid', 'displayName', 'email', 'phone',
@@ -408,6 +459,40 @@ service cloud.firestore {
         && data.featured is bool
         && isNonEmptyString(data.authorName, 2, 80)
         && isValidDateKey(data.publishedAt)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidErrorCodeEntry(data) {
+      return data.keys().hasAll([
+          'id', 'code', 'brand', 'title', 'subsystem', 'severity', 'models',
+          'beepPattern', 'summary', 'symptoms', 'causes', 'fixGuide',
+          'estimatedRepair', 'relatedBlogSlug', 'status', 'updatedAtLabel',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'code', 'brand', 'title', 'subsystem', 'severity', 'models',
+          'beepPattern', 'summary', 'symptoms', 'causes', 'fixGuide',
+          'estimatedRepair', 'relatedBlogSlug', 'status', 'updatedAtLabel',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id.size() >= 2 && data.id.size() <= 80
+        && isNonEmptyString(data.code, 1, 24)
+        && isNonEmptyString(data.brand, 2, 60)
+        && isNonEmptyString(data.title, 3, 120)
+        && data.subsystem in ['throttle', 'brake', 'motor-hall', 'controller', 'battery-bms', 'dashboard-comm', 'thermal', 'charging', 'other']
+        && data.severity in ['critical', 'high', 'medium', 'low']
+        && isOptionalStringList(data.models, 12, 60)
+        && isOptionalString(data.beepPattern, 80)
+        && isNonEmptyString(data.summary, 8, 300)
+        && isOptionalString(data.symptoms, 500)
+        && isOptionalString(data.causes, 600)
+        && isNonEmptyString(data.fixGuide, 10, 10000)
+        && isOptionalString(data.estimatedRepair, 80)
+        && isOptionalString(data.relatedBlogSlug, 80)
+        && data.status in ['published', 'draft']
+        && isValidDateKey(data.updatedAtLabel)
         && data.createdAt is timestamp
         && data.updatedAt == request.time;
     }
@@ -530,6 +615,34 @@ service cloud.firestore {
       allow delete: if isVerifiedUser() && isValidId(uid) && isAdmin();
     }
 
+    // PII-free atomic timeslot reservation locks — strictly ONE active booking per (bookingDate, preferredWindow), zero overrides
+    match /bookingSlots/{slotId} {
+      allow get: if isValidId(slotId);
+      allow list: if true;
+      // Can only be created atomically alongside a new booking or by an admin syncing/rescheduling an active booking
+      allow create: if isValidId(slotId)
+        && isValidBookingSlot(incoming(), slotId)
+        && (!exists(bookingDocPath(incoming().bookingId)) || isAdmin())
+        && existsAfter(bookingDocPath(incoming().bookingId))
+        && bookingDataMatchesSlot(getAfter(bookingDocPath(incoming().bookingId)).data, slotId);
+      // Slot locks are strictly immutable — can never be reassigned or overwritten in place
+      allow update: if false;
+      // Can only be deleted by admin or booking owner when the owning booking is atomically deleted, cancelled, completed, or moved to another slot
+      allow delete: if isVerifiedUser()
+        && isValidId(slotId)
+        && (
+          isAdmin()
+          || (
+            exists(bookingDocPath(existing().bookingId))
+            && isBookingOwner(get(bookingDocPath(existing().bookingId)).data)
+          )
+        )
+        && (
+          !existsAfter(bookingDocPath(existing().bookingId))
+          || !bookingDataMatchesSlot(getAfter(bookingDocPath(existing().bookingId)).data, slotId)
+        );
+    }
+
     match /bookings/{bookingId} {
       // Owner-isolated or Admin read/list for PII protection; verified users can observe non-existent docs so deleted bookings clear cleanly
       allow get: if isValidId(bookingId) && (
@@ -539,8 +652,9 @@ service cloud.firestore {
       );
       allow list: if isBookingOwner(resource.data) || isAdmin();
 
-      // Public/Customer creates new bookings locked to status='pending' (or legacy 'new') & request.time;
-      // Verified admins may also import historical bookings with original status, notes, and createdAt <= request.time
+      // Public/Customer creates new bookings locked to status='pending' (or legacy 'new'), mandatory bookingDate & request.time;
+      // Verified admins may also import historical bookings with original status, notes, and createdAt <= request.time.
+      // UN-OVERRIDABLE RULE: Every active dated booking (public OR admin) MUST atomically claim an unoccupied /bookingSlots/{slotId} lock.
       allow create: if isValidId(bookingId)
         && isValidBookingBase(incoming())
         && !('zoneId' in incoming())
@@ -548,6 +662,7 @@ service cloud.firestore {
         && (
           (
             (incoming().status == 'pending' || incoming().status == 'new')
+            && ('bookingDate' in incoming())
             && incoming().adminNotes == ''
             && !('confirmationSentAt' in incoming())
             && !('confirmationMessageId' in incoming())
@@ -559,14 +674,30 @@ service cloud.firestore {
             && incoming().createdAt <= request.time
             && isAdmin()
           )
+        )
+        && (
+          !hasActiveBookingSlot(incoming())
+          || (
+            !exists(slotDocPath(buildBookingSlotId(incoming().bookingDate, incoming().preferredWindow)))
+            && slotDocAfterBelongsToBooking(
+              buildBookingSlotId(incoming().bookingDate, incoming().preferredWindow),
+              bookingId
+            )
+          )
         );
 
       // Tier 1: Admin full update with immutable referenceId/createdAt & explicit allowlist
       // Tier 2: Verified booking owner may cancel their own pending/confirmed booking (status & updatedAt only)
+      // UN-OVERRIDABLE RULE: Active dated bookings MUST hold their unique /bookingSlots/{slotId} lock and release any old lock they owned when moved/cancelled/completed.
       allow update: if isVerifiedUser() && isValidId(bookingId)
         && isValidBookingBase(incoming())
         && incoming().referenceId == existing().referenceId
         && incoming().createdAt == existing().createdAt
+        && (
+          !hasActiveBookingSlot(existing())
+          || !isActiveBookingStatus(incoming().status)
+          || ('bookingDate' in incoming())
+        )
         && (
           (
             isAdmin()
@@ -583,12 +714,45 @@ service cloud.firestore {
             && incoming().status == 'cancelled'
             && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
           )
+        )
+        && (
+          !hasActiveBookingSlot(incoming())
+          || slotDocAfterBelongsToBooking(
+            buildBookingSlotId(incoming().bookingDate, incoming().preferredWindow),
+            bookingId
+          )
+        )
+        && (
+          !hasActiveBookingSlot(existing())
+          || (
+            hasActiveBookingSlot(incoming())
+            && buildBookingSlotId(existing().bookingDate, existing().preferredWindow)
+              == buildBookingSlotId(incoming().bookingDate, incoming().preferredWindow)
+          )
+          || !slotDocBelongsToBooking(
+            buildBookingSlotId(existing().bookingDate, existing().preferredWindow),
+            bookingId
+          )
+          || !existsAfter(
+            slotDocPath(buildBookingSlotId(existing().bookingDate, existing().preferredWindow))
+          )
         );
 
-      // Admin may delete any booking; verified owner may delete their own pending or cancelled booking
+      // Admin may delete any booking; verified owner may delete their own pending or cancelled booking.
+      // Deleting an active booking that owns its /bookingSlots/{slotId} lock MUST atomically release the lock.
       allow delete: if isVerifiedUser() && isValidId(bookingId) && (
         isAdmin()
         || (isBookingOwner(existing()) && existing().status in ['pending', 'cancelled', 'new'])
+      )
+      && (
+        !hasActiveBookingSlot(existing())
+        || !slotDocBelongsToBooking(
+          buildBookingSlotId(existing().bookingDate, existing().preferredWindow),
+          bookingId
+        )
+        || !existsAfter(
+          slotDocPath(buildBookingSlotId(existing().bookingDate, existing().preferredWindow))
+        )
       );
 
       // Nested two-way booking messages & live updates timeline
@@ -677,6 +841,32 @@ service cloud.firestore {
         ])
         && isAdmin();
       allow delete: if isVerifiedUser() && isValidId(postId) && isAdmin();
+    }
+
+    match /errorCodes/{codeId} {
+      // Published error code entries are publicly readable; drafts and all writes are strictly verified admin-only
+      allow get: if isValidId(codeId) && (
+        (resource != null && existing().status == 'published')
+        || isAdmin()
+      );
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(codeId)
+        && isValidErrorCodeEntry(incoming())
+        && incoming().id == codeId
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedUser() && isValidId(codeId)
+        && isValidErrorCodeEntry(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'code', 'brand', 'title', 'subsystem', 'severity', 'models',
+          'beepPattern', 'summary', 'symptoms', 'causes', 'fixGuide',
+          'estimatedRepair', 'relatedBlogSlug', 'status', 'updatedAtLabel',
+          'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(codeId) && isAdmin();
     }
 
     match /admins/{uid} {

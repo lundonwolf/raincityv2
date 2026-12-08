@@ -1,9 +1,10 @@
-import { useMemo, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
   Check,
+  Cpu,
   ExternalLink,
   Search,
   Share2,
@@ -21,10 +22,13 @@ import {
   type BlogCategory,
   type BlogPostRecord,
 } from '../utils/blogUtils';
+import type { ErrorCodeRecord } from '../utils/errorCodeDb';
 import { BlogArticleBody } from './BlogArticleBody';
+import { ErrorCodeDatabase } from './ErrorCodeDatabase';
 
 interface BlogSectionProps {
   posts: BlogPostRecord[];
+  errorCodes: ErrorCodeRecord[];
   activeSlug: string | null;
   settings: SiteSettings;
   onNavigate: (route: AppRoute) => void;
@@ -64,20 +68,44 @@ function CoverPhoto({
   );
 }
 
-export function BlogSection({ posts, activeSlug, settings, onNavigate }: BlogSectionProps) {
+export function BlogSection({
+  posts,
+  errorCodes,
+  activeSlug,
+  settings,
+  onNavigate,
+}: BlogSectionProps) {
+  const isErrorCodeRoute = activeSlug === 'error-codes';
+  const [activeMode, setActiveMode] = useState<'articles' | 'codes'>(() =>
+    isErrorCodeRoute ? 'codes' : 'articles',
+  );
+  const [initialCodeLookup, setInitialCodeLookup] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<BlogCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedSlug, setCopiedSlug] = useState('');
+
+  useEffect(() => {
+    if (activeSlug === 'error-codes') {
+      setActiveMode('codes');
+    } else if (!activeSlug) {
+      // Preserve user's chosen tab on /blog unless explicitly routed
+    }
+  }, [activeSlug]);
 
   const publishedPosts = useMemo(
     () => filterBlogPosts(posts, { status: 'published' }),
     [posts],
   );
 
+  const publishedErrorCodes = useMemo(
+    () => errorCodes.filter((c) => c.status === 'published'),
+    [errorCodes],
+  );
+
   const activePost = useMemo(() => {
-    if (!activeSlug) return null;
+    if (!activeSlug || isErrorCodeRoute) return null;
     return publishedPosts.find((p) => p.slug === activeSlug || p.id === activeSlug) ?? null;
-  }, [publishedPosts, activeSlug]);
+  }, [publishedPosts, activeSlug, isErrorCodeRoute]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<BlogCategory | 'all', number> = {
@@ -132,8 +160,8 @@ export function BlogSection({ posts, activeSlug, settings, onNavigate }: BlogSec
     }
   };
 
-  // Single post reader view (/blog/:slug)
-  if (activeSlug) {
+  // Single post reader view (/blog/:slug, excluding /blog/error-codes)
+  if (activeSlug && !isErrorCodeRoute) {
     if (!activePost) {
       return (
         <section aria-labelledby="blog-missing-heading" className="py-16 sm:py-24">
@@ -260,11 +288,30 @@ export function BlogSection({ posts, activeSlug, settings, onNavigate }: BlogSec
                 {activePost.errorCodes.length > 0 && (
                   <div className="space-y-1.5">
                     <div className="font-mono text-[11px] text-[#94A3B8]">
-                      Indexed Error / Fault Codes
+                      Indexed Error / Fault Codes (Click to inspect in database)
                     </div>
-                    <p className="font-mono text-sm text-accent-soft tabular-nums leading-relaxed">
-                      {activePost.errorCodes.join('  /  ')}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-sm text-accent-soft tabular-nums leading-relaxed">
+                      {activePost.errorCodes.map((code, idx) => (
+                        <span key={code} className="inline-flex items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setInitialCodeLookup(code);
+                              setActiveMode('codes');
+                              onNavigate('/blog/error-codes');
+                            }}
+                            className="hover:text-white underline decoration-accent-soft/45 underline-offset-4 cursor-pointer transition-colors"
+                          >
+                            {code}
+                          </button>
+                          {idx < activePost.errorCodes.length - 1 && (
+                            <span aria-hidden="true" className="text-[#64748B]">
+                              /
+                            </span>
+                          )}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
@@ -388,107 +435,167 @@ export function BlogSection({ posts, activeSlug, settings, onNavigate }: BlogSec
     );
   }
 
-  // Index View (/blog)
+  // Index View (/blog or /blog/error-codes)
   const isUnfiltered = selectedCategory === 'all' && searchQuery.trim() === '';
   const featuredPost = isUnfiltered && filteredPosts.length > 0 ? filteredPosts[0] : null;
   const gridPosts = featuredPost ? filteredPosts.slice(1) : filteredPosts;
 
   return (
     <section aria-labelledby="blog-index-heading" className="py-12 sm:py-16">
-      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 space-y-10">
-        {/* Page Header + Search & Category Filter Bar */}
+      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 space-y-8">
+        {/* Page Header + Primary Section Mode Switch (Articles vs Error Code Database) */}
         <div className="space-y-6 border-b border-[#E2EEFF]/10 pb-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
               <p className="font-mono text-xs text-accent-soft">
-                Workshop Log · Jobs, Error Codes & Manuals
+                Workshop Log · Jobs, Error Code Database &amp; Manuals
               </p>
               <h1
                 id="blog-index-heading"
                 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#F8FAFC] leading-[1.1] text-balance"
               >
-                Field Notes, Error Codes & Service Manuals.
+                {activeMode === 'codes'
+                  ? 'Electric Scooter Error Code Database.'
+                  : 'Field Notes, Error Codes & Service Manuals.'}
               </h1>
               <p className="text-sm sm:text-base text-[#94A3B8] leading-relaxed">
-                Real Seattle mobile repair write-ups, dashboard fault code lookups, torque and tire
-                PSI references, and wet-weather care guides straight from our workbench.
+                {activeMode === 'codes'
+                  ? 'Look up dashboard fault codes by number, brand, scooter model, or subsystem with step-by-step bench checks and repair guidance.'
+                  : 'Real Seattle mobile repair write-ups, dashboard fault code lookups, torque and tire PSI references, and wet-weather care guides straight from our workbench.'}
               </p>
             </div>
 
-            {/* Search Input */}
-            <div className="w-full lg:w-[380px] shrink-0">
-              <label htmlFor="blog-search-input" className="sr-only">
-                Search posts by error code, scooter model, or topic
-              </label>
-              <div className="relative">
-                <Search
-                  className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
-                />
-                <input
-                  id="blog-search-input"
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search E14, model, or manual..."
-                  className="w-full min-h-[44px] pl-10 pr-10 py-2.5 rounded-xl bg-canvas-elevated border border-[#E2EEFF]/14 text-sm text-[#EEF4FF] placeholder:text-[#64748B] focus:outline-none focus:border-accent transition-colors"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    aria-label="Clear blog search"
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 min-w-[32px] min-h-[32px] inline-flex items-center justify-center rounded-md text-[#94A3B8] hover:text-[#EEF4FF] cursor-pointer"
-                  >
-                    <X className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Interactive Category Filter Tabs */}
-          <div className="flex flex-wrap items-center justify-between gap-4">
+            {/* Primary Mode Switcher */}
             <div
-              role="group"
-              aria-label="Filter posts by category"
-              className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-canvas-elevated border border-[#E2EEFF]/10"
+              role="tablist"
+              aria-label="Blog section views"
+              className="flex flex-wrap sm:inline-flex items-center gap-1.5 p-1.5 rounded-xl bg-canvas-elevated border border-[#E2EEFF]/12 w-full sm:w-auto self-start lg:self-end shrink-0"
             >
               <button
                 type="button"
-                aria-pressed={selectedCategory === 'all'}
-                onClick={() => setSelectedCategory('all')}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer tabular-nums ${
-                  selectedCategory === 'all'
+                role="tab"
+                aria-selected={activeMode === 'articles'}
+                onClick={() => {
+                  setActiveMode('articles');
+                  if (isErrorCodeRoute) onNavigate('/blog');
+                }}
+                className={`flex-1 sm:flex-none justify-center min-h-[42px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
+                  activeMode === 'articles'
                     ? 'bg-accent text-white'
                     : 'text-[#94A3B8] hover:text-[#EEF4FF]'
                 }`}
               >
-                All Posts ({categoryCounts.all})
+                <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Articles ({publishedPosts.length})</span>
               </button>
-              {ALL_BLOG_CATEGORIES.map((cat) => (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeMode === 'codes'}
+                onClick={() => {
+                  setActiveMode('codes');
+                  if (!isErrorCodeRoute) onNavigate('/blog/error-codes');
+                }}
+                className={`flex-1 sm:flex-none justify-center min-h-[42px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
+                  activeMode === 'codes'
+                    ? 'bg-accent text-white'
+                    : 'text-[#94A3B8] hover:text-[#EEF4FF]'
+                }`}
+              >
+                <Cpu className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Error Codes ({publishedErrorCodes.length})</span>
+              </button>
+            </div>
+          </div>
+
+          {activeMode === 'articles' && (
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              {/* Interactive Category Filter Tabs */}
+              <div
+                role="group"
+                aria-label="Filter posts by category"
+                className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-canvas-elevated border border-[#E2EEFF]/10"
+              >
                 <button
-                  key={cat}
                   type="button"
-                  aria-pressed={selectedCategory === cat}
-                  onClick={() => setSelectedCategory(cat)}
+                  aria-pressed={selectedCategory === 'all'}
+                  onClick={() => setSelectedCategory('all')}
                   className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer tabular-nums ${
-                    selectedCategory === cat
+                    selectedCategory === 'all'
                       ? 'bg-accent text-white'
                       : 'text-[#94A3B8] hover:text-[#EEF4FF]'
                   }`}
                 >
-                  {BLOG_CATEGORY_META[cat].label} ({categoryCounts[cat]})
+                  All Posts ({categoryCounts.all})
                 </button>
-              ))}
-            </div>
+                {ALL_BLOG_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    aria-pressed={selectedCategory === cat}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer tabular-nums ${
+                      selectedCategory === cat
+                        ? 'bg-accent text-white'
+                        : 'text-[#94A3B8] hover:text-[#EEF4FF]'
+                    }`}
+                  >
+                    {BLOG_CATEGORY_META[cat].label} ({categoryCounts[cat]})
+                  </button>
+                ))}
+              </div>
 
-            <div className="text-xs font-mono text-[#94A3B8] tabular-nums">
-              Showing {filteredPosts.length} of {publishedPosts.length}{' '}
-              {publishedPosts.length === 1 ? 'entry' : 'entries'}
+              {/* Search Input */}
+              <div className="flex items-center gap-3 w-full lg:w-auto">
+                <div className="relative flex-1 lg:w-[320px]">
+                  <label htmlFor="blog-search-input" className="sr-only">
+                    Search posts by error code, scooter model, or topic
+                  </label>
+                  <Search
+                    className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="blog-search-input"
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search posts, model, or manual..."
+                    className="w-full min-h-[42px] pl-10 pr-10 py-2 rounded-xl bg-canvas-elevated border border-[#E2EEFF]/14 text-sm text-[#EEF4FF] placeholder:text-[#64748B] focus:outline-none focus:border-accent transition-colors"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      aria-label="Clear blog search"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 min-w-[32px] min-h-[32px] inline-flex items-center justify-center rounded-md text-[#94A3B8] hover:text-[#EEF4FF] cursor-pointer"
+                    >
+                      <X className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                <div className="text-xs font-mono text-[#94A3B8] tabular-nums whitespace-nowrap hidden sm:block">
+                  {filteredPosts.length} / {publishedPosts.length}
+                </div>
+              </div>
             </div>
-          </div>
+          )}
         </div>
+
+        {/* Mode 1: Interactive Error Code Database */}
+        {activeMode === 'codes' ? (
+          <ErrorCodeDatabase
+            codes={publishedErrorCodes}
+            posts={publishedPosts}
+            settings={settings}
+            initialQuery={initialCodeLookup}
+            onNavigate={onNavigate}
+          />
+        ) : null}
+
+        {/* Mode 2: Workshop Articles */}
+        {activeMode === 'articles' && (
+          <>
 
         {/* Empty Search / Category State */}
         {filteredPosts.length === 0 ? (
@@ -642,6 +749,8 @@ export function BlogSection({ posts, activeSlug, settings, onNavigate }: BlogSec
               </div>
             )}
           </div>
+        )}
+          </>
         )}
 
         {/* Bottom Diagnostic / Booking Strip */}

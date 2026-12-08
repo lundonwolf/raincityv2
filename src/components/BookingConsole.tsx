@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent, type MouseEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type MouseEvent } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { Check, CheckCircle2, Loader2, MessageSquare, RotateCcw, UserCircle2 } from 'lucide-react';
+import { Check, CheckCircle2, Loader2, Lock, MessageSquare, RotateCcw, UserCircle2 } from 'lucide-react';
 import {
   TIME_WINDOWS,
   type BookingStatus,
@@ -13,6 +13,7 @@ import {
 import { auth } from '../lib/firebase';
 import {
   createPublicBooking,
+  subscribeBookingSlots,
   subscribeUserAccount,
 } from '../services/firestoreService';
 import type { AppRoute } from '../types/routes';
@@ -46,6 +47,15 @@ import {
   isDateBookable,
   normalizeBookingLeadDays,
 } from '../utils/bookingDates';
+import {
+  buildOccupiedSlotMap,
+  findFirstAvailableWindowForDate,
+  getAvailableWindowsForDate,
+  isBookingSlotConflictError,
+  isDateFullyBooked,
+  isSlotOccupied,
+  type BookingSlotLock,
+} from '../utils/bookingSlots';
 
 export interface ConfirmedBooking {
   referenceId: string;
@@ -138,15 +148,41 @@ export function BookingConsole({
   const [errors, setErrors] = useState<Partial<Record<keyof BookingFormInput, string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [occupiedSlotLocks, setOccupiedSlotLocks] = useState<BookingSlotLock[]>([]);
 
-  // Keep selected date and arrival slot synced if live settings update from Firestore
+  // Subscribe to PII-free real-time slot locks so booked timeslots are immediately unavailable
   useEffect(() => {
-    if (preferredWindow && !activeTimeSlots.includes(preferredWindow)) {
-      setPreferredWindow(activeTimeSlots[0] ?? '');
-    } else if (!preferredWindow && activeTimeSlots[0]) {
-      setPreferredWindow(activeTimeSlots[0]);
+    const unsub = subscribeBookingSlots((slots) => setOccupiedSlotLocks(slots));
+    return () => unsub();
+  }, []);
+
+  const occupiedSlotMap = useMemo(
+    () => buildOccupiedSlotMap(occupiedSlotLocks),
+    [occupiedSlotLocks],
+  );
+
+  const availableWindowsForSelectedDate = useMemo(
+    () => getAvailableWindowsForDate(bookingDate, activeTimeSlots, occupiedSlotMap),
+    [bookingDate, activeTimeSlots, occupiedSlotMap],
+  );
+
+  const selectedDateFullyBooked = useMemo(
+    () => isDateFullyBooked(bookingDate, activeTimeSlots, occupiedSlotMap),
+    [bookingDate, activeTimeSlots, occupiedSlotMap],
+  );
+
+  // Keep selected arrival slot valid & open as date or live slot locks update
+  useEffect(() => {
+    const firstOpen = findFirstAvailableWindowForDate(bookingDate, activeTimeSlots, occupiedSlotMap);
+    const currentIsInvalid =
+      !preferredWindow ||
+      !activeTimeSlots.includes(preferredWindow) ||
+      isSlotOccupied(bookingDate, preferredWindow, occupiedSlotMap);
+
+    if (currentIsInvalid && preferredWindow !== firstOpen) {
+      setPreferredWindow(firstOpen);
     }
-  }, [activeTimeSlots, preferredWindow]);
+  }, [bookingDate, activeTimeSlots, occupiedSlotMap, preferredWindow]);
 
   useEffect(() => {
     if (!bookingDate && upcomingDates[0]) {
@@ -300,6 +336,21 @@ export function BookingConsole({
       return;
     }
 
+    if (selectedDateFullyBooked) {
+      setErrors({
+        bookingDate: `All arrival time slots on ${formatBookingDate(bookingDate)} are already booked. Please choose another open date.`,
+      });
+      return;
+    }
+
+    if (isSlotOccupied(bookingDate, preferredWindow, occupiedSlotMap)) {
+      setErrors({
+        preferredWindow:
+          'That arrival time slot is already booked. Only one booking is allowed per time slot — please select an open time.',
+      });
+      return;
+    }
+
     setErrors({});
     setSubmitting(true);
 
@@ -352,9 +403,17 @@ export function BookingConsole({
       onConfirmBooking(booking);
     } catch (err) {
       console.error('Booking submission failed:', err);
-      setSubmitError(
-        `Could not save booking to the dispatch database right now. Please try again or call ${settings.phoneDisplay}.`,
-      );
+      if (isBookingSlotConflictError(err)) {
+        setErrors((prev) => ({
+          ...prev,
+          preferredWindow: err.message,
+        }));
+        setSubmitError(err.message);
+      } else {
+        setSubmitError(
+          `Could not save booking to the dispatch database right now. Please try again or call ${settings.phoneDisplay}.`,
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -742,19 +801,35 @@ export function BookingConsole({
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {upcomingDates.map((slot) => {
                       const selected = bookingDate === slot.dateKey;
+                      const full = isDateFullyBooked(slot.dateKey, activeTimeSlots, occupiedSlotMap);
+                      const openCount = getAvailableWindowsForDate(
+                        slot.dateKey,
+                        activeTimeSlots,
+                        occupiedSlotMap,
+                      ).length;
                       return (
                         <button
                           key={slot.dateKey}
                           type="button"
+                          disabled={full}
                           aria-pressed={selected}
                           onClick={() => handleDateChange(slot.dateKey)}
-                          className={`min-h-[40px] px-3 py-2 rounded-[10px] border text-xs font-semibold text-left transition-colors cursor-pointer ${
-                            selected
-                              ? 'bg-[#172133] text-white border-accent'
-                              : 'bg-[#070B13] text-[#CBD5E1] border-[#E2EEFF]/12 hover:border-[#E2EEFF]/30 hover:text-white'
+                          className={`min-h-[42px] px-3 py-2 rounded-[10px] border text-xs font-semibold text-left flex items-center justify-between gap-2 transition-colors ${
+                            full
+                              ? 'bg-[#05070D] text-[#475569] border-[#E2EEFF]/8 cursor-not-allowed opacity-70'
+                              : selected
+                                ? 'bg-[#172133] text-white border-accent cursor-pointer'
+                                : 'bg-[#070B13] text-[#CBD5E1] border-[#E2EEFF]/12 hover:border-[#E2EEFF]/30 hover:text-white cursor-pointer'
                           }`}
                         >
-                          {slot.shortLabel}
+                          <span className={full ? 'line-through' : ''}>{slot.shortLabel}</span>
+                          <span
+                            className={`font-mono text-[10px] shrink-0 ${
+                              full ? 'text-[#FF8573]' : 'text-[#94A3B8]'
+                            }`}
+                          >
+                            {full ? 'FULL' : `${openCount} open`}
+                          </span>
                         </button>
                       );
                     })}
@@ -805,21 +880,31 @@ export function BookingConsole({
                       htmlFor="preferred-window"
                       className="block text-xs font-semibold text-[#CBD5E1]"
                     >
-                      Arrival Time Slot
+                      Arrival Time Slot (1 Booking Per Slot)
                     </label>
                     <select
                       id="preferred-window"
                       value={preferredWindow}
-                      onChange={(e) => setPreferredWindow(e.target.value as TimeWindow | '')}
+                      disabled={selectedDateFullyBooked}
+                      onChange={(e) => {
+                        setPreferredWindow(e.target.value as TimeWindow | '');
+                        setErrors((prev) => ({ ...prev, preferredWindow: undefined }));
+                        setSubmitError('');
+                      }}
                       aria-invalid={Boolean(errors.preferredWindow)}
-                      className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none text-sm text-[#EEF4FF]"
+                      className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none disabled:opacity-60 text-sm text-[#EEF4FF]"
                     >
-                      <option value="">Select time slot</option>
-                      {activeTimeSlots.map((slot) => (
-                        <option key={slot} value={slot}>
-                          {slot}
-                        </option>
-                      ))}
+                      <option value="">
+                        {selectedDateFullyBooked ? 'All slots booked on this date' : 'Select time slot'}
+                      </option>
+                      {activeTimeSlots.map((slot) => {
+                        const taken = isSlotOccupied(bookingDate, slot, occupiedSlotMap);
+                        return (
+                          <option key={slot} value={slot} disabled={taken}>
+                            {taken ? `${slot} — Booked (Unavailable)` : slot}
+                          </option>
+                        );
+                      })}
                     </select>
                     {errors.preferredWindow && (
                       <p role="alert" className="text-xs font-medium text-[#FF8573]">
@@ -828,6 +913,76 @@ export function BookingConsole({
                     )}
                   </div>
                 </div>
+
+                {/* Live per-slot availability strip for the selected date */}
+                {bookingDate &&
+                  isDateBookable(bookingDate, activeOperatingDays, activeBlackoutDates, {
+                    minDateKey: earliestBookableDateKey,
+                  }).ok && (
+                    <div
+                      data-testid="booking-slot-availability"
+                      className="space-y-2 pt-1"
+                    >
+                      {selectedDateFullyBooked ? (
+                        <p
+                          role="alert"
+                          className="rounded-[10px] bg-accent/12 border border-accent/35 px-3.5 py-2.5 text-xs text-accent-soft flex items-center gap-2"
+                        >
+                          <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>
+                            All arrival slots on <strong>{formatBookingDate(bookingDate)}</strong>{' '}
+                            are already reserved. Please choose another open date.
+                          </span>
+                        </p>
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          {activeTimeSlots.map((slot) => {
+                            const taken = isSlotOccupied(bookingDate, slot, occupiedSlotMap);
+                            const isPicked = preferredWindow === slot && !taken;
+                            return (
+                              <button
+                                key={slot}
+                                type="button"
+                                disabled={taken}
+                                aria-pressed={isPicked}
+                                onClick={() => {
+                                  setPreferredWindow(slot);
+                                  setErrors((prev) => ({ ...prev, preferredWindow: undefined }));
+                                  setSubmitError('');
+                                }}
+                                className={`min-h-[34px] px-3 py-1.5 rounded-[9px] border font-mono text-[11px] inline-flex items-center gap-1.5 transition-colors ${
+                                  taken
+                                    ? 'bg-[#05070D] border-[#E2EEFF]/8 text-[#64748B] line-through cursor-not-allowed'
+                                    : isPicked
+                                      ? 'bg-[#172133] border-accent text-white cursor-pointer'
+                                      : 'bg-[#070B13] border-[#E2EEFF]/14 text-[#CBD5E1] hover:border-[#E2EEFF]/35 hover:text-white cursor-pointer'
+                                }`}
+                              >
+                                {taken ? (
+                                  <Lock className="w-3 h-3 text-[#FF8573] shrink-0" aria-hidden="true" />
+                                ) : isPicked ? (
+                                  <Check className="w-3 h-3 text-[#4ADE80] shrink-0" aria-hidden="true" />
+                                ) : null}
+                                <span>{slot}</span>
+                                {taken && (
+                                  <span className="no-underline text-[10px] text-[#FF8573] font-semibold">
+                                    BOOKED
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                      {!selectedDateFullyBooked && availableWindowsForSelectedDate.length < activeTimeSlots.length && (
+                        <p className="text-[11px] font-mono text-[#94A3B8]">
+                          {availableWindowsForSelectedDate.length} of {activeTimeSlots.length} arrival
+                          slots still open on {formatBookingDateShort(bookingDate)} · Strict 1 booking
+                          per slot.
+                        </p>
+                      )}
+                    </div>
+                  )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -942,13 +1097,15 @@ export function BookingConsole({
 
               <button
                 type="submit"
-                disabled={submitting}
-                className="w-full min-h-[48px] px-6 py-3 rounded-[12px] bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(var(--cockpit-accent-rgb),0.3)] transition-colors cursor-pointer"
+                disabled={submitting || selectedDateFullyBooked}
+                className="w-full min-h-[48px] px-6 py-3 rounded-[12px] bg-accent hover:bg-accent-hover disabled:opacity-55 disabled:cursor-not-allowed text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(var(--cockpit-accent-rgb),0.3)] transition-colors cursor-pointer"
               >
                 {submitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
                 {submitting
-                  ? 'Submitting Repair Request...'
-                  : settings.bookingSubmitLabel || 'Confirm Repair Request'}
+                  ? 'Reserving Time Slot...'
+                  : selectedDateFullyBooked
+                    ? 'Selected Date Is Fully Booked'
+                    : settings.bookingSubmitLabel || 'Confirm Repair Request'}
               </button>
 
               {settings.bookingNoUpfrontNote && (

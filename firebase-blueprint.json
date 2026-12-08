@@ -265,6 +265,19 @@
         "updatedAt"
       ]
     },
+    "BookingSlotLock": {
+      "title": "BookingSlotLock",
+      "description": "PII-free atomic timeslot reservation lock guaranteeing strictly one active booking per date and arrival window.",
+      "type": "object",
+      "properties": {
+        "slotId": { "type": "string", "minLength": 13, "maxLength": 128, "pattern": "^\\d{4}-\\d{2}-\\d{2}__[a-z0-9][a-z0-9\\-]*$" },
+        "bookingDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "preferredWindow": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "bookingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slotId", "bookingDate", "preferredWindow", "bookingId", "createdAt"]
+    },
     "CustomerProfile": {
       "title": "CustomerProfile",
       "description": "Admin-managed CRM profile for repeat Seattle scooter riders and equipment notes.",
@@ -390,6 +403,57 @@
         "updatedAt"
       ]
     },
+    "ErrorCodeEntry": {
+      "title": "ErrorCodeEntry",
+      "description": "Structured electric scooter error/fault code diagnostic entry authored by verified admins and browsable publicly when published.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "brand": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "subsystem": {
+          "type": "string",
+          "enum": ["throttle", "brake", "motor-hall", "controller", "battery-bms", "dashboard-comm", "thermal", "charging", "other"]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["critical", "high", "medium", "low"]
+        },
+        "models": { "type": "array" },
+        "beepPattern": { "type": "string", "maxLength": 80 },
+        "summary": { "type": "string", "minLength": 8, "maxLength": 300 },
+        "symptoms": { "type": "string", "maxLength": 500 },
+        "causes": { "type": "string", "maxLength": 600 },
+        "fixGuide": { "type": "string", "minLength": 10, "maxLength": 10000 },
+        "estimatedRepair": { "type": "string", "maxLength": 80 },
+        "relatedBlogSlug": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "updatedAtLabel": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "code",
+        "brand",
+        "title",
+        "subsystem",
+        "severity",
+        "models",
+        "beepPattern",
+        "summary",
+        "symptoms",
+        "causes",
+        "fixGuide",
+        "estimatedRepair",
+        "relatedBlogSlug",
+        "status",
+        "updatedAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "AdminUser": {
       "title": "AdminUser",
       "description": "Trusted admin role directory document keyed by Firebase Auth UID.",
@@ -429,7 +493,11 @@
     },
     "/bookings/{bookingId}": {
       "schema": { "$ref": "#/entities/Booking" },
-      "description": "Customer repair bookings. Publicly creatable with strict schema validation; readable by booking owner or admin; admin-only update and delete."
+      "description": "Customer repair bookings. Publicly creatable with strict schema validation and atomic bookingSlots uniqueness lock; readable by booking owner or admin; admin/owner-scoped updates and deletes must atomically maintain bookingSlots."
+    },
+    "/bookingSlots/{slotId}": {
+      "schema": { "$ref": "#/entities/BookingSlotLock" },
+      "description": "Publicly readable PII-free slot reservation locks guaranteeing strictly one active booking per (bookingDate, preferredWindow) with zero override."
     },
     "/bookings/{bookingId}/messages/{messageId}": {
       "schema": { "$ref": "#/entities/BookingMessage" },
@@ -450,6 +518,10 @@
     "/blogPosts/{postId}": {
       "schema": { "$ref": "#/entities/BlogPost" },
       "description": "Published blog posts (repair jobs, error codes, manuals, guides) publicly readable; drafts and all writes strictly restricted to verified admins."
+    },
+    "/errorCodes/{codeId}": {
+      "schema": { "$ref": "#/entities/ErrorCodeEntry" },
+      "description": "Published electric scooter error codes publicly readable; drafts and all create/update/delete writes strictly restricted to verified admins."
     },
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },

@@ -26,6 +26,7 @@ import {
   subscribeBookingById,
   subscribeCodeSnippets,
   subscribePublishedBlogPosts,
+  subscribePublishedErrorCodes,
   subscribeSeoVerificationSettings,
   subscribeServices,
   subscribeSiteSettings,
@@ -37,6 +38,7 @@ import {
   type AppRoute,
 } from './types/routes';
 import { STARTER_BLOG_POSTS, type BlogPostRecord } from './utils/blogUtils';
+import { STARTER_ERROR_CODES, type ErrorCodeRecord } from './utils/errorCodeDb';
 import {
   calculateRepairEstimate,
   reconcileSelectedServiceIds,
@@ -79,6 +81,7 @@ export default function App() {
   );
   const [services, setServices] = useState<ScooterService[]>(initialBootstrap.services);
   const [blogPosts, setBlogPosts] = useState<BlogPostRecord[]>(STARTER_BLOG_POSTS);
+  const [errorCodes, setErrorCodes] = useState<ErrorCodeRecord[]>(STARTER_ERROR_CODES);
   const [hasLiveFirestoreSync, setHasLiveFirestoreSync] = useState(false);
   const [codeSnippets, setCodeSnippets] = useState<CodeSnippetRecord[]>(DEFAULT_CODE_SNIPPETS);
   const [codeSnippetsFromFirestore, setCodeSnippetsFromFirestore] = useState(false);
@@ -176,6 +179,9 @@ export default function App() {
     const unsubBlogPosts = subscribePublishedBlogPosts((nextPosts) => {
       setBlogPosts(nextPosts);
     });
+    const unsubErrorCodes = subscribePublishedErrorCodes((nextCodes) => {
+      setErrorCodes(nextCodes);
+    });
     const unsubSnippets = subscribeCodeSnippets((nextSnippets, fromFirestore) => {
       setCodeSnippets(nextSnippets);
       setCodeSnippetsFromFirestore(fromFirestore);
@@ -185,6 +191,7 @@ export default function App() {
       unsubSeo();
       unsubServices();
       unsubBlogPosts();
+      unsubErrorCodes();
       unsubSnippets();
     };
   }, []);
@@ -387,6 +394,7 @@ export default function App() {
         {isBlogRoute(currentRoute) && (
           <BlogSection
             posts={blogPosts}
+            errorCodes={errorCodes}
             activeSlug={parseBlogSlugFromPath(currentRoute)}
             settings={settings}
             onNavigate={navigate}

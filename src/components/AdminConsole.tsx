@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import {
+  AlertTriangle,
   BookOpen,
   Calendar,
   CalendarPlus,
@@ -60,9 +61,13 @@ import {
   subscribeAdminBlogPosts,
   subscribeAdminBookings,
   subscribeAdminCustomers,
+  subscribeAdminErrorCodes,
+  subscribeBookingSlots,
+  syncExistingBookingSlots,
   updateAdminBooking,
   updateAdminBookingStatus,
 } from '../services/firestoreService';
+import type { ErrorCodeRecord } from '../utils/errorCodeDb';
 import {
   GmailApiError,
   sendBookingConfirmationViaGmail,
@@ -83,6 +88,12 @@ import {
   canTransitionBookingStatus,
   isActiveBookingStatus,
 } from '../utils/bookingStatus';
+import {
+  buildEffectiveOccupiedSlotMap,
+  findDuplicateBookingConflicts,
+  isSlotOccupied,
+  type BookingSlotLock,
+} from '../utils/bookingSlots';
 import {
   deriveCustomersFromBookings,
   formatServicePrice,
@@ -145,8 +156,10 @@ export function AdminConsole({
   const [pendingTaskBooking, setPendingTaskBooking] = useState<BookingRecord | null>(null);
   const [pendingCalendarBooking, setPendingCalendarBooking] = useState<BookingRecord | null>(null);
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
+  const [occupiedSlotLocks, setOccupiedSlotLocks] = useState<BookingSlotLock[]>([]);
   const [customers, setCustomers] = useState<CustomerProfileRecord[]>([]);
   const [adminBlogPosts, setAdminBlogPosts] = useState<BlogPostRecord[]>([]);
+  const [adminErrorCodes, setAdminErrorCodes] = useState<ErrorCodeRecord[]>([]);
   const [dataError, setDataError] = useState('');
   const [feedback, setFeedback] = useState('');
 
@@ -217,6 +230,7 @@ export function AdminConsole({
   useEffect(() => {
     if (!authReady || !isAdmin) {
       setBookings([]);
+      setOccupiedSlotLocks([]);
       setCustomers([]);
       setAdminBlogPosts([]);
       return;
@@ -227,6 +241,7 @@ export function AdminConsole({
       (list) => setBookings(list),
       (err) => setDataError(err.message),
     );
+    const unsubSlots = subscribeBookingSlots((slots) => setOccupiedSlotLocks(slots));
     const unsubCustomers = subscribeAdminCustomers(
       (list) => setCustomers(list),
       (err) => setDataError(err.message),
@@ -235,13 +250,35 @@ export function AdminConsole({
       (list) => setAdminBlogPosts(list),
       (err) => setDataError(err.message),
     );
+    const unsubErrorCodes = subscribeAdminErrorCodes(
+      (list) => setAdminErrorCodes(list),
+      (err) => setDataError(err.message),
+    );
 
     return () => {
       unsubBookings();
+      unsubSlots();
       unsubCustomers();
       unsubBlogPosts();
+      unsubErrorCodes();
     };
   }, [authReady, isAdmin]);
+
+  // Automatically backfill missing /bookingSlots/{slotId} locks for existing active bookings
+  useEffect(() => {
+    if (!authReady || !isAdmin || bookings.length === 0) return;
+    let cancelled = false;
+    void syncExistingBookingSlots(bookings).then((result) => {
+      if (!cancelled && result.syncedCount > 0) {
+        showToast(
+          `Locked ${result.syncedCount} existing active timeslot${result.syncedCount === 1 ? '' : 's'} against double-booking.`,
+        );
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, isAdmin, bookings]);
 
   const showToast = (msg: string) => {
     setFeedback(msg);
@@ -271,6 +308,32 @@ export function AdminConsole({
     setPendingTaskBooking(null);
     setPendingCalendarBooking(null);
   };
+
+  const duplicateConflicts = useMemo(
+    () => findDuplicateBookingConflicts(bookings),
+    [bookings],
+  );
+
+  const conflictBookingIds = useMemo(
+    () => new Set(duplicateConflicts.flatMap((c) => c.bookings.map((b) => b.id))),
+    [duplicateConflicts],
+  );
+
+  const effectiveOccupiedSlots = useMemo(
+    () => buildEffectiveOccupiedSlotMap(occupiedSlotLocks, bookings),
+    [occupiedSlotLocks, bookings],
+  );
+
+  const editSlotConflict = useMemo(() => {
+    if (!editingBooking) return false;
+    if (!isActiveBookingStatus(editingBooking.status) || !editingBooking.bookingDate) return false;
+    return isSlotOccupied(
+      editingBooking.bookingDate,
+      editingBooking.preferredWindow,
+      effectiveOccupiedSlots,
+      editingBooking.id,
+    );
+  }, [editingBooking, effectiveOccupiedSlots]);
 
   const filteredBookings = useMemo(() => {
     const q = bookingSearch.trim().toLowerCase();
@@ -995,7 +1058,7 @@ export function AdminConsole({
                   { id: 'tasks', label: 'Tasks' },
                   { id: 'analytics', label: 'Analytics' },
                   { id: 'customers', label: `Customers (${aggregatedCustomers.length})` },
-                  { id: 'blog', label: `Blog (${adminBlogPosts.length})` },
+                  { id: 'blog', label: `Blog & Codes (${adminBlogPosts.length + adminErrorCodes.length})` },
                   { id: 'site', label: 'Site, Palette & Pricing' },
                   { id: 'snippets', label: `Snippets & SEO (${codeSnippets.length})` },
                   { id: 'import', label: 'Import Data' },
@@ -1139,6 +1202,87 @@ export function AdminConsole({
                 />
               </div>
             </div>
+
+            {duplicateConflicts.length > 0 && (
+              <div
+                role="alert"
+                data-testid="admin-duplicate-conflicts-banner"
+                className="rounded-[18px] bg-[#241215] border border-[#E8452C]/55 p-5 space-y-4"
+              >
+                <div className="flex items-start gap-3">
+                  <AlertTriangle
+                    className="w-5 h-5 text-[#FF8573] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <div className="space-y-1">
+                    <h2 className="text-sm font-semibold text-white">
+                      Duplicate Timeslot Conflict Detected ({duplicateConflicts.length})
+                    </h2>
+                    <p className="text-xs text-[#E2E8F0] leading-relaxed">
+                      Strict single-booking-per-slot rules are now enforced at the database level
+                      and cannot be overridden. Reschedule or cancel one of the overlapping bookings
+                      below to clear this existing conflict.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  {duplicateConflicts.map((conflict) => (
+                    <div
+                      key={conflict.slotId}
+                      className="rounded-[12px] bg-[#140B0D] border border-[#E8452C]/30 p-3.5 space-y-2.5"
+                    >
+                      <div className="font-mono text-xs font-semibold text-[#FCA5A5]">
+                        {formatBookingDate(conflict.bookingDate)} · {conflict.preferredWindow} (
+                        {conflict.bookings.length} active bookings)
+                      </div>
+                      <div className="divide-y divide-white/10">
+                        {conflict.bookings.map((cb) => (
+                          <div
+                            key={cb.id}
+                            className="py-2 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="text-[#F4F4F0]">
+                              <span className="font-mono font-semibold">{cb.referenceId}</span> ·{' '}
+                              <span className="font-medium">{cb.riderName}</span> ({cb.scooterModel}
+                              ) ·{' '}
+                              <span className={BOOKING_STATUS_META[cb.status].textColorClass}>
+                                {STATUS_LABELS[cb.status]}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setStatusFilter('all');
+                                  setBookingSearch('');
+                                  setConfirmingBookingId(null);
+                                  setMessagingBookingId(null);
+                                  setEditCustomerUpdate('');
+                                  setEditingBooking({ ...cb });
+                                  scrollToBookingCard(cb.id);
+                                }}
+                                className="min-h-[32px] px-3 py-1 rounded-[8px] bg-[#F4F4F0] text-[#121214] hover:bg-white font-semibold cursor-pointer"
+                              >
+                                Reschedule
+                              </button>
+                              <button
+                                type="button"
+                                disabled={updatingStatusId === cb.id}
+                                onClick={() => handleQuickStatusChange(cb, 'cancelled')}
+                                className="min-h-[32px] px-3 py-1 rounded-[8px] border border-[#E8452C]/50 text-[#FCA5A5] hover:bg-[#E8452C] hover:text-white font-semibold cursor-pointer disabled:opacity-50"
+                              >
+                                Cancel Booking
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {editingBooking && !filteredBookings.some((b) => b.id === editingBooking.id) && (
               <form
@@ -1297,6 +1441,11 @@ export function AdminConsole({
                               <span className="text-[#F4F4F0]">
                                 {scheduleLabel} · {b.preferredWindow}
                               </span>
+                              {conflictBookingIds.has(b.id) && (
+                                <span className="px-2 py-0.5 rounded-[6px] bg-[#E8452C]/25 border border-[#E8452C]/60 text-[#FCA5A5] font-semibold">
+                                  DUPLICATE SLOT CONFLICT
+                                </span>
+                              )}
                               {!b.bookingDate && (
                                 <span className="text-amber-300">· NO EXACT DATE</span>
                               )}
@@ -1601,7 +1750,7 @@ export function AdminConsole({
 
                             <div className="space-y-1">
                               <label htmlFor={`edit-window-${b.id}`} className="text-xs font-semibold">
-                                Time Window
+                                Time Window (1 Booking Max)
                               </label>
                               <select
                                 id={`edit-window-${b.id}`}
@@ -1623,11 +1772,22 @@ export function AdminConsole({
                                   ]),
                                 )
                                   .filter(Boolean)
-                                  .map((slot) => (
-                                    <option key={slot} value={slot}>
-                                      {slot}
-                                    </option>
-                                  ))}
+                                  .map((slot) => {
+                                    const takenByOther =
+                                      isActiveBookingStatus(editingBooking.status) &&
+                                      Boolean(editingBooking.bookingDate) &&
+                                      isSlotOccupied(
+                                        editingBooking.bookingDate,
+                                        slot,
+                                        effectiveOccupiedSlots,
+                                        editingBooking.id,
+                                      );
+                                    return (
+                                      <option key={slot} value={slot} disabled={takenByOther}>
+                                        {takenByOther ? `${slot} — Booked (Unavailable)` : slot}
+                                      </option>
+                                    );
+                                  })}
                               </select>
                             </div>
 
@@ -1737,6 +1897,17 @@ export function AdminConsole({
                             </div>
                           </div>
 
+                          {editSlotConflict && (
+                            <p
+                              role="alert"
+                              className="rounded-[10px] bg-[#FEE2E2] border border-[#DC2626]/40 px-3.5 py-2.5 text-xs font-medium text-[#991B1B]"
+                            >
+                              This date and arrival window is already reserved by another active
+                              booking. Pick an open date or time window (or set status to Cancelled
+                              / Completed) — strict single-booking rules cannot be overridden.
+                            </p>
+                          )}
+
                           <div className="flex items-center justify-end gap-3">
                             <button
                               type="button"
@@ -1750,15 +1921,17 @@ export function AdminConsole({
                             </button>
                             <button
                               type="submit"
-                              disabled={savingBooking}
-                              className="min-h-[40px] px-5 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+                              disabled={savingBooking || editSlotConflict}
+                              className="min-h-[40px] px-5 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
                             >
                               <Save className="w-3.5 h-3.5" aria-hidden="true" />
                               {savingBooking
                                 ? 'Saving...'
-                                : editCustomerUpdate.trim()
-                                  ? 'Save & Post Repair Update'
-                                  : 'Save Changes'}
+                                : editSlotConflict
+                                  ? 'Slot Already Booked'
+                                  : editCustomerUpdate.trim()
+                                    ? 'Save & Post Repair Update'
+                                    : 'Save Changes'}
                             </button>
                           </div>
                         </form>
@@ -3028,6 +3201,7 @@ export function AdminConsole({
         {activeTab === 'blog' && (
           <AdminBlogPanel
             posts={adminBlogPosts}
+            errorCodes={adminErrorCodes}
             businessName={settings.businessName}
             onFeedback={showToast}
             onError={setDataError}

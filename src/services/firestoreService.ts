@@ -5,15 +5,18 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   Timestamp,
   updateDoc,
   where,
   type QueryDocumentSnapshot,
+  type Transaction,
   type Unsubscribe,
 } from 'firebase/firestore';
 import {
@@ -37,7 +40,17 @@ import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
   isValidDateKey,
 } from '../utils/bookingDates';
-import { normalizeBookingStatusValue } from '../utils/bookingStatus';
+import {
+  BookingSlotConflictError,
+  bookingRequiresSlotLock,
+  buildBookingSlotId,
+  findDuplicateBookingConflicts,
+  getDesiredSlotLocksFromBookings,
+  isBookingSlotConflictError,
+  type BookingSlotLock,
+  type DuplicateSlotConflict,
+} from '../utils/bookingSlots';
+import { isActiveBookingStatus, normalizeBookingStatusValue } from '../utils/bookingStatus';
 import {
   getCustomerEmailQueryVariants,
   normalizeBookingEmail,
@@ -69,6 +82,16 @@ import {
   type BlogDraftInput,
   type BlogPostRecord,
 } from '../utils/blogUtils';
+import {
+  STARTER_ERROR_CODES,
+  isErrorCodeSeverity,
+  isErrorCodeSubsystem,
+  sanitizeRelatedBlogSlug,
+  sortErrorCodes,
+  validateErrorCodeDraft,
+  type ErrorCodeDraftInput,
+  type ErrorCodeRecord,
+} from '../utils/errorCodeDb';
 
 function toIsoString(val: unknown): string {
   if (val instanceof Timestamp) {
@@ -273,6 +296,188 @@ export interface AdminImportBookingPayload extends CreateBookingPayload {
   createdAtDate: Date;
 }
 
+function getExistingBookingSlotInfo(data: Record<string, unknown>): {
+  hasSlot: boolean;
+  bookingDate?: string;
+  preferredWindow?: string;
+  slotId?: string;
+} {
+  const bookingDate = typeof data.bookingDate === 'string' ? data.bookingDate : undefined;
+  const preferredWindow =
+    typeof data.preferredWindow === 'string' ? data.preferredWindow.trim() : undefined;
+  const status = typeof data.status === 'string' ? data.status : undefined;
+  if (!bookingRequiresSlotLock(status, bookingDate, preferredWindow)) {
+    return { hasSlot: false };
+  }
+  return {
+    hasSlot: true,
+    bookingDate: bookingDate!,
+    preferredWindow: preferredWindow!,
+    slotId: buildBookingSlotId(bookingDate!, preferredWindow!),
+  };
+}
+
+async function applyBookingUpdateWithSlotLock(
+  tx: Transaction,
+  bookingId: string,
+  nextValues: {
+    status?: BookingStatus;
+    bookingDate?: string | null; // null => explicitly deleteField(), undefined => keep existing
+    preferredWindow?: string;
+  },
+  updatePayload: Record<string, unknown>,
+): Promise<void> {
+  const bookingRef = doc(db, 'bookings', bookingId);
+  const existingSnap = await tx.get(bookingRef);
+  if (!existingSnap.exists()) {
+    throw new Error('Booking no longer exists.');
+  }
+
+  const existingData = existingSnap.data() as Record<string, unknown>;
+  const oldSlot = getExistingBookingSlotInfo(existingData);
+
+  const nextStatus = normalizeBookingStatusValue(nextValues.status ?? existingData.status);
+  const nextDate =
+    nextValues.bookingDate === null
+      ? undefined
+      : nextValues.bookingDate !== undefined
+        ? nextValues.bookingDate
+        : typeof existingData.bookingDate === 'string'
+          ? existingData.bookingDate
+          : undefined;
+  const nextWindow = trimStr(
+    nextValues.preferredWindow ?? String(existingData.preferredWindow ?? ''),
+    40,
+  );
+
+  if (oldSlot.hasSlot && isActiveBookingStatus(nextStatus) && !isValidDateKey(nextDate)) {
+    throw new Error(
+      'Active scheduled bookings must keep a valid appointment date. Mark the booking Cancelled or Completed first if you need to clear its date.',
+    );
+  }
+
+  const nextHasSlot = bookingRequiresSlotLock(nextStatus, nextDate, nextWindow);
+  const nextSlotId = nextHasSlot ? buildBookingSlotId(nextDate!, nextWindow) : undefined;
+
+  // Perform all reads BEFORE any writes (strict Firestore transaction requirement)
+  const oldSlotRef = oldSlot.slotId ? doc(db, 'bookingSlots', oldSlot.slotId) : null;
+  const nextSlotRef = nextSlotId ? doc(db, 'bookingSlots', nextSlotId) : null;
+
+  const oldSlotSnap = oldSlotRef ? await tx.get(oldSlotRef) : null;
+  const nextSlotSnap =
+    nextSlotRef && nextSlotId !== oldSlot.slotId
+      ? await tx.get(nextSlotRef)
+      : nextSlotId && nextSlotId === oldSlot.slotId
+        ? oldSlotSnap
+        : null;
+
+  if (nextHasSlot && nextSlotSnap?.exists()) {
+    const holderId = String(nextSlotSnap.data()?.bookingId ?? '');
+    if (holderId !== bookingId) {
+      throw new BookingSlotConflictError(
+        nextDate!,
+        nextWindow,
+        `Cannot save: ${nextWindow} on ${nextDate} is already reserved by booking ${holderId}. Only one booking is allowed per time slot.`,
+      );
+    }
+  }
+
+  // Release old lock if this booking owned it and is moving away or becoming inactive
+  if (
+    oldSlotRef &&
+    oldSlot.slotId !== nextSlotId &&
+    oldSlotSnap?.exists() &&
+    String(oldSlotSnap.data()?.bookingId ?? '') === bookingId
+  ) {
+    tx.delete(oldSlotRef);
+  }
+
+  // Acquire new lock (or backfill missing lock for legacy active booking)
+  if (nextHasSlot && nextSlotRef && nextSlotId && (!nextSlotSnap || !nextSlotSnap.exists())) {
+    tx.set(nextSlotRef, {
+      slotId: nextSlotId,
+      bookingDate: nextDate!,
+      preferredWindow: nextWindow,
+      bookingId,
+      createdAt: serverTimestamp(),
+    });
+  }
+
+  tx.update(bookingRef, updatePayload);
+}
+
+export function subscribeBookingSlots(
+  onData: (slots: BookingSlotLock[]) => void,
+  onError?: (err: Error) => void,
+): Unsubscribe {
+  const path = 'bookingSlots';
+  const q = query(collection(db, 'bookingSlots'), limit(500));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list: BookingSlotLock[] = snapshot.docs.map((docSnap) => {
+        const d = docSnap.data();
+        return {
+          slotId: typeof d.slotId === 'string' && d.slotId ? d.slotId : docSnap.id,
+          bookingDate: String(d.bookingDate ?? ''),
+          preferredWindow: String(d.preferredWindow ?? ''),
+          bookingId: String(d.bookingId ?? ''),
+          createdAtIso: d.createdAt ? toIsoString(d.createdAt) : undefined,
+        };
+      });
+      onData(list);
+    },
+    (error) => {
+      console.warn('BookingSlots listener error:', error.message);
+      if (onError) {
+        onError(error instanceof Error ? error : new Error(String(error)));
+      }
+    },
+  );
+}
+
+/**
+ * Idempotently backfills missing `/bookingSlots/{slotId}` locks for existing active bookings
+ * created before strict slot locking was enabled, without ever overwriting an existing lock.
+ */
+export async function syncExistingBookingSlots(
+  bookings: readonly BookingRecord[],
+): Promise<{ syncedCount: number; conflicts: DuplicateSlotConflict[] }> {
+  const conflicts = findDuplicateBookingConflicts(bookings);
+  const desiredLocks = getDesiredSlotLocksFromBookings(bookings);
+  let syncedCount = 0;
+
+  for (const desired of desiredLocks) {
+    try {
+      const created = await runTransaction(db, async (tx) => {
+        const slotRef = doc(db, 'bookingSlots', desired.slotId);
+        const bookingRef = doc(db, 'bookings', desired.bookingId);
+        const [slotSnap, bookingSnap] = await Promise.all([tx.get(slotRef), tx.get(bookingRef)]);
+        if (slotSnap.exists() || !bookingSnap.exists()) {
+          return false;
+        }
+        const liveSlot = getExistingBookingSlotInfo(bookingSnap.data() as Record<string, unknown>);
+        if (!liveSlot.hasSlot || liveSlot.slotId !== desired.slotId) {
+          return false;
+        }
+        tx.set(slotRef, {
+          slotId: desired.slotId,
+          bookingDate: liveSlot.bookingDate!,
+          preferredWindow: trimStr(liveSlot.preferredWindow!, 40),
+          bookingId: desired.bookingId,
+          createdAt: serverTimestamp(),
+        });
+        return true;
+      });
+      if (created) syncedCount += 1;
+    } catch {
+      // Non-blocking: slot may have been locked concurrently or booking changed
+    }
+  }
+
+  return { syncedCount, conflicts };
+}
+
 export async function importAdminBooking(payload: AdminImportBookingPayload): Promise<string> {
   const safeRef = trimStr(
     payload.referenceId.toUpperCase().replace(/[^A-Z0-9-]/g, '-'),
@@ -285,6 +490,8 @@ export async function importAdminBooking(payload: AdminImportBookingPayload): Pr
     Number.isFinite(payload.createdAtDate.getTime()) && payload.createdAtDate.getTime() <= nowMs
       ? payload.createdAtDate.getTime()
       : nowMs - 1000;
+  const cleanWindow = trimStr(payload.preferredWindow, 40);
+  const normalizedStatus = normalizeBookingStatusValue(payload.status);
 
   const docBody: Record<string, unknown> = {
     referenceId: safeRef,
@@ -294,14 +501,14 @@ export async function importAdminBooking(payload: AdminImportBookingPayload): Pr
     scooterModel: trimStr(payload.scooterModel, 120),
     address: trimStr(payload.address, 200),
     preferredDay: payload.preferredDay,
-    preferredWindow: trimStr(payload.preferredWindow, 40),
+    preferredWindow: cleanWindow,
     serviceIds: payload.serviceIds.slice(0, 12).map((s) => s.slice(0, 64)),
     serviceTitles: payload.serviceTitles.slice(0, 12).map((s) => trimStr(s, 120)),
     estimatedLaborLabel: trimStr(payload.estimatedLaborLabel, 64),
     estimatedMinutes: Math.max(0, Math.min(600, Math.round(payload.estimatedMinutes))),
     notes: trimStr(payload.notes || '', 1000),
     adminNotes: trimStr(payload.adminNotes || '', 1000),
-    status: normalizeBookingStatusValue(payload.status),
+    status: normalizedStatus,
     createdAt: Timestamp.fromMillis(safeCreatedMs),
     updatedAt: serverTimestamp(),
   };
@@ -311,9 +518,35 @@ export async function importAdminBooking(payload: AdminImportBookingPayload): Pr
   }
 
   try {
-    await setDoc(doc(db, 'bookings', bookingId), docBody);
+    if (bookingRequiresSlotLock(normalizedStatus, payload.bookingDate, cleanWindow)) {
+      const slotId = buildBookingSlotId(payload.bookingDate!, cleanWindow);
+      await runTransaction(db, async (tx) => {
+        const slotRef = doc(db, 'bookingSlots', slotId);
+        const slotSnap = await tx.get(slotRef);
+        if (slotSnap.exists()) {
+          throw new BookingSlotConflictError(
+            payload.bookingDate!,
+            cleanWindow,
+            `Import skipped: ${cleanWindow} on ${payload.bookingDate} is already occupied by another active booking.`,
+          );
+        }
+        tx.set(doc(db, 'bookings', bookingId), docBody);
+        tx.set(slotRef, {
+          slotId,
+          bookingDate: payload.bookingDate!,
+          preferredWindow: cleanWindow,
+          bookingId,
+          createdAt: serverTimestamp(),
+        });
+      });
+    } else {
+      await setDoc(doc(db, 'bookings', bookingId), docBody);
+    }
     return bookingId;
   } catch (error) {
+    if (isBookingSlotConflictError(error)) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 }
@@ -428,6 +661,15 @@ export function subscribeBookingById(
 export async function createPublicBooking(payload: CreateBookingPayload): Promise<string> {
   const bookingId = payload.referenceId.replace(/[^a-zA-Z0-9_-]/g, '-');
   const path = `bookings/${bookingId}`;
+  const cleanDate = payload.bookingDate?.trim() ?? '';
+  const cleanWindow = trimStr(payload.preferredWindow, 40);
+
+  if (!bookingRequiresSlotLock('pending', cleanDate, cleanWindow)) {
+    throw new Error('Please choose a valid appointment date and arrival time slot.');
+  }
+
+  const slotId = buildBookingSlotId(cleanDate, cleanWindow);
+
   const docBody: Record<string, unknown> = {
     referenceId: trimStr(payload.referenceId.toUpperCase(), 32),
     riderName: trimStr(payload.riderName, 100),
@@ -436,7 +678,8 @@ export async function createPublicBooking(payload: CreateBookingPayload): Promis
     scooterModel: trimStr(payload.scooterModel, 120),
     address: trimStr(payload.address, 200),
     preferredDay: payload.preferredDay,
-    preferredWindow: trimStr(payload.preferredWindow, 40),
+    bookingDate: cleanDate,
+    preferredWindow: cleanWindow,
     serviceIds: payload.serviceIds.slice(0, 12).map((s) => s.slice(0, 64)),
     serviceTitles: payload.serviceTitles.slice(0, 12).map((s) => trimStr(s, 120)),
     estimatedLaborLabel: trimStr(payload.estimatedLaborLabel, 64),
@@ -447,16 +690,30 @@ export async function createPublicBooking(payload: CreateBookingPayload): Promis
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
-  if (isValidDateKey(payload.bookingDate)) {
-    docBody.bookingDate = payload.bookingDate;
-  }
   if (payload.customerUid && /^[a-zA-Z0-9_-]{1,128}$/.test(payload.customerUid)) {
     docBody.customerUid = payload.customerUid;
   }
   try {
-    await setDoc(doc(db, 'bookings', bookingId), docBody);
+    await runTransaction(db, async (tx) => {
+      const slotRef = doc(db, 'bookingSlots', slotId);
+      const slotSnap = await tx.get(slotRef);
+      if (slotSnap.exists()) {
+        throw new BookingSlotConflictError(cleanDate, cleanWindow);
+      }
+      tx.set(doc(db, 'bookings', bookingId), docBody);
+      tx.set(slotRef, {
+        slotId,
+        bookingDate: cleanDate,
+        preferredWindow: cleanWindow,
+        bookingId,
+        createdAt: serverTimestamp(),
+      });
+    });
     return bookingId;
   } catch (error) {
+    if (isBookingSlotConflictError(error)) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 }
@@ -563,6 +820,8 @@ export async function updateAdminBooking(
   },
 ): Promise<void> {
   const path = `bookings/${bookingId}`;
+  const cleanWindow = trimStr(updates.preferredWindow, 40);
+  const nextStatus = normalizeBookingStatusValue(updates.status);
   const payload: Record<string, unknown> = {
     riderName: trimStr(updates.riderName, 100),
     contactEmail: trimStr(normalizeBookingEmail(updates.contactEmail), 120),
@@ -570,26 +829,43 @@ export async function updateAdminBooking(
     scooterModel: trimStr(updates.scooterModel, 120),
     address: trimStr(updates.address, 200),
     preferredDay: updates.preferredDay,
-    preferredWindow: trimStr(updates.preferredWindow, 40),
+    preferredWindow: cleanWindow,
     serviceIds: updates.serviceIds.slice(0, 12),
     serviceTitles: updates.serviceTitles.slice(0, 12).map((t) => trimStr(t, 120)),
     estimatedLaborLabel: trimStr(updates.estimatedLaborLabel, 64),
     estimatedMinutes: Math.max(0, Math.min(600, Math.round(updates.estimatedMinutes))),
     notes: trimStr(updates.notes, 1000),
     adminNotes: trimStr(updates.adminNotes, 1000),
-    status: normalizeBookingStatusValue(updates.status),
+    status: nextStatus,
     updatedAt: serverTimestamp(),
   };
 
+  let nextDateArg: string | null | undefined;
   if (isValidDateKey(updates.bookingDate)) {
     payload.bookingDate = updates.bookingDate;
+    nextDateArg = updates.bookingDate;
   } else if (updates.bookingDate === '') {
     payload.bookingDate = deleteField();
+    nextDateArg = null;
   }
 
   try {
-    await updateDoc(doc(db, 'bookings', bookingId), payload);
+    await runTransaction(db, async (tx) => {
+      await applyBookingUpdateWithSlotLock(
+        tx,
+        bookingId,
+        {
+          status: nextStatus,
+          bookingDate: nextDateArg,
+          preferredWindow: cleanWindow,
+        },
+        payload,
+      );
+    });
   } catch (error) {
+    if (isBookingSlotConflictError(error)) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
@@ -599,12 +875,23 @@ export async function updateAdminBookingStatus(
   status: BookingStatus,
 ): Promise<void> {
   const path = `bookings/${bookingId}`;
+  const nextStatus = normalizeBookingStatusValue(status);
   try {
-    await updateDoc(doc(db, 'bookings', bookingId), {
-      status: normalizeBookingStatusValue(status),
-      updatedAt: serverTimestamp(),
+    await runTransaction(db, async (tx) => {
+      await applyBookingUpdateWithSlotLock(
+        tx,
+        bookingId,
+        { status: nextStatus },
+        {
+          status: nextStatus,
+          updatedAt: serverTimestamp(),
+        },
+      );
     });
   } catch (error) {
+    if (isBookingSlotConflictError(error)) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
@@ -619,12 +906,13 @@ export async function markBookingConfirmationSent(
   },
 ): Promise<void> {
   const path = `bookings/${bookingId}`;
+  const nextStatus = options.status ? normalizeBookingStatusValue(options.status) : undefined;
   const payload: Record<string, unknown> = {
     confirmationSentAt: trimStr(options.sentAtIso ?? new Date().toISOString(), 40),
     updatedAt: serverTimestamp(),
   };
-  if (options.status) {
-    payload.status = normalizeBookingStatusValue(options.status);
+  if (nextStatus) {
+    payload.status = nextStatus;
   }
   if (typeof options.adminNotes === 'string') {
     payload.adminNotes = trimStr(options.adminNotes, 1000);
@@ -633,8 +921,13 @@ export async function markBookingConfirmationSent(
     payload.confirmationMessageId = trimStr(options.confirmationMessageId, 120);
   }
   try {
-    await updateDoc(doc(db, 'bookings', bookingId), payload);
+    await runTransaction(db, async (tx) => {
+      await applyBookingUpdateWithSlotLock(tx, bookingId, { status: nextStatus }, payload);
+    });
   } catch (error) {
+    if (isBookingSlotConflictError(error)) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
@@ -831,6 +1124,28 @@ export async function deleteBookingMessage(bookingId: string, messageId: string)
   }
 }
 
+async function deleteBookingDocWithSlotLock(bookingId: string): Promise<void> {
+  await runTransaction(db, async (tx) => {
+    const bookingRef = doc(db, 'bookings', bookingId);
+    const existingSnap = await tx.get(bookingRef);
+    if (!existingSnap.exists()) {
+      return;
+    }
+    const oldSlot = getExistingBookingSlotInfo(existingSnap.data() as Record<string, unknown>);
+    const oldSlotRef = oldSlot.slotId ? doc(db, 'bookingSlots', oldSlot.slotId) : null;
+    const oldSlotSnap = oldSlotRef ? await tx.get(oldSlotRef) : null;
+
+    if (
+      oldSlotRef &&
+      oldSlotSnap?.exists() &&
+      String(oldSlotSnap.data()?.bookingId ?? '') === bookingId
+    ) {
+      tx.delete(oldSlotRef);
+    }
+    tx.delete(bookingRef);
+  });
+}
+
 export async function deleteAdminBooking(bookingId: string): Promise<void> {
   const path = `bookings/${bookingId}`;
   // Best-effort cleanup of nested messages subcollection before deleting the parent booking document
@@ -848,7 +1163,7 @@ export async function deleteAdminBooking(bookingId: string): Promise<void> {
   }
 
   try {
-    await deleteDoc(doc(db, 'bookings', bookingId));
+    await deleteBookingDocWithSlotLock(bookingId);
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -857,9 +1172,16 @@ export async function deleteAdminBooking(bookingId: string): Promise<void> {
 export async function cancelCustomerBooking(bookingId: string): Promise<void> {
   const path = `bookings/${bookingId}`;
   try {
-    await updateDoc(doc(db, 'bookings', bookingId), {
-      status: 'cancelled' as BookingStatus,
-      updatedAt: serverTimestamp(),
+    await runTransaction(db, async (tx) => {
+      await applyBookingUpdateWithSlotLock(
+        tx,
+        bookingId,
+        { status: 'cancelled' },
+        {
+          status: 'cancelled' as BookingStatus,
+          updatedAt: serverTimestamp(),
+        },
+      );
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
@@ -903,7 +1225,7 @@ export async function deleteCustomerBooking(
   }
 
   try {
-    await deleteDoc(doc(db, 'bookings', bookingId));
+    await deleteBookingDocWithSlotLock(bookingId);
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -1300,5 +1622,206 @@ export async function seedStarterBlogPostsToFirestore(): Promise<number> {
   await refreshCurrentAdminServerCache();
   return createdCount;
 }
+
+function mapErrorCodeDoc(docSnap: QueryDocumentSnapshot): ErrorCodeRecord {
+  const d = docSnap.data();
+  const subsystem = isErrorCodeSubsystem(d.subsystem) ? d.subsystem : 'other';
+  const severity = isErrorCodeSeverity(d.severity) ? d.severity : 'high';
+  const status = d.status === 'draft' ? 'draft' : 'published';
+  return {
+    id: typeof d.id === 'string' && d.id.trim() ? d.id.trim() : docSnap.id,
+    code: typeof d.code === 'string' ? d.code.trim() : docSnap.id,
+    brand: typeof d.brand === 'string' && d.brand.trim() ? d.brand.trim() : 'Other',
+    title: typeof d.title === 'string' ? d.title : 'Scooter Error Code',
+    subsystem,
+    severity,
+    models: Array.isArray(d.models) ? d.models.map(String).filter(Boolean) : [],
+    beepPattern: typeof d.beepPattern === 'string' ? d.beepPattern : '',
+    summary: typeof d.summary === 'string' ? d.summary : '',
+    symptoms: typeof d.symptoms === 'string' ? d.symptoms : '',
+    causes: typeof d.causes === 'string' ? d.causes : '',
+    fixGuide: typeof d.fixGuide === 'string' ? d.fixGuide : '',
+    estimatedRepair: typeof d.estimatedRepair === 'string' ? d.estimatedRepair : '',
+    relatedBlogSlug: sanitizeRelatedBlogSlug(typeof d.relatedBlogSlug === 'string' ? d.relatedBlogSlug : ''),
+    status,
+    updatedAtLabel:
+      typeof d.updatedAtLabel === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.updatedAtLabel)
+        ? d.updatedAtLabel
+        : new Date().toISOString().slice(0, 10),
+    createdAtIso: d.createdAt ? toIsoString(d.createdAt) : undefined,
+    updatedAtIso: d.updatedAt ? toIsoString(d.updatedAt) : undefined,
+  };
+}
+
+export function subscribePublishedErrorCodes(
+  onData: (codes: ErrorCodeRecord[], fromFirestore: boolean) => void,
+): Unsubscribe {
+  const q = query(
+    collection(db, 'errorCodes'),
+    where('status', '==', 'published'),
+    limit(500),
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      if (snapshot.empty) {
+        if (snapshot.metadata.fromCache) {
+          return;
+        }
+        onData(sortErrorCodes(STARTER_ERROR_CODES, 'code'), false);
+        return;
+      }
+      const list = sortErrorCodes(snapshot.docs.map(mapErrorCodeDoc), 'code');
+      onData(list, true);
+    },
+    (error) => {
+      console.warn('Published errorCodes listener fallback:', error.message);
+      onData(sortErrorCodes(STARTER_ERROR_CODES, 'code'), false);
+    },
+  );
+}
+
+export function subscribeAdminErrorCodes(
+  onData: (codes: ErrorCodeRecord[]) => void,
+  onError?: (err: Error) => void,
+): Unsubscribe {
+  const q = query(collection(db, 'errorCodes'), limit(500));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list = sortErrorCodes(snapshot.docs.map(mapErrorCodeDoc), 'code');
+      onData(list);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'errorCodes');
+      } catch (wrapped) {
+        onError?.(wrapped instanceof Error ? wrapped : new Error(error.message));
+      }
+    },
+  );
+}
+
+export async function saveErrorCodeEntry(draft: ErrorCodeDraftInput): Promise<ErrorCodeRecord> {
+  const validation = validateErrorCodeDraft(draft);
+  if (!validation.valid || !validation.normalized) {
+    const firstError = Object.values(validation.errors)[0] || 'Please fix the highlighted fields.';
+    throw new Error(firstError);
+  }
+
+  const normalized = validation.normalized;
+  const path = `errorCodes/${normalized.id}`;
+  const ref = doc(db, 'errorCodes', normalized.id);
+
+  try {
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, {
+        code: normalized.code,
+        brand: normalized.brand,
+        title: normalized.title,
+        subsystem: normalized.subsystem,
+        severity: normalized.severity,
+        models: normalized.models,
+        beepPattern: normalized.beepPattern,
+        summary: normalized.summary,
+        symptoms: normalized.symptoms,
+        causes: normalized.causes,
+        fixGuide: normalized.fixGuide,
+        estimatedRepair: normalized.estimatedRepair,
+        relatedBlogSlug: normalized.relatedBlogSlug,
+        status: normalized.status,
+        updatedAtLabel: normalized.updatedAtLabel,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        id: normalized.id,
+        code: normalized.code,
+        brand: normalized.brand,
+        title: normalized.title,
+        subsystem: normalized.subsystem,
+        severity: normalized.severity,
+        models: normalized.models,
+        beepPattern: normalized.beepPattern,
+        summary: normalized.summary,
+        symptoms: normalized.symptoms,
+        causes: normalized.causes,
+        fixGuide: normalized.fixGuide,
+        estimatedRepair: normalized.estimatedRepair,
+        relatedBlogSlug: normalized.relatedBlogSlug,
+        status: normalized.status,
+        updatedAtLabel: normalized.updatedAtLabel,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+
+  return normalized;
+}
+
+export async function saveErrorCodeEntriesBulk(
+  drafts: ErrorCodeDraftInput[],
+): Promise<{ saved: number; failed: number }> {
+  let saved = 0;
+  let failed = 0;
+  for (const draft of drafts) {
+    try {
+      await saveErrorCodeEntry(draft);
+      saved += 1;
+    } catch {
+      failed += 1;
+    }
+  }
+  return { saved, failed };
+}
+
+export async function deleteErrorCodeEntry(codeId: string): Promise<void> {
+  const path = `errorCodes/${codeId}`;
+  try {
+    await deleteDoc(doc(db, 'errorCodes', codeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function seedStarterErrorCodesToFirestore(): Promise<number> {
+  let createdCount = 0;
+  for (const entry of STARTER_ERROR_CODES) {
+    const ref = doc(db, 'errorCodes', entry.id);
+    const snap = await getDoc(ref);
+    if (snap.exists()) continue;
+    try {
+      await setDoc(ref, {
+        id: entry.id,
+        code: entry.code,
+        brand: entry.brand,
+        title: entry.title,
+        subsystem: entry.subsystem,
+        severity: entry.severity,
+        models: entry.models,
+        beepPattern: entry.beepPattern,
+        summary: entry.summary,
+        symptoms: entry.symptoms,
+        causes: entry.causes,
+        fixGuide: entry.fixGuide,
+        estimatedRepair: entry.estimatedRepair,
+        relatedBlogSlug: entry.relatedBlogSlug,
+        status: entry.status,
+        updatedAtLabel: entry.updatedAtLabel,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      createdCount += 1;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, `errorCodes/${entry.id}`);
+    }
+  }
+  return createdCount;
+}
+
 
 

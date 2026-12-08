@@ -3,6 +3,7 @@ import {
   BookOpen,
   Check,
   Columns2,
+  Cpu,
   Download,
   Edit3,
   ExternalLink,
@@ -43,12 +44,15 @@ import {
   type BlogPostRecord,
   type BlogPostStatus,
 } from '../utils/blogUtils';
+import type { ErrorCodeRecord } from '../utils/errorCodeDb';
 import { validateClientImageFile } from '../utils/heroImage';
+import { AdminErrorCodesPanel } from './AdminErrorCodesPanel';
 import { BlogArticleBody } from './BlogArticleBody';
 import { BlogEditorToolbar } from './BlogEditorToolbar';
 
 interface AdminBlogPanelProps {
   posts: BlogPostRecord[];
+  errorCodes: ErrorCodeRecord[];
   businessName: string;
   onFeedback: (message: string) => void;
   onError: (message: string) => void;
@@ -127,11 +131,13 @@ function createEditorFromPost(post: BlogPostRecord): EditorState {
 
 export function AdminBlogPanel({
   posts,
+  errorCodes,
   businessName,
   onFeedback,
   onError,
   onNavigate,
 }: AdminBlogPanelProps) {
+  const [subTab, setSubTab] = useState<'posts' | 'error-codes'>('posts');
   const [statusFilter, setStatusFilter] = useState<BlogPostStatus | 'all'>('all');
   const [categoryFilter, setCategoryFilter] = useState<BlogCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -442,6 +448,52 @@ export function AdminBlogPanel({
 
   return (
     <div className="space-y-6">
+      {/* Sub-tab Switcher: Blog Articles vs Error Code Database */}
+      <div
+        role="tablist"
+        aria-label="Workshop blog and error code management"
+        className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-[#131316] border border-white/10"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subTab === 'posts'}
+          onClick={() => setSubTab('posts')}
+          className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap tabular-nums cursor-pointer transition-colors ${
+            subTab === 'posts'
+              ? 'bg-[#F4F4F0] text-[#121214]'
+              : 'text-[#A1A1AA] hover:text-white'
+          }`}
+        >
+          <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+          Blog Posts ({posts.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subTab === 'error-codes'}
+          onClick={() => setSubTab('error-codes')}
+          className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap tabular-nums cursor-pointer transition-colors ${
+            subTab === 'error-codes'
+              ? 'bg-[#F4F4F0] text-[#121214]'
+              : 'text-[#A1A1AA] hover:text-white'
+          }`}
+        >
+          <Cpu className="w-3.5 h-3.5" aria-hidden="true" />
+          Error Code Database ({errorCodes.length})
+        </button>
+      </div>
+
+      {subTab === 'error-codes' ? (
+        <AdminErrorCodesPanel
+          codes={errorCodes}
+          posts={posts}
+          onFeedback={onFeedback}
+          onError={onError}
+          onNavigate={onNavigate}
+        />
+      ) : (
+        <>
       {/* Header Bar */}
       <div className="rounded-[18px] bg-[#131316] border border-white/10 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
@@ -1352,6 +1404,8 @@ export function AdminBlogPanel({
             );
           })}
         </div>
+      )}
+        </>
       )}
     </div>
   );

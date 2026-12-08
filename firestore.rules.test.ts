@@ -128,6 +128,25 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.match(rules, /match \/blogPosts\/\{postId\}[\s\S]*allow update: if isVerifiedUser\(\) && isValidId\(postId\)[\s\S]*isValidBlogPost\(incoming\(\)\)[\s\S]*incoming\(\)\.id == existing\(\)\.id[\s\S]*incoming\(\)\.createdAt == existing\(\)\.createdAt[\s\S]*affectedKeys\(\)\.hasOnly\([\s\S]*isAdmin\(\);/);
   assert.match(rules, /match \/blogPosts\/\{postId\}[\s\S]*allow delete: if isVerifiedUser\(\) && isValidId\(postId\) && isAdmin\(\);/);
 
+  // 18. Strict un-overridable single-booking-per-timeslot lock collection & atomic booking cross-checks
+  assert.ok(rules.includes('function isValidBookingSlot('));
+  assert.ok(rules.includes('function buildBookingSlotId('));
+  assert.ok(rules.includes('function slotDocAfterBelongsToBooking('));
+  assert.match(rules, /match \/bookingSlots\/\{slotId\}[\s\S]*allow update: if false;/);
+  assert.match(rules, /match \/bookingSlots\/\{slotId\}[\s\S]*existsAfter\(bookingDocPath\(incoming\(\)\.bookingId\)\)/);
+  assert.match(rules, /match \/bookings\/\{bookingId\}[\s\S]*allow create:[\s\S]*\('bookingDate' in incoming\(\)\)[\s\S]*!exists\(slotDocPath\(buildBookingSlotId\(/);
+  assert.match(rules, /match \/bookings\/\{bookingId\}[\s\S]*allow update:[\s\S]*slotDocAfterBelongsToBooking\(/);
+  assert.match(rules, /match \/bookings\/\{bookingId\}[\s\S]*allow delete:[\s\S]*!existsAfter\(\s*slotDocPath\(buildBookingSlotId\(/);
+
+  // 19. Error Code Database isolates drafts strictly to verified admins, enforces strict schema, and locks id/createdAt
+  assert.ok(rules.includes('function isValidErrorCodeEntry('));
+  assert.ok(rules.includes("'motor-hall'") && rules.includes("'battery-bms'") && rules.includes("'dashboard-comm'"));
+  assert.match(rules, /match \/errorCodes\/\{codeId\}[\s\S]*allow get: if isValidId\(codeId\) && \(\s*\(resource != null && existing\(\)\.status == 'published'\)\s*\|\| isAdmin\(\)\s*\);/);
+  assert.match(rules, /match \/errorCodes\/\{codeId\}[\s\S]*allow list: if resource\.data\.status == 'published' \|\| isAdmin\(\);/);
+  assert.match(rules, /match \/errorCodes\/\{codeId\}[\s\S]*allow create: if isVerifiedUser\(\) && isValidId\(codeId\)[\s\S]*isValidErrorCodeEntry\(incoming\(\)\)[\s\S]*incoming\(\)\.createdAt == request\.time[\s\S]*isAdmin\(\);/);
+  assert.match(rules, /match \/errorCodes\/\{codeId\}[\s\S]*allow update: if isVerifiedUser\(\) && isValidId\(codeId\)[\s\S]*isValidErrorCodeEntry\(incoming\(\)\)[\s\S]*incoming\(\)\.id == existing\(\)\.id[\s\S]*incoming\(\)\.createdAt == existing\(\)\.createdAt[\s\S]*affectedKeys\(\)\.hasOnly\([\s\S]*isAdmin\(\);/);
+  assert.match(rules, /match \/errorCodes\/\{codeId\}[\s\S]*allow delete: if isVerifiedUser\(\) && isValidId\(codeId\) && isAdmin\(\);/);
+
   // Ensure no validator approaches Firestore's 1,000-expression runtime ceiling
   for (const m of rules.matchAll(/function (isValid[A-Za-z0-9_]+)\([\s\S]*?^\s{4}\}/gm)) {
     const body = m[0];
