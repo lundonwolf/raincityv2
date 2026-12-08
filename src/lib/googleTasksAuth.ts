@@ -6,14 +6,16 @@ import {
 } from 'firebase/auth';
 import { auth } from './firebase';
 import { GOOGLE_CALENDAR_SCOPES } from '../utils/googleCalendarHelpers';
+import { GOOGLE_GMAIL_SCOPES } from '../utils/gmailHelpers';
 import { GOOGLE_TASKS_SCOPES } from '../utils/googleTasksHelpers';
 
 export const GOOGLE_WORKSPACE_SCOPES = [
   ...GOOGLE_TASKS_SCOPES,
   ...GOOGLE_CALENDAR_SCOPES,
+  ...GOOGLE_GMAIL_SCOPES,
 ] as const;
 
-// Dedicated GoogleAuthProvider configured with combined Workspace scopes (Tasks + Calendar)
+// Dedicated GoogleAuthProvider configured with combined Workspace scopes (Tasks + Calendar + Gmail)
 // while reusing existing Firebase Auth without calling initializeApp again.
 const googleWorkspaceProvider = new GoogleAuthProvider();
 for (const scope of GOOGLE_WORKSPACE_SCOPES) {

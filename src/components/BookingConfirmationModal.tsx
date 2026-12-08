@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   Check,
   CheckCircle2,
   Copy,
@@ -11,12 +12,17 @@ import {
   X,
 } from 'lucide-react';
 import type { BookingRecord, BookingStatus, SiteSettings } from '../data/scooterData';
+import {
+  signInWithGoogleWorkspace,
+  subscribeGoogleWorkspaceToken,
+} from '../lib/googleTasksAuth';
 import type { ConfirmationEmailApiResponse } from '../services/mailService';
 import {
   buildBookingConfirmationBundle,
   formatConfirmationTimestamp,
 } from '../utils/bookingConfirmation';
 import { formatBookingDate } from '../utils/bookingDates';
+import { GoogleSignInButton } from './GoogleSignInButton';
 
 interface BookingConfirmationModalProps {
   booking: BookingRecord;
@@ -29,7 +35,11 @@ interface BookingConfirmationModalProps {
   ) => Promise<ConfirmationEmailApiResponse>;
   onRecordConfirmation: (
     booking: BookingRecord,
-    options: { setConfirmed: boolean; channel: 'email' | 'sms' | 'copy' | 'manual'; customNote: string },
+    options: {
+      setConfirmed: boolean;
+      channel: 'email' | 'sms' | 'copy' | 'manual';
+      customNote: string;
+    },
   ) => Promise<void>;
 }
 
@@ -46,15 +56,45 @@ export function BookingConfirmationModal({
   const [setConfirmed, setSetConfirmed] = useState(booking.status === 'pending');
   const [copied, setCopied] = useState(false);
   const [sendingEmail, setSendingEmail] = useState(false);
+  const [connectingGmail, setConnectingGmail] = useState(false);
+  const [confirmingSend, setConfirmingSend] = useState(false);
+  const [workspaceToken, setWorkspaceToken] = useState<string | null>(null);
   const [apiError, setApiError] = useState('');
   const [receipt, setReceipt] = useState<ConfirmationEmailApiResponse | null>(null);
+
+  useEffect(() => {
+    return subscribeGoogleWorkspaceToken((token) => {
+      setWorkspaceToken(token);
+    });
+  }, []);
 
   const bundle = useMemo(
     () => buildBookingConfirmationBundle(booking, settings, customNote),
     [booking, settings, customNote],
   );
 
-  const handleSendViaApi = async () => {
+  const handleConnectGmail = async () => {
+    setConnectingGmail(true);
+    setApiError('');
+    try {
+      const result = await signInWithGoogleWorkspace();
+      if (!result.accessToken) {
+        setApiError(
+          'Could not obtain Gmail permission from Google Sign-In. Please approve Gmail sending and try again.',
+        );
+      }
+    } catch (err) {
+      setApiError(
+        err instanceof Error
+          ? err.message
+          : 'Google Sign-In was cancelled or failed. Please try again.',
+      );
+    } finally {
+      setConnectingGmail(false);
+    }
+  };
+
+  const handleConfirmAndSendViaGmail = async () => {
     setSendingEmail(true);
     setApiError('');
     try {
@@ -63,10 +103,12 @@ export function BookingConfirmationModal({
         customNote,
       });
       setReceipt(res);
+      setConfirmingSend(false);
     } catch (err) {
       setApiError(
-        err instanceof Error ? err.message : 'Failed to send confirmation email via API.',
+        err instanceof Error ? err.message : 'Failed to send confirmation email via Gmail.',
       );
+      setConfirmingSend(false);
     } finally {
       setSendingEmail(false);
     }
@@ -93,6 +135,7 @@ export function BookingConfirmationModal({
 
   const sentDisplay = formatConfirmationTimestamp(booking.confirmationSentAt);
   const nextStatusLabel: BookingStatus = setConfirmed ? 'confirmed' : booking.status;
+  const isGmailConnected = Boolean(workspaceToken);
 
   return (
     <div
@@ -125,6 +168,25 @@ export function BookingConfirmationModal({
         </button>
       </div>
 
+      {/* Gmail Connection Banner when not yet connected in this session */}
+      {!isGmailConnected && (
+        <div className="rounded-[14px] bg-white border border-black/15 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5 text-xs">
+            <div className="font-semibold text-[#121214]">Connect Gmail to Send Real Emails</div>
+            <p className="text-[#52525B]">
+              Sign in with Google once per session to send confirmation emails directly from your
+              Gmail account.
+            </p>
+          </div>
+          <GoogleSignInButton
+            onClick={handleConnectGmail}
+            loading={connectingGmail}
+            disabled={saving || sendingEmail}
+            label="Sign in with Google"
+          />
+        </div>
+      )}
+
       {/* Delivery Receipt Banner */}
       {receipt && (
         <div
@@ -133,10 +195,10 @@ export function BookingConfirmationModal({
         >
           <div className="flex items-center gap-2 font-semibold text-emerald-900">
             <MailCheck className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
-            <span>Confirmation Email Sent via Mail Service</span>
+            <span>Confirmation Email Sent via Gmail</span>
           </div>
           <p className="font-mono text-[11px] text-emerald-800">
-            To: {receipt.to} · Message ID: {receipt.messageId} · Provider: {receipt.provider}
+            To: {receipt.to} · Gmail ID: {receipt.messageId}
           </p>
           <p className="text-emerald-900">
             Sent {formatConfirmationTimestamp(receipt.acceptedAt)} and posted automatically to the
@@ -163,7 +225,10 @@ export function BookingConfirmationModal({
           id="confirm-custom-note"
           type="text"
           value={customNote}
-          onChange={(e) => setCustomNote(e.target.value)}
+          onChange={(e) => {
+            setCustomNote(e.target.value);
+            setConfirmingSend(false);
+          }}
           placeholder="e.g. I will text 15 minutes before arrival. Please have your charger handy."
           className="w-full min-h-[40px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm"
         />
@@ -234,22 +299,70 @@ export function BookingConfirmationModal({
         </div>
       </div>
 
+      {/* Explicit Confirmation Step Before Sending Real Email via Gmail */}
+      {confirmingSend && isGmailConnected && (
+        <div
+          role="alertdialog"
+          aria-labelledby="gmail-confirm-send-title"
+          className="rounded-[14px] bg-amber-50 border border-amber-300 p-4 space-y-3 text-xs text-amber-950"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              <div id="gmail-confirm-send-title" className="font-semibold text-amber-950">
+                Confirm sending real email via Gmail?
+              </div>
+              <p className="text-amber-900 leading-relaxed">
+                This will immediately send an email from your connected Gmail account to{' '}
+                <strong>{booking.riderName}</strong> ({booking.contactEmail}) with subject{' '}
+                <strong>&ldquo;{bundle.subject}&rdquo;</strong>
+                {setConfirmed ? ' and mark this booking as Confirmed' : ''}.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <button
+              type="button"
+              disabled={saving || sendingEmail}
+              onClick={handleConfirmAndSendViaGmail}
+              className="min-h-[38px] px-4 py-1.5 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+            >
+              {sendingEmail ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Send className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+              {sendingEmail ? 'Sending via Gmail...' : 'Confirm & Send Email'}
+            </button>
+            <button
+              type="button"
+              disabled={sendingEmail}
+              onClick={() => setConfirmingSend(false)}
+              className="min-h-[38px] px-3.5 py-1.5 rounded-[10px] border border-amber-400/70 bg-white hover:bg-amber-100/60 text-amber-950 text-xs font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Dispatch Buttons */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-black/10">
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            disabled={saving || sendingEmail}
-            onClick={handleSendViaApi}
-            className="min-h-[42px] px-4 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
-          >
-            {sendingEmail ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-            ) : (
+          {isGmailConnected && !confirmingSend && (
+            <button
+              type="button"
+              disabled={saving || sendingEmail}
+              onClick={() => {
+                setApiError('');
+                setConfirmingSend(true);
+              }}
+              className="min-h-[42px] px-4 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+            >
               <Send className="w-3.5 h-3.5" aria-hidden="true" />
-            )}
-            {sendingEmail ? 'Sending Confirmation...' : 'Send Confirmation Email'}
-          </button>
+              Send Confirmation via Gmail
+            </button>
+          )}
 
           <a
             href={bundle.mailtoHref}

@@ -1,5 +1,10 @@
 import type { BookingRecord, SiteSettings } from '../data/scooterData';
 import { buildBookingConfirmationBundle } from '../utils/bookingConfirmation';
+import {
+  buildGmailRawMessage,
+  GMAIL_SEND_ENDPOINT,
+  parseGmailApiError,
+} from '../utils/gmailHelpers';
 
 export interface ConfirmationEmailApiResponse {
   ok: boolean;
@@ -12,82 +17,79 @@ export interface ConfirmationEmailApiResponse {
   error?: string;
 }
 
-export interface MockMailOutboxItem {
-  messageId: string;
-  provider: string;
-  status: 'sent';
-  bookingId: string;
-  referenceId: string;
-  toEmail: string;
-  riderName: string;
-  subject: string;
-  textBody: string;
-  sentByEmail: string;
-  acceptedAt: string;
+export class GmailApiError extends Error {
+  readonly status: number;
+  readonly requiresReauth: boolean;
+
+  constructor(message: string, status: number, requiresReauth: boolean) {
+    super(message);
+    this.name = 'GmailApiError';
+    this.status = status;
+    this.requiresReauth = requiresReauth;
+  }
 }
 
-export async function triggerBookingConfirmationEmailApi(params: {
+/**
+ * Sends a real plain-text UTF-8 booking confirmation email directly through the authenticated
+ * user's Gmail account using the least-privilege `gmail.send` OAuth scope.
+ */
+export async function sendBookingConfirmationViaGmail(params: {
   booking: BookingRecord;
   settings: SiteSettings;
   customNote?: string;
-  idToken: string;
+  gmailAccessToken: string;
 }): Promise<ConfirmationEmailApiResponse> {
+  const token = params.gmailAccessToken.trim();
+  if (!token) {
+    throw new GmailApiError(
+      'Sign in with Google first to connect Gmail and send confirmation emails.',
+      401,
+      true,
+    );
+  }
+
   const bundle = buildBookingConfirmationBundle(
     params.booking,
     params.settings,
     params.customNote ?? '',
   );
 
-  const response = await fetch('/api/send-confirmation', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${params.idToken}`,
-    },
-    body: JSON.stringify({
-      bookingId: params.booking.id,
-      referenceId: params.booking.referenceId,
-      toEmail: params.booking.contactEmail,
-      riderName: params.booking.riderName,
-      subject: bundle.subject,
-      textBody: bundle.emailBody,
-    }),
+  const raw = buildGmailRawMessage({
+    to: params.booking.contactEmail,
+    replyTo: params.settings.email,
+    subject: bundle.subject,
+    body: bundle.emailBody,
   });
 
-  const data = (await response.json().catch(() => ({}))) as Partial<ConfirmationEmailApiResponse>;
+  const response = await fetch(GMAIL_SEND_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ raw }),
+  });
 
-  if (!response.ok || !data.ok) {
-    throw new Error(
-      data.error || `Mail service returned HTTP ${response.status}. Please try again.`,
-    );
+  const rawText = await response.text();
+  if (!response.ok) {
+    const parsed = parseGmailApiError(response.status, rawText);
+    throw new GmailApiError(parsed.message, response.status, parsed.requiresReauth);
+  }
+
+  let data: { id?: string; threadId?: string } = {};
+  try {
+    data = JSON.parse(rawText) as { id?: string; threadId?: string };
+  } catch {
+    data = {};
   }
 
   return {
     ok: true,
-    provider: data.provider ?? 'mock-mail-service',
-    status: data.status ?? 'sent',
-    messageId: data.messageId ?? `mock-${Date.now()}`,
-    acceptedAt: data.acceptedAt ?? new Date().toISOString(),
-    to: data.to ?? params.booking.contactEmail,
-    subject: data.subject ?? bundle.subject,
+    provider: 'Gmail',
+    status: 'sent',
+    messageId: data.id || `gmail-${Date.now()}`,
+    acceptedAt: new Date().toISOString(),
+    to: params.booking.contactEmail.trim(),
+    subject: bundle.subject,
   };
-}
-
-export async function fetchMockMailOutbox(idToken: string): Promise<MockMailOutboxItem[]> {
-  const response = await fetch('/api/mail-outbox', {
-    method: 'GET',
-    headers: {
-      Authorization: `Bearer ${idToken}`,
-    },
-  });
-
-  if (!response.ok) {
-    return [];
-  }
-
-  const data = (await response.json().catch(() => ({}))) as {
-    ok?: boolean;
-    items?: MockMailOutboxItem[];
-  };
-  return Array.isArray(data.items) ? data.items : [];
 }

@@ -35,7 +35,12 @@ import {
   type TimeWindow,
 } from '../data/scooterData';
 import { auth, BOOTSTRAPPED_ADMIN_EMAILS } from '../lib/firebase';
-import { clearGoogleTasksAccessToken, signInWithGoogleTasks } from '../lib/googleTasksAuth';
+import {
+  clearGoogleTasksAccessToken,
+  clearGoogleWorkspaceAccessToken,
+  getGoogleWorkspaceAccessToken,
+  signInWithGoogleTasks,
+} from '../lib/googleTasksAuth';
 import {
   checkIsAdminDocument,
   deleteAdminBooking,
@@ -59,7 +64,8 @@ import {
   updateAdminBookingStatus,
 } from '../services/firestoreService';
 import {
-  triggerBookingConfirmationEmailApi,
+  GmailApiError,
+  sendBookingConfirmationViaGmail,
   type ConfirmationEmailApiResponse,
 } from '../services/mailService';
 import type { AppRoute } from '../types/routes';
@@ -388,7 +394,7 @@ export function AdminConsole({
   };
 
   /**
-   * Triggers a confirmation email to the rider via the backend mock mail API,
+   * Sends a real booking confirmation email to the rider via Gmail API,
    * records delivery metadata + Confirmed status on the booking, and posts
    * a confirmation update directly into the customer's My Account timeline.
    */
@@ -399,15 +405,23 @@ export function AdminConsole({
     if (!auth.currentUser) {
       throw new Error('Admin session expired. Please sign in again.');
     }
+    const gmailAccessToken = getGoogleWorkspaceAccessToken();
+    if (!gmailAccessToken) {
+      throw new GmailApiError(
+        'Please connect Gmail using "Sign in with Google" before sending.',
+        401,
+        true,
+      );
+    }
+
     setSavingConfirmation(true);
     setDataError('');
     try {
-      const idToken = await auth.currentUser.getIdToken();
-      const response = await triggerBookingConfirmationEmailApi({
+      const response = await sendBookingConfirmationViaGmail({
         booking,
         settings,
         customNote: options.customNote,
-        idToken,
+        gmailAccessToken,
       });
 
       const noteStamp = `[${formatConfirmationTimestamp(response.acceptedAt)}] Confirmation email sent via ${response.provider} (${response.messageId})${
@@ -433,7 +447,7 @@ export function AdminConsole({
           senderName: settings.businessName,
           messageType: 'confirmation_email',
           body: [
-            `Confirmation email sent to ${response.to} (Ref: ${response.messageId}).`,
+            `Confirmation email sent via Gmail to ${response.to} (Ref: ${response.messageId}).`,
             `Scheduled: ${scheduleLabel} · ${booking.preferredWindow} at ${booking.address}.`,
             options.customNote.trim() ? `Mechanic note: ${options.customNote.trim()}` : '',
           ]
@@ -444,11 +458,14 @@ export function AdminConsole({
         // Non-blocking: email API and booking record already succeeded
       }
 
-      showToast(`Confirmation email sent to ${response.to} (${response.messageId}).`);
+      showToast(`Real confirmation email sent via Gmail to ${response.to}.`);
       return response;
     } catch (err) {
+      if (err instanceof GmailApiError && err.requiresReauth) {
+        clearGoogleWorkspaceAccessToken();
+      }
       const message =
-        err instanceof Error ? err.message : 'Failed to send booking confirmation email.';
+        err instanceof Error ? err.message : 'Failed to send booking confirmation email via Gmail.';
       setDataError(message);
       throw err;
     } finally {

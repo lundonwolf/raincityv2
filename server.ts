@@ -41,23 +41,6 @@ interface FirebaseAppletConfig {
   projectId?: string;
 }
 
-interface MockMailDeliveryRecord {
-  messageId: string;
-  provider: string;
-  status: 'sent';
-  bookingId: string;
-  referenceId: string;
-  toEmail: string;
-  riderName: string;
-  subject: string;
-  textBody: string;
-  sentByEmail: string;
-  acceptedAt: string;
-}
-
-const mockMailOutbox: MockMailDeliveryRecord[] = [];
-const MAX_OUTBOX_ITEMS = 100;
-
 const chatRateLimiter = new SlidingWindowRateLimiter({
   maxRequests: 20,
   windowMs: 60_000,
@@ -163,15 +146,6 @@ async function verifyAdminIdToken(authHeader: string | undefined): Promise<Verif
   }
 }
 
-function isValidEmail(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 120;
-}
-
-function cleanString(value: unknown, maxLen: number): string {
-  if (typeof value !== 'string') return '';
-  return value.trim().slice(0, maxLen);
-}
-
 function getRequestClientIp(req: Request): string {
   const xff = req.headers['x-forwarded-for'];
   if (typeof xff === 'string' && xff.trim()) {
@@ -221,7 +195,7 @@ async function startServer() {
 
   // Health check
   app.get('/api/health', (_req: Request, res: Response) => {
-    res.json({ ok: true, mailProvider: 'mock-mail-service' });
+    res.json({ ok: true, mailProvider: 'gmail-oauth' });
   });
 
   // Safe static serving for admin-uploaded landing page photos
@@ -461,103 +435,6 @@ async function startServer() {
         res.end();
       }
     }
-  });
-
-  // Protected Admin API: Trigger confirmation email via mock mail service
-  app.post('/api/send-confirmation', async (req: Request, res: Response) => {
-    const limit = adminApiRateLimiter.check(getRequestClientIp(req));
-    if (!limit.allowed) {
-      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
-      res.status(429).json({ ok: false, error: 'Too many requests. Please wait a moment.' });
-      return;
-    }
-
-    const adminUser = await verifyAdminIdToken(req.headers.authorization);
-    if (!adminUser) {
-      res.status(401).json({
-        ok: false,
-        error: 'Verified admin authentication is required to send confirmation emails.',
-      });
-      return;
-    }
-
-    const body = (req.body ?? {}) as Record<string, unknown>;
-    const bookingId = cleanString(body.bookingId, 128);
-    const referenceId = cleanString(body.referenceId, 32);
-    const toEmail = cleanString(body.toEmail, 120);
-    const riderName = cleanString(body.riderName, 100);
-    const subject = cleanString(body.subject, 180);
-    const textBody = cleanString(body.textBody, 4000);
-
-    if (!bookingId || !/^[a-zA-Z0-9_-]+$/.test(bookingId)) {
-      res.status(400).json({ ok: false, error: 'Valid bookingId is required.' });
-      return;
-    }
-    if (!referenceId || !isValidEmail(toEmail) || !subject || !textBody) {
-      res.status(400).json({
-        ok: false,
-        error: 'Valid referenceId, recipient email, subject, and message body are required.',
-      });
-      return;
-    }
-
-    const messageId = `mock-rcs-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
-    const acceptedAt = new Date().toISOString();
-
-    const record: MockMailDeliveryRecord = {
-      messageId,
-      provider: 'mock-mail-service',
-      status: 'sent',
-      bookingId,
-      referenceId,
-      toEmail,
-      riderName: riderName || 'Customer',
-      subject,
-      textBody,
-      sentByEmail: adminUser.email,
-      acceptedAt,
-    };
-
-    mockMailOutbox.unshift(record);
-    if (mockMailOutbox.length > MAX_OUTBOX_ITEMS) {
-      mockMailOutbox.length = MAX_OUTBOX_ITEMS;
-    }
-
-    console.info(
-      `[MockMailService] Accepted confirmation email ${messageId} -> ${toEmail} (${referenceId})`,
-    );
-
-    res.status(200).json({
-      ok: true,
-      provider: record.provider,
-      status: record.status,
-      messageId: record.messageId,
-      acceptedAt: record.acceptedAt,
-      to: record.toEmail,
-      subject: record.subject,
-    });
-  });
-
-  // Protected Admin API: Inspect recent mock mail deliveries
-  app.get('/api/mail-outbox', async (req: Request, res: Response) => {
-    const limit = adminApiRateLimiter.check(getRequestClientIp(req));
-    if (!limit.allowed) {
-      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
-      res.status(429).json({ ok: false, error: 'Too many requests. Please wait a moment.' });
-      return;
-    }
-
-    const adminUser = await verifyAdminIdToken(req.headers.authorization);
-    if (!adminUser) {
-      res.status(401).json({ ok: false, error: 'Verified admin authentication required.' });
-      return;
-    }
-
-    res.status(200).json({
-      ok: true,
-      provider: 'mock-mail-service',
-      items: mockMailOutbox.slice(0, 25),
-    });
   });
 
   const httpServer = http.createServer(app);
