@@ -8,13 +8,14 @@ import {
   getErrorCodeBrandStats,
   inferErrorCodeSeverity,
   inferErrorCodeSubsystem,
+  mergeErrorCodeCatalog,
   parseBulkErrorCodesInput,
   sortErrorCodes,
   validateErrorCodeDraft,
 } from './errorCodeDb';
 
 test('every starter error code passes strict schema validation with unique IDs', () => {
-  assert.ok(STARTER_ERROR_CODES.length >= 20, 'Expected a comprehensive starter error code catalog');
+  assert.ok(STARTER_ERROR_CODES.length >= 100, 'Expected an expanded 100+ starter error code catalog');
   const seenIds = new Set<string>();
 
   for (const entry of STARTER_ERROR_CODES) {
@@ -73,11 +74,51 @@ test('sortErrorCodes supports severity and brand sorting', () => {
   assert.equal(byBrand[0].brand, 'Apollo');
 });
 
-test('getErrorCodeBrandStats aggregates counts accurately', () => {
+test('getErrorCodeBrandStats aggregates counts accurately across all 13 brands', () => {
   const stats = getErrorCodeBrandStats(STARTER_ERROR_CODES);
-  assert.ok(stats.length >= 5);
+  assert.ok(stats.length >= 13, `Expected at least 13 brands, got ${stats.length}`);
   const segway = stats.find((s) => s.brand === 'Segway / Ninebot');
-  assert.ok(segway && segway.count >= 6 && segway.criticalCount >= 2);
+  assert.ok(segway && segway.count >= 15 && segway.criticalCount >= 5);
+
+  for (const expectedBrand of [
+    'NIU',
+    'VSETT',
+    'Hiboy',
+    'InMotion',
+    'EMOVE / Voro',
+    'FluidFreeRide',
+    'NAMI',
+  ]) {
+    const stat = stats.find((s) => s.brand === expectedBrand);
+    assert.ok(stat && stat.count >= 6, `Expected >= 6 codes for ${expectedBrand}`);
+  }
+});
+
+test('filterErrorCodes finds newly populated NIU, VSETT, Hiboy, InMotion, EMOVE, FluidFreeRide, and NAMI codes', () => {
+  const niuThrottle = filterErrorCodes(STARTER_ERROR_CODES, { brand: 'NIU', query: 'KQi3' });
+  assert.ok(niuThrottle.length >= 10);
+
+  const vsettMotor = filterErrorCodes(STARTER_ERROR_CODES, { brand: 'VSETT', query: 'E07' });
+  assert.equal(vsettMotor.length, 1);
+  assert.equal(vsettMotor[0].subsystem, 'motor-hall');
+
+  const inmotionClimber = filterErrorCodes(STARTER_ERROR_CODES, { query: 'Climber' });
+  assert.ok(inmotionClimber.length >= 10);
+
+  const namiRear = filterErrorCodes(STARTER_ERROR_CODES, { brand: 'NAMI', query: '201' });
+  assert.equal(namiRear.length, 1);
+  assert.match(namiRear[0].title, /Rear Motor/i);
+});
+
+test('mergeErrorCodeCatalog keeps Firestore overrides while exposing newly added built-in codes', () => {
+  const customizedSegway = {
+    ...STARTER_ERROR_CODES[0],
+    title: 'Custom Admin Override Title',
+  };
+  const merged = mergeErrorCodeCatalog([customizedSegway], STARTER_ERROR_CODES);
+  assert.equal(merged.length, STARTER_ERROR_CODES.length);
+  const found = merged.find((c) => c.id === customizedSegway.id);
+  assert.equal(found?.title, 'Custom Admin Override Title');
 });
 
 test('parseBulkErrorCodesInput parses Markdown tables with custom headers', () => {

@@ -20,6 +20,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import {
+  ALL_WEEKDAYS,
   DEFAULT_CODE_SNIPPETS,
   DEFAULT_SITE_SETTINGS,
   SCOOTER_SERVICES,
@@ -38,6 +39,7 @@ import {
 } from '../data/scooterData';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
+  getWeekdayNameFromDateKey,
   isValidDateKey,
 } from '../utils/bookingDates';
 import {
@@ -86,6 +88,7 @@ import {
   STARTER_ERROR_CODES,
   isErrorCodeSeverity,
   isErrorCodeSubsystem,
+  mergeErrorCodeCatalog,
   sanitizeRelatedBlogSlug,
   sortErrorCodes,
   validateErrorCodeDraft,
@@ -317,6 +320,25 @@ function getExistingBookingSlotInfo(data: Record<string, unknown>): {
   };
 }
 
+class BookingValidationError extends Error {
+  readonly isBookingValidation = true;
+  constructor(message: string) {
+    super(message);
+    this.name = 'BookingValidationError';
+  }
+}
+
+function isUserActionableBookingError(err: unknown): boolean {
+  return (
+    isBookingSlotConflictError(err) ||
+    err instanceof BookingValidationError ||
+    (typeof err === 'object' &&
+      err !== null &&
+      'isBookingValidation' in err &&
+      (err as { isBookingValidation?: unknown }).isBookingValidation === true)
+  );
+}
+
 async function applyBookingUpdateWithSlotLock(
   tx: Transaction,
   bookingId: string,
@@ -331,7 +353,7 @@ async function applyBookingUpdateWithSlotLock(
   const bookingRef = doc(db, 'bookings', bookingId);
   const existingSnap = await tx.get(bookingRef);
   if (!existingSnap.exists()) {
-    throw new Error('Booking no longer exists.');
+    throw new BookingValidationError('Booking no longer exists.');
   }
 
   const existingData = existingSnap.data() as Record<string, unknown>;
@@ -352,7 +374,7 @@ async function applyBookingUpdateWithSlotLock(
   );
 
   if (oldSlot.hasSlot && isActiveBookingStatus(nextStatus) && !isValidDateKey(nextDate)) {
-    throw new Error(
+    throw new BookingValidationError(
       'Active scheduled bookings must keep a valid appointment date. Mark the booking Cancelled or Completed first if you need to clear its date.',
     );
   }
@@ -408,10 +430,20 @@ async function applyBookingUpdateWithSlotLock(
   if (nextValues.isAdminUpdate !== false) {
     if (typeof existingData.notes !== 'string' && !('notes' in finalPayload)) {
       finalPayload.notes = '';
+    } else if (typeof existingData.notes === 'string' && existingData.notes.length > 2000 && !('notes' in finalPayload)) {
+      finalPayload.notes = existingData.notes.slice(0, 2000);
     }
+
     if (typeof existingData.adminNotes !== 'string' && !('adminNotes' in finalPayload)) {
       finalPayload.adminNotes = '';
+    } else if (
+      typeof existingData.adminNotes === 'string' &&
+      existingData.adminNotes.length > 2000 &&
+      !('adminNotes' in finalPayload)
+    ) {
+      finalPayload.adminNotes = existingData.adminNotes.slice(0, 2000);
     }
+
     if (
       (!Array.isArray(existingData.serviceIds) || existingData.serviceIds.length === 0) &&
       !('serviceIds' in finalPayload)
@@ -423,6 +455,71 @@ async function applyBookingUpdateWithSlotLock(
       !('serviceTitles' in finalPayload)
     ) {
       finalPayload.serviceTitles = ['General Repair Labor'];
+    }
+    if (
+      typeof existingData.estimatedLaborLabel !== 'string' &&
+      !('estimatedLaborLabel' in finalPayload)
+    ) {
+      finalPayload.estimatedLaborLabel = '';
+    } else if (
+      typeof existingData.estimatedLaborLabel === 'string' &&
+      existingData.estimatedLaborLabel.length > 80 &&
+      !('estimatedLaborLabel' in finalPayload)
+    ) {
+      finalPayload.estimatedLaborLabel = existingData.estimatedLaborLabel.slice(0, 80);
+    }
+    if (
+      (typeof existingData.estimatedMinutes !== 'number' ||
+        !Number.isFinite(existingData.estimatedMinutes) ||
+        existingData.estimatedMinutes < 0 ||
+        existingData.estimatedMinutes > 600) &&
+      !('estimatedMinutes' in finalPayload)
+    ) {
+      const numericMin = Number(existingData.estimatedMinutes);
+      finalPayload.estimatedMinutes = Number.isFinite(numericMin)
+        ? Math.max(0, Math.min(600, Math.round(numericMin)))
+        : 0;
+    }
+    if (existingData.bookingDate === '' && !('bookingDate' in finalPayload)) {
+      finalPayload.bookingDate = deleteField();
+    }
+    if (
+      typeof existingData.preferredWindow === 'string' &&
+      existingData.preferredWindow !== nextWindow &&
+      nextWindow.length >= 4 &&
+      !('preferredWindow' in finalPayload)
+    ) {
+      finalPayload.preferredWindow = nextWindow;
+    }
+    if (
+      (typeof existingData.preferredDay !== 'string' ||
+        !(ALL_WEEKDAYS as readonly string[]).includes(existingData.preferredDay)) &&
+      !('preferredDay' in finalPayload)
+    ) {
+      finalPayload.preferredDay =
+        (nextDate ? getWeekdayNameFromDateKey(nextDate) : null) ?? 'Saturday';
+    }
+
+    const mergedRider = String(('riderName' in finalPayload ? finalPayload.riderName : existingData.riderName) ?? '').trim();
+    const mergedEmail = String(('contactEmail' in finalPayload ? finalPayload.contactEmail : existingData.contactEmail) ?? '').trim();
+    const mergedPhone = String(('contactPhone' in finalPayload ? finalPayload.contactPhone : existingData.contactPhone) ?? '').trim();
+    const mergedScooter = String(('scooterModel' in finalPayload ? finalPayload.scooterModel : existingData.scooterModel) ?? '').trim();
+    const mergedAddress = String(('address' in finalPayload ? finalPayload.address : existingData.address) ?? '').trim();
+
+    if (mergedRider.length < 2) {
+      throw new BookingValidationError('Open Edit on this booking to enter a rider name (2+ characters) before saving.');
+    }
+    if (mergedEmail.length < 5) {
+      throw new BookingValidationError('Open Edit on this booking to enter a valid rider email before saving.');
+    }
+    if (mergedPhone.length < 4) {
+      throw new BookingValidationError('Open Edit on this booking to enter a valid rider phone number before saving.');
+    }
+    if (mergedScooter.length < 2) {
+      throw new BookingValidationError('Open Edit on this booking to enter a scooter model before saving.');
+    }
+    if (mergedAddress.length < 2) {
+      throw new BookingValidationError('Open Edit on this booking to enter a service address before saving.');
     }
   }
 
@@ -918,7 +1015,7 @@ export async function updateAdminBooking(
       );
     });
   } catch (error) {
-    if (isBookingSlotConflictError(error)) {
+    if (isUserActionableBookingError(error)) {
       throw error;
     }
     handleFirestoreError(error, OperationType.UPDATE, path);
@@ -936,7 +1033,7 @@ export async function updateAdminBookingStatus(
       await applyBookingUpdateWithSlotLock(
         tx,
         bookingId,
-        { status: nextStatus },
+        { status: nextStatus, isAdminUpdate: true },
         {
           status: nextStatus,
           updatedAt: serverTimestamp(),
@@ -944,7 +1041,7 @@ export async function updateAdminBookingStatus(
       );
     });
   } catch (error) {
-    if (isBookingSlotConflictError(error)) {
+    if (isUserActionableBookingError(error)) {
       throw error;
     }
     handleFirestoreError(error, OperationType.UPDATE, path);
@@ -985,7 +1082,7 @@ export async function markBookingConfirmationSent(
       );
     });
   } catch (error) {
-    if (isBookingSlotConflictError(error)) {
+    if (isUserActionableBookingError(error)) {
       throw error;
     }
     handleFirestoreError(error, OperationType.UPDATE, path);
@@ -1731,8 +1828,9 @@ export function subscribePublishedErrorCodes(
         onData(sortErrorCodes(STARTER_ERROR_CODES, 'code'), false);
         return;
       }
-      const list = sortErrorCodes(snapshot.docs.map(mapErrorCodeDoc), 'code');
-      onData(list, true);
+      const firestoreList = snapshot.docs.map(mapErrorCodeDoc);
+      const merged = mergeErrorCodeCatalog(firestoreList, STARTER_ERROR_CODES);
+      onData(merged, true);
     },
     (error) => {
       console.warn('Published errorCodes listener fallback:', error.message);
@@ -1849,11 +1947,20 @@ export async function deleteErrorCodeEntry(codeId: string): Promise<void> {
 }
 
 export async function seedStarterErrorCodesToFirestore(): Promise<number> {
+  const existingIds = new Set<string>();
+  try {
+    const existingSnap = await getDocs(query(collection(db, 'errorCodes'), limit(500)));
+    existingSnap.forEach((docSnap) => {
+      existingIds.add(docSnap.id);
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'errorCodes');
+  }
+
   let createdCount = 0;
   for (const entry of STARTER_ERROR_CODES) {
+    if (existingIds.has(entry.id)) continue;
     const ref = doc(db, 'errorCodes', entry.id);
-    const snap = await getDoc(ref);
-    if (snap.exists()) continue;
     try {
       await setDoc(ref, {
         id: entry.id,

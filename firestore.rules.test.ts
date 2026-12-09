@@ -133,11 +133,18 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.ok(rules.includes('function isValidBookingSlot('));
   assert.ok(rules.includes('function buildBookingSlotId('));
   assert.ok(rules.includes('function slotDocAfterBelongsToBooking('));
+  assert.ok(rules.includes('function isValidBookingSlotCreateCheck('));
+  assert.ok(rules.includes('function isValidBookingSlotUpdate('));
+  assert.ok(rules.includes('function isValidBookingSlotDeleteCheck('));
+  assert.ok(rules.includes('function isValidBookingSlotCreate('));
+  assert.ok(rules.includes('function isValidBookingSlotDelete('));
+  assert.match(rules, /match \/bookingSlots\/\{slotId\}[\s\S]*allow create: if isValidId\(slotId\) && isValidBookingSlotCreate\(incoming\(\), slotId\);/);
   assert.match(rules, /match \/bookingSlots\/\{slotId\}[\s\S]*allow update: if false;/);
-  assert.match(rules, /match \/bookingSlots\/\{slotId\}[\s\S]*existsAfter\(bookingDocPath\(incoming\(\)\.bookingId\)\)/);
-  assert.match(rules, /match \/bookings\/\{bookingId\}[\s\S]*allow create:[\s\S]*\('bookingDate' in incoming\(\)\)[\s\S]*!exists\(slotDocPath\(buildBookingSlotId\(/);
-  assert.match(rules, /match \/bookings\/\{bookingId\}[\s\S]*allow update:[\s\S]*slotDocAfterBelongsToBooking\(/);
-  assert.match(rules, /match \/bookings\/\{bookingId\}[\s\S]*allow delete:[\s\S]*!existsAfter\(\s*slotDocPath\(buildBookingSlotId\(/);
+  assert.match(rules, /match \/bookingSlots\/\{slotId\}[\s\S]*allow delete: if isVerifiedUser\(\) && isValidId\(slotId\) && isValidBookingSlotDelete\(existing\(\), slotId\);/);
+  assert.match(rules, /function isValidBookingSlotCreate\(data, slotId\)[\s\S]*existsAfter\(bPath\)[\s\S]*bookingDataMatchesSlot\(getAfter\(bPath\)\.data, slotId\)/);
+  assert.match(rules, /match \/bookings\/\{bookingId\}[\s\S]*allow create:[\s\S]*isValidDateKey\(incoming\(\)\.bookingDate\)[\s\S]*isValidBookingSlotCreateCheck\(incoming\(\), bookingId\);/);
+  assert.match(rules, /match \/bookings\/\{bookingId\}[\s\S]*allow update:[\s\S]*isValidBookingSlotUpdate\(existing\(\), incoming\(\), bookingId\);/);
+  assert.match(rules, /match \/bookings\/\{bookingId\}[\s\S]*allow delete:[\s\S]*isValidBookingSlotDeleteCheck\(existing\(\), bookingId\);/);
 
   // 19. Error Code Database isolates drafts strictly to verified admins, enforces strict schema, and locks id/createdAt
   assert.ok(rules.includes('function isValidErrorCodeEntry('));
@@ -148,7 +155,7 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.match(rules, /match \/errorCodes\/\{codeId\}[\s\S]*allow update: if isVerifiedUser\(\) && isValidId\(codeId\)[\s\S]*isValidErrorCodeEntry\(incoming\(\)\)[\s\S]*incoming\(\)\.id == existing\(\)\.id[\s\S]*incoming\(\)\.createdAt == existing\(\)\.createdAt[\s\S]*affectedKeys\(\)\.hasOnly\([\s\S]*isAdmin\(\);/);
   assert.match(rules, /match \/errorCodes\/\{codeId\}[\s\S]*allow delete: if isVerifiedUser\(\) && isValidId\(codeId\) && isAdmin\(\);/);
 
-  // Ensure no validator approaches Firestore's 1,000-expression runtime ceiling
+  // Ensure no validator or booking update rule approaches Firestore's 1,000-expression runtime ceiling
   for (const m of rules.matchAll(/function (isValid[A-Za-z0-9_]+)\([\s\S]*?^\s{4}\}/gm)) {
     const body = m[0];
     const ops = (body.match(/&&|\|\||==|<=|>=|<|>|\bin\b|\bis\b|!/g) || []).length;
@@ -161,6 +168,20 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
       `Validator ${m[1]} has ~${roughExpressions} rough expressions, risking Firestore's 1,000-expression limit`,
     );
   }
+
+  // Verify bookings allow update uses let-bound slot helper instead of repeating buildBookingSlotId/hasActiveBookingSlot inline
+  const bookingsUpdateMatch = rules.match(/match \/bookings\/\{bookingId\}[\s\S]*?(allow update:[\s\S]*?;)/);
+  assert.ok(bookingsUpdateMatch, 'bookings allow update block must exist');
+  assert.equal(
+    (bookingsUpdateMatch[1].match(/buildBookingSlotId\(/g) || []).length,
+    0,
+    'bookings allow update must delegate slot ID checks to let-bound isValidBookingSlotUpdate',
+  );
+  assert.equal(
+    (bookingsUpdateMatch[1].match(/hasActiveBookingSlot\(/g) || []).length,
+    0,
+    'bookings allow update must delegate active slot checks to let-bound isValidBookingSlotUpdate',
+  );
 });
 
 

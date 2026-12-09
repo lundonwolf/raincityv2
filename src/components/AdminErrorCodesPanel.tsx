@@ -222,6 +222,10 @@ export function AdminErrorCodesPanel({
   );
   const draftCount = codes.length - publishedCount;
   const brandStats = useMemo(() => getErrorCodeBrandStats(codes), [codes]);
+  const missingStarterCount = useMemo(() => {
+    const existingIds = new Set(codes.map((c) => c.id));
+    return STARTER_ERROR_CODES.filter((entry) => !existingIds.has(entry.id)).length;
+  }, [codes]);
 
   const filteredCodes = useMemo(
     () =>
@@ -610,7 +614,7 @@ export function AdminErrorCodesPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {codes.length === 0 && (
+          {missingStarterCount > 0 && (
             <button
               type="button"
               disabled={seeding}
@@ -622,7 +626,9 @@ export function AdminErrorCodesPanel({
               ) : (
                 <Download className="w-3.5 h-3.5" aria-hidden="true" />
               )}
-              Import {STARTER_ERROR_CODES.length} Starter Codes
+              {codes.length === 0
+                ? `Import ${STARTER_ERROR_CODES.length} Starter Codes`
+                : `Sync ${missingStarterCount} New Catalog Codes`}
             </button>
           )}
 
