@@ -10,9 +10,15 @@ import {
   resolveThemePalette,
   resolveThemePaletteId,
 } from './themePalettes';
+import {
+  getExtraGoogleFontsUrlForTypography,
+  getTypographyCssVariables,
+  normalizeTypographySettings,
+} from './typographySettings';
 
 export const BOOTSTRAP_SCRIPT_ID = 'rcs-bootstrap-data';
 export const SSR_PALETTE_STYLE_ID = 'rcs-ssr-palette';
+export const SSR_TYPOGRAPHY_STYLE_ID = 'rcs-ssr-typography';
 export const STORAGE_KEY_SITE_CACHE = 'rain_city_scooter_site_cache_v1';
 
 const BOOTSTRAP_START_MARKER = '<!-- rcs-bootstrap-start -->';
@@ -34,8 +40,25 @@ export function buildSsrPaletteStyleTag(colorPalette: unknown): string {
   return `<style id="${SSR_PALETTE_STYLE_ID}">:root[data-palette="${palette.id}"]{${declarations};}</style>`;
 }
 
+export function buildSsrTypographyTags(typography: unknown): string[] {
+  const normalized = normalizeTypographySettings(typography);
+  const vars = getTypographyCssVariables(normalized);
+  const declarations = Object.entries(vars)
+    .map(([prop, val]) => `${prop}:${val}`)
+    .join(';');
+  const tags: string[] = [
+    `<style id="${SSR_TYPOGRAPHY_STYLE_ID}">:root[data-palette]{${declarations};}</style>`,
+  ];
+  const extraFontsUrl = getExtraGoogleFontsUrlForTypography(normalized);
+  if (extraFontsUrl) {
+    tags.push(`<link id="rcs-dynamic-google-fonts" rel="stylesheet" href="${extraFontsUrl}" />`);
+  }
+  return tags;
+}
+
 export function injectBootstrapIntoHtml(html: string, payload: SiteBootstrapPayload): string {
   const palette = resolveThemePalette(payload.siteSettings.colorPalette);
+  const typography = normalizeTypographySettings(payload.siteSettings.typography);
   let out = html;
 
   // Strip any previous bootstrap block so injection stays idempotent
@@ -64,18 +87,24 @@ export function injectBootstrapIntoHtml(html: string, payload: SiteBootstrapPayl
       ...DEFAULT_SITE_SETTINGS,
       ...payload.siteSettings,
       colorPalette: palette.id,
+      typography,
     },
     services: payload.services.length > 0 ? payload.services : SCOOTER_SERVICES,
     fromFirestore: Boolean(payload.fromFirestore),
   };
 
   const styleTag = buildSsrPaletteStyleTag(palette.id);
+  const typographyTags = buildSsrTypographyTags(typography);
   const dataScriptTag = `<script id="${BOOTSTRAP_SCRIPT_ID}" type="application/json">${safeJsonLdSerialize(
     safePayload,
   )}</script>`;
-  const block = [BOOTSTRAP_START_MARKER, styleTag, dataScriptTag, BOOTSTRAP_END_MARKER].join(
-    '\n    ',
-  );
+  const block = [
+    BOOTSTRAP_START_MARKER,
+    styleTag,
+    ...typographyTags,
+    dataScriptTag,
+    BOOTSTRAP_END_MARKER,
+  ].join('\n    ');
 
   const headCloseMatch = /<\/head>/i.exec(out);
   if (!headCloseMatch || headCloseMatch.index === undefined) {
@@ -108,6 +137,7 @@ export function parseBootstrapPayload(raw: unknown): SiteBootstrapPayload | null
     ...DEFAULT_SITE_SETTINGS,
     ...(rawSettings as Partial<SiteSettings>),
     colorPalette: resolveThemePaletteId((rawSettings as Record<string, unknown>).colorPalette),
+    typography: normalizeTypographySettings((rawSettings as Record<string, unknown>).typography),
   };
 
   const rawServices = Array.isArray(record.services)

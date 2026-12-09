@@ -49,6 +49,7 @@ import {
   type SeoVerificationSettings,
 } from './utils/seoVerification';
 import { applyThemePaletteToDocument } from './utils/themePalettes';
+import { applyTypographyToDocument } from './utils/typographySettings';
 import {
   readInitialBootstrapData,
   writeClientSiteCache,
@@ -202,10 +203,14 @@ export default function App() {
     writeClientSiteCache(settings, services);
   }, [hasLiveFirestoreSync, settings, services]);
 
-  // Apply the active admin-configured cockpit color palette to :root CSS custom properties
+  // Apply the active admin-configured cockpit color palette & element typography to :root CSS custom properties
   useEffect(() => {
     applyThemePaletteToDocument(settings.colorPalette);
   }, [settings.colorPalette]);
+
+  useEffect(() => {
+    applyTypographyToDocument(settings.typography);
+  }, [settings.typography]);
 
   // Prune any deleted or deactivated service IDs from cached selection when live catalog updates
   useEffect(() => {

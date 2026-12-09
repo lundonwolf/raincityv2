@@ -312,6 +312,36 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidFontOptionId(val) {
+      return val is string && val in [
+        'oxanium', 'orbitron', 'doto', 'chakra-petch', 'audiowide',
+        'share-tech-mono', 'vt323', 'silkscreen',
+        'plus-jakarta-sans', 'outfit', 'manrope', 'dm-sans', 'rajdhani',
+        'jetbrains-mono', 'space-mono', 'ibm-plex-mono'
+      ];
+    }
+
+    function isValidSiteSettingsTypography(data) {
+      return data.keys().hasAll([
+          'h1Font', 'h2Font', 'h3Font', 'h4Font', 'paragraphFont',
+          'timeFont', 'brandFont', 'monoFont', 'buttonFont', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'h1Font', 'h2Font', 'h3Font', 'h4Font', 'paragraphFont',
+          'timeFont', 'brandFont', 'monoFont', 'buttonFont', 'updatedAt'
+        ])
+        && isValidFontOptionId(data.h1Font)
+        && isValidFontOptionId(data.h2Font)
+        && isValidFontOptionId(data.h3Font)
+        && isValidFontOptionId(data.h4Font)
+        && isValidFontOptionId(data.paragraphFont)
+        && isValidFontOptionId(data.timeFont)
+        && isValidFontOptionId(data.brandFont)
+        && isValidFontOptionId(data.monoFont)
+        && isValidFontOptionId(data.buttonFont)
+        && data.updatedAt == request.time;
+    }
+
     function isValidServicePackage(data) {
       return data.keys().hasAll([
           'id', 'index', 'title', 'shortLabel', 'category', 'categoryLabel',
@@ -632,6 +662,18 @@ service cloud.firestore {
       allow update: if isVerifiedUser() && isValidSiteSettingsSeo(incoming()) && isAdmin()
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'headVerificationTags', 'robotsTxt', 'adsTxt', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /siteSettings/typography {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isVerifiedUser() && isValidSiteSettingsTypography(incoming()) && isAdmin();
+      allow update: if isVerifiedUser() && isValidSiteSettingsTypography(incoming()) && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'h1Font', 'h2Font', 'h3Font', 'h4Font', 'paragraphFont',
+          'timeFont', 'brandFont', 'monoFont', 'buttonFont', 'updatedAt'
         ]);
       allow delete: if false;
     }

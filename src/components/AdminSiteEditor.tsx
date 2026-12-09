@@ -63,10 +63,18 @@ import {
   resolveThemePalette,
   type ThemePaletteId,
 } from '../utils/themePalettes';
+import {
+  DEFAULT_TYPOGRAPHY_SETTINGS,
+  applyTypographyToDocument,
+  normalizeTypographySettings,
+  type TypographySettings,
+} from '../utils/typographySettings';
+import { AdminTypographyPicker } from './AdminTypographyPicker';
 import { SafeImage } from './SafeImage';
 
 export type SiteEditorSection =
   | 'global'
+  | 'typography'
   | 'availability'
   | 'home'
   | 'pricing'
@@ -91,6 +99,12 @@ const SECTION_TABS: {
   previewLabel?: string;
 }[] = [
   { id: 'global', label: 'Brand & Palette', previewRoute: '/', previewLabel: 'Open Site' },
+  {
+    id: 'typography',
+    label: 'Fonts & Typography',
+    previewRoute: '/',
+    previewLabel: 'Preview Fonts',
+  },
   {
     id: 'availability',
     label: 'Slots & Blackouts',
@@ -175,9 +189,13 @@ export function AdminSiteEditor({
   }, [initialSection]);
 
   const savedPaletteRef = useRef<ThemePaletteId>(settings.colorPalette);
+  const savedTypographyRef = useRef<TypographySettings>(
+    normalizeTypographySettings(settings.typography),
+  );
 
   useEffect(() => {
     savedPaletteRef.current = settings.colorPalette;
+    savedTypographyRef.current = normalizeTypographySettings(settings.typography);
     setDraft(settings);
     setStandupText(settings.standupHourlyItems.join('\n'));
     setMobilityText(settings.mobilityHourlyItems.join('\n'));
@@ -187,20 +205,26 @@ export function AdminSiteEditor({
     setWarrantyExcludedText(settings.warrantyExcludedItems.join('\n'));
   }, [settings]);
 
-  // Live-preview the selected cockpit palette across the document while editing
+  // Live-preview the selected cockpit palette & element typography across the document while editing
   useEffect(() => {
     applyThemePaletteToDocument(draft.colorPalette);
   }, [draft.colorPalette]);
 
-  // Restore saved palette if the admin leaves the editor without publishing
+  useEffect(() => {
+    applyTypographyToDocument(draft.typography);
+  }, [draft.typography]);
+
+  // Restore saved palette & typography if the admin leaves the editor without publishing
   useEffect(() => {
     return () => {
       applyThemePaletteToDocument(savedPaletteRef.current);
+      applyTypographyToDocument(savedTypographyRef.current);
     };
   }, []);
 
   const buildPayload = (): SiteSettings => ({
     ...draft,
+    typography: normalizeTypographySettings(draft.typography),
     operatingDays: normalizeOperatingDays(draft.operatingDays),
     bookingTimeSlots: draft.bookingTimeSlots
       .map((s) => s.trim().slice(0, 40))
@@ -456,6 +480,13 @@ export function AdminSiteEditor({
         announcement: DEFAULT_SITE_SETTINGS.announcement,
         footerNote: DEFAULT_SITE_SETTINGS.footerNote,
         colorPalette: DEFAULT_SITE_SETTINGS.colorPalette,
+      }));
+      return;
+    }
+    if (section === 'typography') {
+      setDraft((prev) => ({
+        ...prev,
+        typography: { ...DEFAULT_TYPOGRAPHY_SETTINGS },
       }));
       return;
     }
@@ -854,6 +885,20 @@ export function AdminSiteEditor({
             </div>
           </div>
         </div>
+      )}
+
+      {/* SECTION 1B: ELEMENT FONTS & TYPOGRAPHY */}
+      {section === 'typography' && (
+        <AdminTypographyPicker
+          value={normalizeTypographySettings(draft.typography)}
+          businessName={draft.businessName}
+          onChange={(nextTypography) =>
+            setDraft((prev) => ({
+              ...prev,
+              typography: nextTypography,
+            }))
+          }
+        />
       )}
 
       {/* SECTION 2: BOOKING SLOTS, OPERATING DAYS & BLACKOUT DATES */}

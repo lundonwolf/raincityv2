@@ -2,6 +2,10 @@ import {
   DEFAULT_THEME_PALETTE_ID,
   type ThemePaletteId,
 } from '../utils/themePalettes';
+import {
+  DEFAULT_TYPOGRAPHY_SETTINGS,
+  type TypographySettings,
+} from '../utils/typographySettings';
 
 export type ServiceCategory = 'all' | 'packages' | 'standup' | 'electrical' | 'mobility';
 
@@ -89,6 +93,7 @@ export interface SiteSettings {
   // Footer & Appearance
   footerNote: string;
   colorPalette: ThemePaletteId;
+  typography: TypographySettings;
 }
 
 export const BOOKING_WORKFLOW_STATUSES = [
@@ -351,6 +356,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   aiCustomInstructions: '',
   footerNote: '',
   colorPalette: DEFAULT_THEME_PALETTE_ID,
+  typography: { ...DEFAULT_TYPOGRAPHY_SETTINGS },
 };
 
 export const DEFAULT_CODE_SNIPPETS: CodeSnippetRecord[] = [

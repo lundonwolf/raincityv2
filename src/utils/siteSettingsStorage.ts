@@ -9,12 +9,17 @@ import {
 } from './bookingDates';
 import { MAX_HERO_IMAGE_ALT_LEN, sanitizeHeroImageUrl } from './heroImage';
 import { resolveThemePaletteId, type ThemePaletteId } from './themePalettes';
+import {
+  normalizeTypographySettings,
+  type TypographySettings,
+} from './typographySettings';
 
 export const SITE_SETTINGS_DOC_IDS = [
   'main',
   'availability',
   'homePricing',
   'reviewsPolicies',
+  'typography',
 ] as const;
 
 export type SiteSettingsDocId = (typeof SITE_SETTINGS_DOC_IDS)[number];
@@ -85,11 +90,14 @@ export interface SiteSettingsReviewsPoliciesPayload {
   privacyIntroNote: string;
 }
 
+export type SiteSettingsTypographyPayload = TypographySettings;
+
 export interface PartitionedSiteSettings {
   main: SiteSettingsMainPayload;
   availability: SiteSettingsAvailabilityPayload;
   homePricing: SiteSettingsHomePricingPayload;
   reviewsPolicies: SiteSettingsReviewsPoliciesPayload;
+  typography: SiteSettingsTypographyPayload;
 }
 
 export function trimStr(value: string, maxLen: number): string {
@@ -452,6 +460,7 @@ export function partitionSiteSettingsForFirestore(
         DEFAULT_SITE_SETTINGS.privacyIntroNote,
       ),
     },
+    typography: normalizeTypographySettings(settings.typography),
   };
 }
 
@@ -460,11 +469,13 @@ export function mergeSiteSettingsDocs(docs: {
   availability?: Record<string, unknown> | null;
   homePricing?: Record<string, unknown> | null;
   reviewsPolicies?: Record<string, unknown> | null;
+  typography?: Record<string, unknown> | null;
 }): SiteSettings {
   const m = docs.main ?? null;
   const a = docs.availability ?? null;
   const hp = docs.homePricing ?? null;
   const rp = docs.reviewsPolicies ?? null;
+  const ty = docs.typography ?? null;
 
   const operatingDaysRaw = pickField(a, m, 'operatingDays');
   const blackoutDatesRaw = pickField(a, m, 'blackoutDates');
@@ -493,6 +504,7 @@ export function mergeSiteSettingsDocs(docs: {
     googlePlaceId: readOptionalString(m?.googlePlaceId, ''),
     footerNote: readOptionalString(m?.footerNote, ''),
     colorPalette: resolveThemePaletteId(m?.colorPalette),
+    typography: normalizeTypographySettings(ty),
 
     heroEyebrow: readOptionalNonEmptyString(
       pickField(hp, m, 'heroEyebrow'),

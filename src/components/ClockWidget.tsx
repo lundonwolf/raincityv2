@@ -28,31 +28,31 @@ export function ClockWidget({ settings }: ClockWidgetProps) {
 
   return (
     <div className="os-glass rounded-[24px] p-5 text-[#F4F8FF]">
-      <div className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-4 sm:gap-5 items-center">
-        {/* Left: Luminous Thin-Weight Seattle Time Readout */}
-        <div className="flex items-center justify-between sm:justify-start gap-3.5 sm:pr-5 sm:border-r sm:border-white/[0.08]">
+      <div className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-3.5 sm:gap-4 items-center">
+        {/* Left: Luminous Digital Seattle Time Readout */}
+        <div className="flex items-center justify-between sm:justify-start gap-3 sm:pr-4 sm:border-r sm:border-white/[0.08]">
           <div
-            className="flex items-baseline gap-1.5 leading-none"
+            className="flex items-baseline gap-1.5 leading-none whitespace-nowrap"
             aria-label={`Seattle time ${schedule.timeString}`}
           >
-            <span className="font-sans font-extralight text-4xl sm:text-[42px] tracking-tight os-text-glow tabular-nums">
+            <span className="font-time font-semibold text-3xl sm:text-[38px] tracking-tight os-text-glow tabular-nums">
               {schedule.hours}:{schedule.minutes}
             </span>
-            <span className="font-mono text-[11px] font-medium tracking-[0.14em] text-accent-soft">
+            <span className="font-mono text-[11px] font-medium tracking-[0.12em] text-accent-soft">
               {schedule.period}
             </span>
           </div>
-          <DotGlyph size={32} color="#F4F8FF" accentColor="var(--cockpit-accent)" />
+          <DotGlyph size={28} color="#F4F8FF" accentColor="var(--cockpit-accent)" />
         </div>
 
         {/* Right: Seattle Operating Window & Translucent Day Indicators */}
         <div className="min-w-0 space-y-2.5">
-          <div className="flex items-center justify-between gap-3">
-            <span className="font-mono text-[11px] font-normal text-[#94A3B8] tracking-[0.12em]">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span className="font-mono text-[10px] font-normal text-[#94A3B8] tracking-[0.1em] whitespace-nowrap">
               SEATTLE PT · {schedule.dayLabel}
             </span>
             <span
-              className={`font-mono text-[11px] font-medium tracking-[0.1em] ${
+              className={`font-mono text-[10px] font-medium tracking-[0.08em] whitespace-nowrap ${
                 schedule.isBlackoutToday
                   ? 'text-[#F87171]'
                   : schedule.isOpenNow

@@ -104,11 +104,14 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.match(rules, /match \/siteSettings\/homePricing\b/);
   assert.match(rules, /match \/siteSettings\/reviewsPolicies\b/);
   assert.match(rules, /match \/siteSettings\/seo\b/);
+  assert.match(rules, /match \/siteSettings\/typography\b/);
   assert.ok(rules.includes('function isValidSiteSettingsMain('));
   assert.ok(rules.includes('function isValidSiteSettingsAvailability('));
   assert.ok(rules.includes('function isValidSiteSettingsHomePricing('));
   assert.ok(rules.includes('function isValidSiteSettingsReviewsPolicies('));
   assert.ok(rules.includes('function isValidSiteSettingsSeo('));
+  assert.ok(rules.includes('function isValidSiteSettingsTypography('));
+  assert.ok(rules.includes('function isValidFontOptionId('));
   assert.ok(
     rules.includes("'headVerificationTags'") &&
       rules.includes("'robotsTxt'") &&
@@ -117,7 +120,10 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
       rules.includes("'heroImageAlt'") &&
       rules.includes("'colorPalette'") &&
       rules.includes("'crimson-carbon'") &&
-      rules.includes("'volt-cobalt'"),
+      rules.includes("'volt-cobalt'") &&
+      rules.includes("'h1Font'") &&
+      rules.includes("'timeFont'") &&
+      rules.includes("'orbitron'"),
   );
 
   // 17. Blog / Workshop Log posts isolate drafts strictly to verified admins, enforce strict schema, and lock id/createdAt

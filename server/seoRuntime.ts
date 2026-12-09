@@ -292,23 +292,33 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     config.projectId,
   )}/databases/${encodeURIComponent(config.databaseId)}/documents`;
 
-  const [seoDoc, mainDoc, availDoc, homePricingDoc, reviewsDoc, snippetDocs, serviceDocs, blogDocs] =
-    await Promise.all([
-      fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/seo`),
-      fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/main`),
-      fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/availability`),
-      fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/homePricing`),
-      fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/reviewsPolicies`),
-      queryCollectionWithTimeout(baseUrl, 'codeSnippets', 100),
-      queryCollectionWithTimeout(baseUrl, 'services', 50),
-      queryCollectionWithTimeout(baseUrl, 'blogPosts', 100, {
-        fieldFilter: {
-          field: { fieldPath: 'status' },
-          op: 'EQUAL',
-          value: { stringValue: 'published' },
-        },
-      }),
-    ]);
+  const [
+    seoDoc,
+    mainDoc,
+    availDoc,
+    homePricingDoc,
+    reviewsDoc,
+    typographyDoc,
+    snippetDocs,
+    serviceDocs,
+    blogDocs,
+  ] = await Promise.all([
+    fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/seo`),
+    fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/main`),
+    fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/availability`),
+    fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/homePricing`),
+    fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/reviewsPolicies`),
+    fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/typography`),
+    queryCollectionWithTimeout(baseUrl, 'codeSnippets', 100),
+    queryCollectionWithTimeout(baseUrl, 'services', 50),
+    queryCollectionWithTimeout(baseUrl, 'blogPosts', 100, {
+      fieldFilter: {
+        field: { fieldPath: 'status' },
+        op: 'EQUAL',
+        value: { stringValue: 'published' },
+      },
+    }),
+  ]);
 
   const rawRobots = readStringField(seoDoc?.fields, 'robotsTxt');
   const cleanRobots = sanitizeRobotsTxt(rawRobots);
@@ -360,6 +370,7 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     availability: decodeFirestoreFields(availDoc?.fields),
     homePricing: decodeFirestoreFields(homePricingDoc?.fields),
     reviewsPolicies: decodeFirestoreFields(reviewsDoc?.fields),
+    typography: decodeFirestoreFields(typographyDoc?.fields),
   });
 
   const parsedServices = serviceDocs
@@ -384,7 +395,7 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     .filter((entry): entry is SitemapBlogEntry => entry !== null);
 
   const fromFirestore = Boolean(
-    mainDoc || availDoc || homePricingDoc || reviewsDoc || parsedServices.length > 0,
+    mainDoc || availDoc || homePricingDoc || reviewsDoc || typographyDoc || parsedServices.length > 0,
   );
 
   return {

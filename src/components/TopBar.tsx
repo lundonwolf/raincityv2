@@ -34,7 +34,7 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
         <a
           href="/"
           onClick={(e) => handleLinkClick(e, '/')}
-          className="font-dot text-base sm:text-lg font-medium tracking-tight os-text-glow whitespace-nowrap shrink-0 hover:text-white transition-colors"
+          className="font-brand text-base sm:text-lg font-medium tracking-tight os-text-glow whitespace-nowrap shrink-0 hover:text-white transition-colors"
         >
           {settings.businessName}
         </a>

@@ -91,3 +91,27 @@ test('parseBootstrapPayload merges defaults safely and rejects malformed inputs'
   assert.equal(invalidPalette.services.length, SCOOTER_SERVICES.length);
   assert.equal(invalidPalette.fromFirestore, false);
 });
+
+test('injectBootstrapIntoHtml injects SSR typography CSS variables and dynamic Google Font link when non-default fonts are used', () => {
+  const template = `<!doctype html>
+<html lang="en"><head><meta name="theme-color" content="#06080E" /></head><body></body></html>`;
+  const html = injectBootstrapIntoHtml(template, {
+    siteSettings: {
+      ...DEFAULT_SITE_SETTINGS,
+      typography: {
+        ...DEFAULT_SITE_SETTINGS.typography,
+        h1Font: 'orbitron',
+        timeFont: 'share-tech-mono',
+      },
+    },
+    services: SCOOTER_SERVICES,
+    fromFirestore: true,
+  });
+
+  assert.ok(html.includes('id="rcs-ssr-typography"'));
+  assert.ok(html.includes('--font-el-h1:"Orbitron"'));
+  assert.ok(html.includes('--font-el-time:"Share Tech Mono"'));
+  assert.ok(html.includes('id="rcs-dynamic-google-fonts"'));
+  assert.ok(html.includes('Orbitron'));
+  assert.ok(html.includes('Share+Tech+Mono'));
+});

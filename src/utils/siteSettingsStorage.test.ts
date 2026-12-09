@@ -15,6 +15,7 @@ test('partitionSiteSettingsForFirestore covers every SiteSettings key exactly on
     ...Object.keys(partitioned.availability),
     ...Object.keys(partitioned.homePricing),
     ...Object.keys(partitioned.reviewsPolicies),
+    'typography',
   ];
 
   const uniqueKeys = new Set(allPartitionKeys);
@@ -22,6 +23,8 @@ test('partitionSiteSettingsForFirestore covers every SiteSettings key exactly on
 
   const expectedKeys = Object.keys(DEFAULT_SITE_SETTINGS).sort();
   assert.deepEqual([...uniqueKeys].sort(), expectedKeys);
+  assert.equal(partitioned.typography.timeFont, 'doto');
+  assert.equal(partitioned.typography.h1Font, 'oxanium');
 });
 
 test('partitionSiteSettingsForFirestore enforces required minLengths and preserves numeric 0', () => {
@@ -102,6 +105,11 @@ test('mergeSiteSettingsDocs prefers split sub-documents over legacy fields on ma
     reviewsPolicies: {
       reviewsHeadline: 'Updated Reviews Headline',
     },
+    typography: {
+      h1Font: 'orbitron',
+      timeFont: 'share-tech-mono',
+      paragraphFont: 'manrope',
+    },
   });
 
   assert.equal(merged.pricingHeadline, 'Updated Split Pricing Headline');
@@ -111,6 +119,10 @@ test('mergeSiteSettingsDocs prefers split sub-documents over legacy fields on ma
   assert.deepEqual(merged.blackoutDates, ['2026-12-25']);
   assert.equal(merged.bookingLeadDays, 5);
   assert.equal(merged.reviewsHeadline, 'Updated Reviews Headline');
+  assert.equal(merged.typography.h1Font, 'orbitron');
+  assert.equal(merged.typography.timeFont, 'share-tech-mono');
+  assert.equal(merged.typography.paragraphFont, 'manrope');
+  assert.equal(merged.typography.h2Font, 'oxanium');
 });
 
 test('trimRequiredStr and clampFiniteNumber handle edge values safely', () => {

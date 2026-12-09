@@ -114,11 +114,12 @@ export function subscribeSiteSettings(
     availability: null,
     homePricing: null,
     reviewsPolicies: null,
+    typography: null,
   };
   const loadedDocs = new Set<SiteSettingsDocId>();
 
   const emitMerged = () => {
-    // Wait until all 4 split docs report their initial snapshot so partial loads never flash defaults
+    // Wait until all split docs report their initial snapshot so partial loads never flash defaults
     if (loadedDocs.size < SITE_SETTINGS_DOC_IDS.length) {
       return;
     }
@@ -166,6 +167,10 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<void> {
     {
       docId: 'reviewsPolicies',
       data: { ...partitioned.reviewsPolicies, updatedAt: serverTimestamp() },
+    },
+    {
+      docId: 'typography',
+      data: { ...partitioned.typography, updatedAt: serverTimestamp() },
     },
   ];
 

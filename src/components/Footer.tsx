@@ -23,7 +23,7 @@ export function Footer({ settings, onNavigate }: FooterProps) {
           <a
             href="/"
             onClick={(e) => go(e, '/')}
-            className="inline-block font-dot text-lg font-medium tracking-tight os-text-glow hover:text-white transition-colors"
+            className="inline-block font-brand text-lg font-medium tracking-tight os-text-glow hover:text-white transition-colors"
           >
             {settings.businessName}
           </a>
