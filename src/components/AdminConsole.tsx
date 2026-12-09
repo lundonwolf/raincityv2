@@ -1816,6 +1816,48 @@ export function AdminConsole({
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="space-y-1">
                               <label
+                                htmlFor={`edit-contact-email-${b.id}`}
+                                className="text-xs font-semibold"
+                              >
+                                Rider Contact Email
+                              </label>
+                              <input
+                                id={`edit-contact-email-${b.id}`}
+                                type="email"
+                                value={editingBooking.contactEmail}
+                                onChange={(e) =>
+                                  setEditingBooking({
+                                    ...editingBooking,
+                                    contactEmail: e.target.value,
+                                  })
+                                }
+                                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                              />
+                            </div>
+
+                            <div className="space-y-1">
+                              <label
+                                htmlFor={`edit-contact-phone-${b.id}`}
+                                className="text-xs font-semibold"
+                              >
+                                Rider Phone
+                              </label>
+                              <input
+                                id={`edit-contact-phone-${b.id}`}
+                                type="tel"
+                                value={editingBooking.contactPhone}
+                                onChange={(e) =>
+                                  setEditingBooking({
+                                    ...editingBooking,
+                                    contactPhone: e.target.value,
+                                  })
+                                }
+                                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                              />
+                            </div>
+
+                            <div className="space-y-1">
+                              <label
                                 htmlFor={`edit-address-${b.id}`}
                                 className="text-xs font-semibold"
                               >

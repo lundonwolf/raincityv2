@@ -78,7 +78,10 @@ test('mapFirebaseAuthError converts Firebase auth error codes to user-friendly g
 });
 
 test('isBootstrappedAdminAccount matches verified allowlisted emails case-insensitively and blocks others', () => {
-  const allowlist = ['lundonwolf@gmail.com'];
+  const allowlist = ['iglenn@raincityscooter.com', 'lundonwolf@gmail.com'];
+  assert.equal(isBootstrappedAdminAccount('iglenn@raincityscooter.com', true, allowlist), true);
+  assert.equal(isBootstrappedAdminAccount('IGlenn@RainCityScooter.COM', true, allowlist), true);
+  assert.equal(isBootstrappedAdminAccount('iglenn@raincityscooter.com', false, allowlist), false);
   assert.equal(isBootstrappedAdminAccount('Lundonwolf@gmail.com', true, allowlist), true);
   assert.equal(isBootstrappedAdminAccount('  lundonwolf@GMAIL.com ', true, allowlist), true);
   assert.equal(isBootstrappedAdminAccount('lundonwolf@gmail.com', false, allowlist), false);

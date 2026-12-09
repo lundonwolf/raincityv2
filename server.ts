@@ -32,7 +32,10 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
-const ADMIN_ALLOWLIST = new Set(['lundonwolf@gmail.com']);
+const ADMIN_ALLOWLIST = new Set([
+  'iglenn@raincityscooter.com',
+  'lundonwolf@gmail.com',
+]);
 const UPLOADS_DIR = path.resolve(__dirname, 'uploads');
 const SAFE_UPLOAD_FILENAME_REGEX = /^hero-[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/;
 

@@ -28,10 +28,12 @@ service cloud.firestore {
     }
 
     function isBootstrappedAdmin() {
-      return isVerifiedUser() && (
-        request.auth.token.email == 'lundonwolf@gmail.com' ||
-        request.auth.token.email == 'Lundonwolf@gmail.com'
-      );
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in [
+          'iglenn@raincityscooter.com',
+          'lundonwolf@gmail.com'
+        ];
     }
 
     function isAdmin() {
@@ -66,7 +68,8 @@ service cloud.firestore {
       return isActiveBookingStatus(data.status)
         && ('bookingDate' in data)
         && isValidDateKey(data.bookingDate)
-        && isNonEmptyString(data.preferredWindow, 4, 40);
+        && isNonEmptyString(data.preferredWindow, 4, 40)
+        && buildBookingSlotId(data.bookingDate, data.preferredWindow).matches('^\\d{4}-\\d{2}-\\d{2}__[a-z0-9][a-z0-9\\-]*$');
     }
 
     function buildBookingSlotId(dateKey, windowStr) {
@@ -308,26 +311,26 @@ service cloud.firestore {
         && data.referenceId.matches('^[A-Z0-9\\-]+$')
         && isNonEmptyString(data.riderName, 2, 100)
         && isNonEmptyString(data.contactEmail, 5, 120)
-        && isNonEmptyString(data.contactPhone, 7, 32)
+        && isNonEmptyString(data.contactPhone, 4, 32)
         && isNonEmptyString(data.scooterModel, 2, 120)
-        && isNonEmptyString(data.address, 5, 200)
-        && (!('zoneId' in data) || isValidId(data.zoneId))
-        && (!('zoneName' in data) || isNonEmptyString(data.zoneName, 2, 80))
+        && isNonEmptyString(data.address, 2, 200)
+        && (!('zoneId' in data) || data.zoneId == null || data.zoneId == '' || isValidId(data.zoneId))
+        && (!('zoneName' in data) || data.zoneName == null || isOptionalString(data.zoneName, 80))
         && data.preferredDay in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-        && (!('bookingDate' in data) || isValidDateKey(data.bookingDate))
+        && (!('bookingDate' in data) || data.bookingDate == null || isValidDateKey(data.bookingDate))
         && isNonEmptyString(data.preferredWindow, 4, 40)
         && data.serviceIds is list && data.serviceIds.size() >= 1 && data.serviceIds.size() <= 12
         && data.serviceIds[0] is string && data.serviceIds[0].size() <= 64
         && data.serviceTitles is list && data.serviceTitles.size() >= 1 && data.serviceTitles.size() <= 12
         && data.serviceTitles[0] is string && data.serviceTitles[0].size() <= 120
-        && isNonEmptyString(data.estimatedLaborLabel, 2, 64)
+        && isOptionalString(data.estimatedLaborLabel, 80)
         && data.estimatedMinutes is number && data.estimatedMinutes >= 0 && data.estimatedMinutes <= 600
-        && isOptionalString(data.notes, 1000)
-        && isOptionalString(data.adminNotes, 1000)
+        && isOptionalString(data.notes, 2000)
+        && isOptionalString(data.adminNotes, 2000)
         && data.status in ['pending', 'confirmed', 'ongoing', 'completed', 'cancelled', 'new', 'in_progress']
-        && (!('customerUid' in data) || isValidId(data.customerUid))
-        && (!('confirmationSentAt' in data) || isOptionalString(data.confirmationSentAt, 40))
-        && (!('confirmationMessageId' in data) || isOptionalString(data.confirmationMessageId, 120))
+        && (!('customerUid' in data) || data.customerUid == null || data.customerUid == '' || isValidId(data.customerUid))
+        && (!('confirmationSentAt' in data) || data.confirmationSentAt == null || isOptionalString(data.confirmationSentAt, 40))
+        && (!('confirmationMessageId' in data) || data.confirmationMessageId == null || isOptionalString(data.confirmationMessageId, 120))
         && data.updatedAt == request.time;
     }
 

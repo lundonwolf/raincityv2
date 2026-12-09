@@ -20,7 +20,8 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   // 2. Email spoofing protection: email_verified == true required
   assert.match(rules, /request\.auth\.token\.email_verified == true/);
 
-  // 3. Bootstrapped admin email present
+  // 3. Bootstrapped admin emails present
+  assert.match(rules, /iglenn@raincityscooter\.com/i);
   assert.match(rules, /lundonwolf@gmail\.com/i);
 
   // 4. PII isolation: bookings restrict existing reads to booking owner or admin; customers remain strictly admin-only

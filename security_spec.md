@@ -10,7 +10,7 @@
    - Exact key allowlist (`hasAll` + `hasOnly`) with zero shadow fields.
    - Server timestamps enforced: `createdAt == request.time && updatedAt == request.time`.
    - Every string and array has explicit `.size()` bounds.
-4. **Verified Admin Gate**: Admin privileges require `request.auth != null` AND `request.auth.token.email_verified == true` AND either the bootstrapped owner email (`lundonwolf@gmail.com`) or an existing `/admins/{uid}` document. Server-side confirmation email routes (`/api/send-confirmation`, `/api/mail-outbox`) independently verify the Firebase ID token and admin email on the backend.
+4. **Verified Admin Gate**: Admin privileges require `request.auth != null` AND `request.auth.token.email_verified == true` AND either a bootstrapped owner email (`iglenn@raincityscooter.com`, `lundonwolf@gmail.com`) or an existing `/admins/{uid}` document. Server-side admin API routes independently verify the Firebase ID token and admin email on the backend.
 5. **Immutable Booking Fields**: On booking updates, `referenceId` and `createdAt` can never change; `updatedAt == request.time`.
 6. **Customer Accounts (`/userAccounts/{uid}`)**: Strictly isolated to `uid == request.auth.uid` (verified email) or verified admins, with schema validation and server timestamps.
 7. **Booking Updates & Messaging (`/bookings/{bookingId}/messages/{messageId}`)**: Messages are append-only (`update`/`delete` denied). Verified customers may only read messages matching their own email/UID and may only create `senderRole == 'customer'` and `messageType == 'chat'` messages on bookings they own (verified against parent booking). Only verified admins may post `admin` replies, `status_update`, or `confirmation_email` events.
@@ -26,7 +26,7 @@
 1. Unauthenticated `get` on `/bookings/b1` -> DENIED (PII isolation).
 2. Unauthenticated `list` on `/bookings` -> DENIED (PII scraping).
 3. Non-admin authenticated `list` on `/customers` -> DENIED (PII isolation).
-4. Spoofed admin email (`lundonwolf@gmail.com`) with `email_verified: false` -> DENIED (Email Spoofing Test).
+4. Spoofed admin email (`iglenn@raincityscooter.com` or `lundonwolf@gmail.com`) with `email_verified: false` -> DENIED (Email Spoofing Test).
 5. Booking `create` with shadow field `isPaid: true` -> DENIED (Shadow Update / Create Test).
 6. Booking `create` with `status: 'confirmed'` -> DENIED (State Shortcutting).
 7. Booking `create` with `adminNotes: 'Free repair'` -> DENIED (System/Admin Field Protection).

@@ -324,6 +324,7 @@ async function applyBookingUpdateWithSlotLock(
     status?: BookingStatus;
     bookingDate?: string | null; // null => explicitly deleteField(), undefined => keep existing
     preferredWindow?: string;
+    isAdminUpdate?: boolean;
   },
   updatePayload: Record<string, unknown>,
 ): Promise<void> {
@@ -403,7 +404,29 @@ async function applyBookingUpdateWithSlotLock(
     });
   }
 
-  tx.update(bookingRef, updatePayload);
+  const finalPayload: Record<string, unknown> = { ...updatePayload };
+  if (nextValues.isAdminUpdate !== false) {
+    if (typeof existingData.notes !== 'string' && !('notes' in finalPayload)) {
+      finalPayload.notes = '';
+    }
+    if (typeof existingData.adminNotes !== 'string' && !('adminNotes' in finalPayload)) {
+      finalPayload.adminNotes = '';
+    }
+    if (
+      (!Array.isArray(existingData.serviceIds) || existingData.serviceIds.length === 0) &&
+      !('serviceIds' in finalPayload)
+    ) {
+      finalPayload.serviceIds = ['general-labor'];
+    }
+    if (
+      (!Array.isArray(existingData.serviceTitles) || existingData.serviceTitles.length === 0) &&
+      !('serviceTitles' in finalPayload)
+    ) {
+      finalPayload.serviceTitles = ['General Repair Labor'];
+    }
+  }
+
+  tx.update(bookingRef, finalPayload);
 }
 
 export function subscribeBookingSlots(
@@ -820,22 +843,53 @@ export async function updateAdminBooking(
   },
 ): Promise<void> {
   const path = `bookings/${bookingId}`;
+  const cleanRiderName = trimStr(updates.riderName, 100);
+  const cleanEmail = trimStr(normalizeBookingEmail(updates.contactEmail), 120);
+  const cleanPhone = trimStr(updates.contactPhone, 32);
+  const cleanModel = trimStr(updates.scooterModel, 120);
+  const cleanAddress = trimStr(updates.address, 200);
   const cleanWindow = trimStr(updates.preferredWindow, 40);
   const nextStatus = normalizeBookingStatusValue(updates.status);
+
+  if (cleanRiderName.length < 2) {
+    throw new Error('Rider name must be at least 2 characters.');
+  }
+  if (cleanEmail.length < 5 || !cleanEmail.includes('@')) {
+    throw new Error('Please enter a valid contact email address.');
+  }
+  if (cleanPhone.length < 4) {
+    throw new Error('Please enter a valid contact phone number.');
+  }
+  if (cleanModel.length < 2) {
+    throw new Error('Scooter model must be at least 2 characters.');
+  }
+  if (cleanAddress.length < 2) {
+    throw new Error('Service address must be at least 2 characters.');
+  }
+
+  const safeServiceIds = updates.serviceIds
+    .map((id) => trimStr(id, 64))
+    .filter(Boolean)
+    .slice(0, 12);
+  const safeServiceTitles = updates.serviceTitles
+    .map((t) => trimStr(t, 120))
+    .filter(Boolean)
+    .slice(0, 12);
+
   const payload: Record<string, unknown> = {
-    riderName: trimStr(updates.riderName, 100),
-    contactEmail: trimStr(normalizeBookingEmail(updates.contactEmail), 120),
-    contactPhone: trimStr(updates.contactPhone, 32),
-    scooterModel: trimStr(updates.scooterModel, 120),
-    address: trimStr(updates.address, 200),
+    riderName: cleanRiderName,
+    contactEmail: cleanEmail,
+    contactPhone: cleanPhone,
+    scooterModel: cleanModel,
+    address: cleanAddress,
     preferredDay: updates.preferredDay,
     preferredWindow: cleanWindow,
-    serviceIds: updates.serviceIds.slice(0, 12),
-    serviceTitles: updates.serviceTitles.slice(0, 12).map((t) => trimStr(t, 120)),
-    estimatedLaborLabel: trimStr(updates.estimatedLaborLabel, 64),
+    serviceIds: safeServiceIds.length > 0 ? safeServiceIds : ['general-labor'],
+    serviceTitles: safeServiceTitles.length > 0 ? safeServiceTitles : ['General Repair Labor'],
+    estimatedLaborLabel: trimStr(updates.estimatedLaborLabel, 80),
     estimatedMinutes: Math.max(0, Math.min(600, Math.round(updates.estimatedMinutes))),
-    notes: trimStr(updates.notes, 1000),
-    adminNotes: trimStr(updates.adminNotes, 1000),
+    notes: trimStr(updates.notes, 2000),
+    adminNotes: trimStr(updates.adminNotes, 2000),
     status: nextStatus,
     updatedAt: serverTimestamp(),
   };
@@ -858,6 +912,7 @@ export async function updateAdminBooking(
           status: nextStatus,
           bookingDate: nextDateArg,
           preferredWindow: cleanWindow,
+          isAdminUpdate: true,
         },
         payload,
       );
@@ -915,14 +970,19 @@ export async function markBookingConfirmationSent(
     payload.status = nextStatus;
   }
   if (typeof options.adminNotes === 'string') {
-    payload.adminNotes = trimStr(options.adminNotes, 1000);
+    payload.adminNotes = trimStr(options.adminNotes, 2000);
   }
   if (typeof options.confirmationMessageId === 'string' && options.confirmationMessageId.trim()) {
     payload.confirmationMessageId = trimStr(options.confirmationMessageId, 120);
   }
   try {
     await runTransaction(db, async (tx) => {
-      await applyBookingUpdateWithSlotLock(tx, bookingId, { status: nextStatus }, payload);
+      await applyBookingUpdateWithSlotLock(
+        tx,
+        bookingId,
+        { status: nextStatus, isAdminUpdate: true },
+        payload,
+      );
     });
   } catch (error) {
     if (isBookingSlotConflictError(error)) {
@@ -1176,7 +1236,7 @@ export async function cancelCustomerBooking(bookingId: string): Promise<void> {
       await applyBookingUpdateWithSlotLock(
         tx,
         bookingId,
-        { status: 'cancelled' },
+        { status: 'cancelled', isAdminUpdate: false },
         {
           status: 'cancelled' as BookingStatus,
           updatedAt: serverTimestamp(),
