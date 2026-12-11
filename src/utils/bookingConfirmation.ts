@@ -185,3 +185,132 @@ export function buildOwnerBookingConfirmationBundle(
   };
 }
 
+/**
+ * Returns true when a booking status change transitions INTO `needs_reschedule`
+ * from a different status, triggering the missed-appointment reminder & apology email flow.
+ */
+export function shouldPromptRescheduleReminderEmail(
+  previousStatus: string | undefined,
+  nextStatus: string,
+): boolean {
+  return nextStatus === 'needs_reschedule' && previousStatus !== 'needs_reschedule';
+}
+
+export interface RescheduleReminderEmailBundle {
+  subject: string;
+  emailBody: string;
+  smsBody: string;
+  mailtoHref: string;
+}
+
+/**
+ * Builds the missed-appointment apology email asking the customer whether they
+ * would like to reschedule for a new window or cancel their appointment.
+ */
+export function buildRescheduleReminderBundle(
+  booking: BookingRecord,
+  settings: SiteSettings,
+  customNote = '',
+): RescheduleReminderEmailBundle {
+  const cleanNote = customNote.trim();
+  const servicesList =
+    booking.serviceTitles.length > 0 ? booking.serviceTitles.join(', ') : 'Mobile Scooter Service';
+  const dateDisplay = formatBookingDate(booking.bookingDate, booking.preferredDay);
+
+  const subject = `Missed Appointment — Reschedule or Cancel? · ${booking.referenceId} · ${settings.businessName}`;
+
+  const emailLines = [
+    `Hi ${booking.riderName},`,
+    '',
+    `We sincerely apologize that your scheduled mobile scooter repair appointment with ${settings.businessName} on ${dateDisplay} (${booking.preferredWindow}) was missed. We truly value your time and are very sorry for the inconvenience.`,
+  ];
+
+  if (cleanNote) {
+    emailLines.push('', `Note from your mechanic: ${cleanNote}`);
+  }
+
+  emailLines.push(
+    '',
+    'Would you like to reschedule your appointment for a new date and arrival window, or would you prefer to cancel?',
+    '',
+    '• To Reschedule: Reply directly to this email with 1–2 days and time windows that work best for you (or call/text ' +
+      `${settings.phoneDisplay}), and we will get you back on the schedule right away.`,
+    '• To Cancel: Simply reply "Cancel" to this email, or cancel anytime inside your My Account portal on our website. There is never any cancellation fee or upfront charge.',
+    '',
+    `Original Booking Reference: ${booking.referenceId}`,
+    `Original Scheduled Window: ${dateDisplay} · ${booking.preferredWindow}`,
+    `Scooter: ${booking.scooterModel}`,
+    `Requested Work: ${servicesList}`,
+    `Service Address: ${booking.address}`,
+    '',
+    'Again, our sincere apologies for missing your appointment. Just let us know how you would like to proceed!',
+    '',
+    'Best regards,',
+    settings.businessName,
+    `${settings.phoneDisplay} · ${settings.email}`,
+  );
+
+  const emailBody = emailLines.join('\n');
+
+  const smsParts = [
+    `${settings.businessName}: Hi ${booking.riderName}, we sincerely apologize for missing your scooter repair appointment (${booking.referenceId}) on ${dateDisplay} (${booking.preferredWindow}).`,
+  ];
+  if (cleanNote) {
+    smsParts.push(cleanNote);
+  }
+  smsParts.push(
+    `Would you like to reschedule for a new window or cancel? Reply here or call/text ${settings.phoneDisplay}.`,
+  );
+  const smsBody = smsParts.join(' ');
+
+  const mailtoHref = `mailto:${encodeURIComponent(booking.contactEmail.trim())}?subject=${encodeURIComponent(
+    subject,
+  )}&body=${encodeURIComponent(emailBody)}`;
+
+  return {
+    subject,
+    emailBody,
+    smsBody,
+    mailtoHref,
+  };
+}
+
+/**
+ * Builds the optional shop/admin copy of a missed-appointment reschedule reminder.
+ */
+export function buildOwnerRescheduleCopyBundle(
+  booking: BookingRecord,
+  settings: SiteSettings,
+  customNote = '',
+): OwnerConfirmationEmailBundle {
+  const cleanNote = customNote.trim();
+  const dateDisplay = formatBookingDate(booking.bookingDate, booking.preferredDay);
+  const subject = `Admin Copy · Reschedule Reminder Sent · ${booking.referenceId} (${booking.riderName})`;
+
+  const lines = [
+    `Needs Reschedule Reminder Copy (${settings.businessName})`,
+    '',
+    `An apology and reschedule/cancel reminder email was sent to ${booking.riderName} (${booking.contactEmail}).`,
+    '',
+    `Booking Reference: ${booking.referenceId}`,
+    `Missed Window: ${dateDisplay} · ${booking.preferredWindow}`,
+    `Customer Phone: ${booking.contactPhone}`,
+    `Scooter Model: ${booking.scooterModel}`,
+    `Service Address: ${booking.address}`,
+  ];
+
+  if (cleanNote) {
+    lines.push('', `Personal Apology / Mechanic Note Included: ${cleanNote}`);
+  }
+
+  lines.push(
+    '',
+    'The old missed timeslot lock has been released. Reply directly to this email to follow up with the rider.',
+  );
+
+  return {
+    subject,
+    emailBody: lines.join('\n'),
+  };
+}
+

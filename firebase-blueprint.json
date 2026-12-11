@@ -267,7 +267,7 @@
         "estimatedMinutes": { "type": "number" },
         "notes": { "type": "string", "maxLength": 2000 },
         "adminNotes": { "type": "string", "maxLength": 2000 },
-        "status": { "type": "string", "enum": ["pending", "confirmed", "ongoing", "completed", "cancelled", "new", "in_progress"] },
+        "status": { "type": "string", "enum": ["pending", "contacted", "confirmed", "ongoing", "needs_reschedule", "completed", "cancelled", "new", "in_progress"] },
         "customerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "confirmationSentAt": { "type": "string", "maxLength": 40 },
         "confirmationMessageId": { "type": "string", "maxLength": 120 },

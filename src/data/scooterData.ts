@@ -98,6 +98,7 @@ export interface SiteSettings {
 
 export const BOOKING_WORKFLOW_STATUSES = [
   'pending',
+  'contacted',
   'confirmed',
   'ongoing',
   'completed',
@@ -105,7 +106,7 @@ export const BOOKING_WORKFLOW_STATUSES = [
 
 export type BookingWorkflowStatus = (typeof BOOKING_WORKFLOW_STATUSES)[number];
 
-export type BookingStatus = BookingWorkflowStatus | 'cancelled';
+export type BookingStatus = BookingWorkflowStatus | 'needs_reschedule' | 'cancelled';
 
 export interface BookingRecord {
   id: string;

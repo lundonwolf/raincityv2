@@ -29,8 +29,10 @@ import {
 
 const STATUS_SWATCH_CLASS: Record<BookingStatus, string> = {
   pending: 'bg-[#E8452C]',
+  contacted: 'bg-[#38BDF8]',
   confirmed: 'bg-[#4A82E8]',
   ongoing: 'bg-[#F59E0B]',
+  needs_reschedule: 'bg-[#F43F5E]',
   completed: 'bg-[#22C55E]',
   cancelled: 'bg-[#71717A]',
 };

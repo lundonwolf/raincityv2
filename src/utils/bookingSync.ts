@@ -61,7 +61,12 @@ export function reconcileSelectedBookingId(
 
 export function canCustomerCancelBooking(status: BookingStatus | string): boolean {
   const normalized = normalizeBookingStatusValue(status);
-  return normalized === 'pending' || normalized === 'confirmed';
+  return (
+    normalized === 'pending' ||
+    normalized === 'contacted' ||
+    normalized === 'confirmed' ||
+    normalized === 'needs_reschedule'
+  );
 }
 
 export function canCustomerDeleteBooking(status: BookingStatus | string): boolean {

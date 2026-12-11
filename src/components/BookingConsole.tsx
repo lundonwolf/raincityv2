@@ -480,15 +480,19 @@ export function BookingConsole({
                     <span
                       data-testid="booking-status-badge"
                       className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] font-semibold uppercase ${
-                        currentStatus === 'confirmed'
-                          ? 'bg-emerald-500/20 text-emerald-300'
-                          : currentStatus === 'ongoing'
-                            ? 'bg-amber-500/20 text-amber-300'
-                            : currentStatus === 'completed'
-                              ? 'bg-slate-700 text-slate-200'
-                              : currentStatus === 'cancelled'
-                                ? 'bg-slate-800 text-slate-400'
-                                : 'bg-accent/20 text-accent-soft'
+                        currentStatus === 'contacted'
+                          ? 'bg-sky-500/20 text-sky-300'
+                          : currentStatus === 'confirmed'
+                            ? 'bg-emerald-500/20 text-emerald-300'
+                            : currentStatus === 'ongoing'
+                              ? 'bg-amber-500/20 text-amber-300'
+                              : currentStatus === 'needs_reschedule'
+                                ? 'bg-rose-500/20 text-rose-300'
+                                : currentStatus === 'completed'
+                                  ? 'bg-slate-700 text-slate-200'
+                                  : currentStatus === 'cancelled'
+                                    ? 'bg-slate-800 text-slate-400'
+                                    : 'bg-accent/20 text-accent-soft'
                       }`}
                     >
                       <span
@@ -521,7 +525,7 @@ export function BookingConsole({
                   <span>{confirmedBooking.modeLabel.toUpperCase()}</span>
                 </div>
 
-                {/* 4-Stage Repair Status Stepper: Pending -> Confirmed -> Ongoing -> Completed */}
+                {/* 5-Stage Repair Status Stepper: Pending -> Contacted -> Confirmed -> Ongoing -> Completed */}
                 <div className="space-y-2 pb-3 border-b border-[#E2EEFF]/12">
                   <div className="flex items-center justify-between font-mono text-[11px] text-[#94A3B8]">
                     <span>REPAIR LIFECYCLE STATUS</span>
@@ -529,11 +533,17 @@ export function BookingConsole({
                       {statusMeta.label}
                     </span>
                   </div>
-                  {currentStatus === 'cancelled' ? (
-                    <p className="text-xs text-[#94A3B8]">{statusMeta.description}</p>
+                  {currentStatus === 'cancelled' || currentStatus === 'needs_reschedule' ? (
+                    <p
+                      className={`text-xs leading-relaxed ${
+                        currentStatus === 'needs_reschedule' ? 'text-rose-200' : 'text-[#94A3B8]'
+                      }`}
+                    >
+                      {statusMeta.description}
+                    </p>
                   ) : (
                     <div
-                      className="grid grid-cols-4 gap-2"
+                      className="grid grid-cols-2 sm:grid-cols-5 gap-2"
                       aria-label="Booking status stages"
                     >
                       {WORKFLOW_STATUS_STEPS.map((step, idx) => {
@@ -545,11 +555,13 @@ export function BookingConsole({
                             <div
                               className={`h-1.5 rounded-full transition-colors ${
                                 isReached
-                                  ? step === 'ongoing'
-                                    ? 'bg-amber-400'
-                                    : step === 'completed'
-                                      ? 'bg-emerald-400'
-                                      : 'bg-accent'
+                                  ? step === 'contacted'
+                                    ? 'bg-sky-400'
+                                    : step === 'ongoing'
+                                      ? 'bg-amber-400'
+                                      : step === 'completed'
+                                        ? 'bg-emerald-400'
+                                        : 'bg-accent'
                                   : 'bg-white/12'
                               }`}
                             />

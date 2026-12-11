@@ -359,8 +359,10 @@ export function buildStatusBreakdown(
   const filtered = filterBookingsByRange(bookings, range, now);
   const counts: Record<BookingStatus, number> = {
     pending: 0,
+    contacted: 0,
     confirmed: 0,
     ongoing: 0,
+    needs_reschedule: 0,
     completed: 0,
     cancelled: 0,
   };

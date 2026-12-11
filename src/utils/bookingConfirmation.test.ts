@@ -4,10 +4,13 @@ import { DEFAULT_SITE_SETTINGS, type BookingRecord } from '../data/scooterData';
 import {
   buildBookingConfirmationBundle,
   buildOwnerBookingConfirmationBundle,
+  buildOwnerRescheduleCopyBundle,
+  buildRescheduleReminderBundle,
   formatConfirmationTimestamp,
   normalizeSmsDigits,
   resolveAdminCopyEmail,
   shouldPromptAutoConfirmationEmail,
+  shouldPromptRescheduleReminderEmail,
 } from './bookingConfirmation';
 
 const SAMPLE_BOOKING: BookingRecord = {
@@ -101,4 +104,47 @@ test('buildOwnerBookingConfirmationBundle includes customer contact, address, an
   assert.ok(ownerBundle.emailBody.includes('Rider Notes: Rear brake squeaks'));
   assert.ok(ownerBundle.emailBody.includes('Mechanic Note Sent to Rider: See you at 10:15 AM'));
   assert.ok(ownerBundle.emailBody.includes('Bring 140mm brake rotor just in case.'));
+});
+
+test('shouldPromptRescheduleReminderEmail only triggers when transitioning into needs_reschedule', () => {
+  assert.equal(shouldPromptRescheduleReminderEmail('confirmed', 'needs_reschedule'), true);
+  assert.equal(shouldPromptRescheduleReminderEmail('pending', 'needs_reschedule'), true);
+  assert.equal(shouldPromptRescheduleReminderEmail('contacted', 'needs_reschedule'), true);
+  assert.equal(shouldPromptRescheduleReminderEmail('needs_reschedule', 'needs_reschedule'), false);
+  assert.equal(shouldPromptRescheduleReminderEmail('needs_reschedule', 'confirmed'), false);
+  assert.equal(shouldPromptRescheduleReminderEmail('confirmed', 'cancelled'), false);
+});
+
+test('buildRescheduleReminderBundle includes sincere apology, reschedule and cancel options, and mechanic note', () => {
+  const bundle = buildRescheduleReminderBundle(
+    SAMPLE_BOOKING,
+    DEFAULT_SITE_SETTINGS,
+    'Sorry for the earlier traffic delay — we have open slots this Sunday!',
+  );
+
+  assert.equal(
+    bundle.subject,
+    'Missed Appointment — Reschedule or Cancel? · RCS-1042 · Rain City Scooter',
+  );
+  assert.ok(bundle.emailBody.includes('Hi Jordan Lee'));
+  assert.ok(bundle.emailBody.toLowerCase().includes('apologize'));
+  assert.ok(bundle.emailBody.toLowerCase().includes('missed'));
+  assert.ok(bundle.emailBody.includes('To Reschedule'));
+  assert.ok(bundle.emailBody.includes('To Cancel'));
+  assert.ok(
+    bundle.emailBody.includes('Sorry for the earlier traffic delay — we have open slots this Sunday!'),
+  );
+  assert.ok(bundle.emailBody.includes('Original Booking Reference: RCS-1042'));
+  assert.ok(bundle.mailtoHref.startsWith('mailto:jordan%40example.com?subject='));
+
+  const ownerCopy = buildOwnerRescheduleCopyBundle(
+    SAMPLE_BOOKING,
+    DEFAULT_SITE_SETTINGS,
+    'Priority Sunday slot offered.',
+  );
+  assert.equal(
+    ownerCopy.subject,
+    'Admin Copy · Reschedule Reminder Sent · RCS-1042 (Jordan Lee)',
+  );
+  assert.ok(ownerCopy.emailBody.includes('Priority Sunday slot offered.'));
 });

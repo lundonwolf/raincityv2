@@ -997,17 +997,25 @@ export function CustomerAccountPortal({
                           <span className="font-semibold">{b.referenceId}</span>
                           <span
                             className={`font-semibold ${
-                              b.status === 'confirmed'
+                              b.status === 'contacted'
                                 ? isSelected
-                                  ? 'text-emerald-700'
-                                  : 'text-emerald-400'
-                                : b.status === 'ongoing'
+                                  ? 'text-sky-700'
+                                  : 'text-sky-400'
+                                : b.status === 'confirmed'
                                   ? isSelected
-                                    ? 'text-amber-700'
-                                    : 'text-amber-400'
-                                  : b.status === 'cancelled'
-                                    ? 'text-[#71717A]'
-                                    : 'text-accent'
+                                    ? 'text-emerald-700'
+                                    : 'text-emerald-400'
+                                  : b.status === 'ongoing'
+                                    ? isSelected
+                                      ? 'text-amber-700'
+                                      : 'text-amber-400'
+                                    : b.status === 'needs_reschedule'
+                                      ? isSelected
+                                        ? 'text-rose-700'
+                                        : 'text-rose-400'
+                                      : b.status === 'cancelled'
+                                        ? 'text-[#71717A]'
+                                        : 'text-accent'
                             }`}
                           >
                             {STATUS_LABELS[b.status].toUpperCase()}
@@ -1068,8 +1076,20 @@ export function CustomerAccountPortal({
                           This booking is marked <strong className="text-[#F4F4F0]">Cancelled</strong>.
                           Message us below if you would like to reschedule.
                         </div>
+                      ) : activeBooking.status === 'needs_reschedule' ? (
+                        <div className="rounded-[12px] bg-rose-500/12 border border-rose-400/35 px-4 py-3.5 text-xs text-rose-100 space-y-1.5">
+                          <div className="font-mono text-[11px] font-semibold text-rose-300 uppercase">
+                            Missed Appointment · Action Needed
+                          </div>
+                          <p className="leading-relaxed">
+                            We sincerely apologize that your scheduled appointment was missed. Reply
+                            below with a couple of dates &amp; windows that work best to reschedule,
+                            or click <strong>Cancel Booking</strong> below if you prefer to cancel
+                            at $0 fee.
+                          </p>
+                        </div>
                       ) : (
-                        <div className="grid grid-cols-4 gap-2">
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                           {STATUS_STEPS.map((step, idx) => {
                             const currentIdx = getWorkflowStepIndex(activeBooking.status);
                             const isComplete = idx <= currentIdx;
@@ -1080,7 +1100,10 @@ export function CustomerAccountPortal({
                                     isComplete
                                       ? activeBooking.status === 'ongoing' && step.id === 'ongoing'
                                         ? 'bg-amber-400'
-                                        : 'bg-accent'
+                                        : activeBooking.status === 'contacted' &&
+                                            step.id === 'contacted'
+                                          ? 'bg-sky-400'
+                                          : 'bg-accent'
                                       : 'bg-white/12'
                                   }`}
                                 />
@@ -1094,7 +1117,10 @@ export function CustomerAccountPortal({
                                       className={`w-3 h-3 shrink-0 ${
                                         activeBooking.status === 'ongoing' && step.id === 'ongoing'
                                           ? 'text-amber-400'
-                                          : 'text-accent'
+                                          : activeBooking.status === 'contacted' &&
+                                              step.id === 'contacted'
+                                            ? 'text-sky-400'
+                                            : 'text-accent'
                                       }`}
                                       aria-hidden="true"
                                     />

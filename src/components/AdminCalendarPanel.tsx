@@ -59,16 +59,20 @@ const STATUS_OPTIONS: { value: BookingStatus; label: string }[] = ALL_BOOKING_ST
 
 const STATUS_DOT_COLOR: Record<BookingStatus, string> = {
   pending: BOOKING_STATUS_META.pending.dotColorClass,
+  contacted: BOOKING_STATUS_META.contacted.dotColorClass,
   confirmed: BOOKING_STATUS_META.confirmed.dotColorClass,
   ongoing: BOOKING_STATUS_META.ongoing.dotColorClass,
+  needs_reschedule: BOOKING_STATUS_META.needs_reschedule.dotColorClass,
   completed: BOOKING_STATUS_META.completed.dotColorClass,
   cancelled: BOOKING_STATUS_META.cancelled.dotColorClass,
 };
 
 const STATUS_CHIP_CLASS: Record<BookingStatus, string> = {
   pending: BOOKING_STATUS_META.pending.calendarChipClass,
+  contacted: BOOKING_STATUS_META.contacted.calendarChipClass,
   confirmed: BOOKING_STATUS_META.confirmed.calendarChipClass,
   ongoing: BOOKING_STATUS_META.ongoing.calendarChipClass,
+  needs_reschedule: BOOKING_STATUS_META.needs_reschedule.calendarChipClass,
   completed: BOOKING_STATUS_META.completed.calendarChipClass,
   cancelled: BOOKING_STATUS_META.cancelled.calendarChipClass,
 };
@@ -286,8 +290,10 @@ export function AdminCalendarPanel({
               { id: 'active', label: 'Active' },
               { id: 'all', label: 'All' },
               { id: 'pending', label: 'Pending' },
+              { id: 'contacted', label: 'Contacted' },
               { id: 'confirmed', label: 'Confirmed' },
               { id: 'ongoing', label: 'Ongoing' },
+              { id: 'needs_reschedule', label: 'Needs Reschedule' },
               { id: 'completed', label: 'Completed' },
             ] as const
           ).map((opt) => (

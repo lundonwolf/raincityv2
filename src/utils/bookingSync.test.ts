@@ -76,7 +76,9 @@ test('reconcileSelectedBookingId falls back cleanly when the selected booking is
 test('customer booking action permissions match workflow stages safely', () => {
   assert.equal(canCustomerCancelBooking('pending'), true);
   assert.equal(canCustomerCancelBooking('new'), true);
+  assert.equal(canCustomerCancelBooking('contacted'), true);
   assert.equal(canCustomerCancelBooking('confirmed'), true);
+  assert.equal(canCustomerCancelBooking('needs_reschedule'), true);
   assert.equal(canCustomerCancelBooking('ongoing'), false);
   assert.equal(canCustomerCancelBooking('completed'), false);
   assert.equal(canCustomerCancelBooking('cancelled'), false);

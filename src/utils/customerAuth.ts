@@ -104,8 +104,12 @@ export function mapFirebaseAuthError(error: unknown): string {
       return 'Network error while reaching the sign-in service. Check your connection and try again.';
     case 'auth/popup-closed-by-user':
       return 'Google sign-in popup was closed before completing.';
+    case 'auth/cancelled-popup-request':
+      return 'A Google sign-in window is already open. Complete or close the existing popup and try again.';
     case 'auth/popup-blocked':
-      return 'Your browser blocked the Google sign-in popup. Allow popups or sign in with email & password.';
+      return 'Your browser blocked the Google sign-in popup. Please allow popups for this site and click Sign in with Google again.';
+    case 'auth/unauthorized-domain':
+      return 'This preview domain is not authorized for Google Sign-In yet in Firebase Authentication.';
     case 'auth/account-exists-with-different-credential':
       return 'This email is already registered with another sign-in method. Try signing in with Email & Password or Google.';
     default:

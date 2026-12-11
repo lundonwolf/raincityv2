@@ -2,6 +2,7 @@ import type { BookingStatus, BookingWorkflowStatus } from '../data/scooterData';
 
 export const WORKFLOW_STATUS_STEPS: readonly BookingWorkflowStatus[] = [
   'pending',
+  'contacted',
   'confirmed',
   'ongoing',
   'completed',
@@ -9,8 +10,15 @@ export const WORKFLOW_STATUS_STEPS: readonly BookingWorkflowStatus[] = [
 
 export const ALL_BOOKING_STATUSES: readonly BookingStatus[] = [
   'pending',
+  'contacted',
   'confirmed',
   'ongoing',
+  'needs_reschedule',
+  'completed',
+  'cancelled',
+] as const;
+
+export const CLOSED_BOOKING_STATUSES: readonly BookingStatus[] = [
   'completed',
   'cancelled',
 ] as const;
@@ -39,6 +47,18 @@ export const BOOKING_STATUS_META: Record<BookingStatus, BookingStatusMeta> = {
     textColorClass: 'text-[#E8452C]',
     calendarChipClass: 'bg-[#E8452C]/20 text-[#FCA5A5] border-[#E8452C]/40',
   },
+  contacted: {
+    value: 'contacted',
+    label: 'Contacted',
+    shortLabel: 'Contacted',
+    headline: 'Rider Contacted',
+    description:
+      'Mechanic has reached out to confirm scooter details, parts availability, or arrival timing.',
+    analyticsColor: '#38BDF8',
+    dotColorClass: 'bg-sky-400',
+    textColorClass: 'text-sky-400',
+    calendarChipClass: 'bg-sky-500/18 text-sky-300 border-sky-400/40',
+  },
   confirmed: {
     value: 'confirmed',
     label: 'Confirmed',
@@ -60,6 +80,18 @@ export const BOOKING_STATUS_META: Record<BookingStatus, BookingStatusMeta> = {
     dotColorClass: 'bg-amber-400',
     textColorClass: 'text-amber-400',
     calendarChipClass: 'bg-amber-500/20 text-amber-200 border-amber-400/45',
+  },
+  needs_reschedule: {
+    value: 'needs_reschedule',
+    label: 'Needs Reschedule',
+    shortLabel: 'Reschedule',
+    headline: 'Appointment Needs Reschedule',
+    description:
+      'Missed appointment — apology sent asking if you would like to pick a new time or cancel.',
+    analyticsColor: '#F43F5E',
+    dotColorClass: 'bg-rose-400',
+    textColorClass: 'text-rose-400',
+    calendarChipClass: 'bg-rose-500/18 text-rose-300 border-rose-400/45',
   },
   completed: {
     value: 'completed',
@@ -87,8 +119,10 @@ export const BOOKING_STATUS_META: Record<BookingStatus, BookingStatusMeta> = {
 
 export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
   pending: BOOKING_STATUS_META.pending.label,
+  contacted: BOOKING_STATUS_META.contacted.label,
   confirmed: BOOKING_STATUS_META.confirmed.label,
   ongoing: BOOKING_STATUS_META.ongoing.label,
+  needs_reschedule: BOOKING_STATUS_META.needs_reschedule.label,
   completed: BOOKING_STATUS_META.completed.label,
   cancelled: BOOKING_STATUS_META.cancelled.label,
 };
@@ -103,6 +137,15 @@ export function normalizeBookingStatusValue(raw: unknown): BookingStatus {
 
   if (norm === 'pending' || norm === 'new' || norm === 'requested' || norm === 'open') {
     return 'pending';
+  }
+  if (
+    norm === 'contacted' ||
+    norm === 'reached_out' ||
+    norm === 'messaged' ||
+    norm === 'awaiting_reply' ||
+    norm === 'awaiting_customer'
+  ) {
+    return 'contacted';
   }
   if (
     norm === 'confirmed' ||
@@ -131,6 +174,16 @@ export function normalizeBookingStatusValue(raw: unknown): BookingStatus {
     return 'ongoing';
   }
   if (
+    norm === 'needs_reschedule' ||
+    norm === 'need_reschedule' ||
+    norm === 'reschedule' ||
+    norm === 'reschedule_needed' ||
+    norm === 'missed' ||
+    norm === 'missed_appointment'
+  ) {
+    return 'needs_reschedule';
+  }
+  if (
     norm === 'completed' ||
     norm === 'complete' ||
     norm === 'done' ||
@@ -156,8 +209,72 @@ export function isValidBookingStatus(value: unknown): value is BookingStatus {
   return typeof value === 'string' && (ALL_BOOKING_STATUSES as readonly string[]).includes(value);
 }
 
+/**
+ * Active statuses hold an exclusive single-booking-per-timeslot lock.
+ * `needs_reschedule`, `completed`, and `cancelled` release the old timeslot lock.
+ */
 export function isActiveBookingStatus(status: BookingStatus): boolean {
-  return status === 'pending' || status === 'confirmed' || status === 'ongoing';
+  return (
+    status === 'pending' ||
+    status === 'contacted' ||
+    status === 'confirmed' ||
+    status === 'ongoing'
+  );
+}
+
+/**
+ * Closed statuses (`completed` and `cancelled`) are tucked into the collapsible
+ * archive section in the Admin Bookings list so they never crowd active dispatch items.
+ */
+export function isClosedBookingStatus(status: BookingStatus): boolean {
+  return status === 'completed' || status === 'cancelled';
+}
+
+export interface PartitionedAdminBookings<T extends { status: BookingStatus }> {
+  activeBookings: T[];
+  closedBookings: T[];
+  completedCount: number;
+  cancelledCount: number;
+  /** True when the user explicitly filtered to completed or cancelled (or searched only closed matches). */
+  shouldAutoExpandArchive: boolean;
+}
+
+export function partitionBookingsForAdminList<T extends { status: BookingStatus }>(
+  bookings: readonly T[],
+  statusFilter: BookingStatus | 'all',
+  searchQuery = '',
+): PartitionedAdminBookings<T> {
+  const activeBookings: T[] = [];
+  const closedBookings: T[] = [];
+  let completedCount = 0;
+  let cancelledCount = 0;
+
+  for (const booking of bookings) {
+    if (isClosedBookingStatus(booking.status)) {
+      closedBookings.push(booking);
+      if (booking.status === 'completed') {
+        completedCount += 1;
+      } else {
+        cancelledCount += 1;
+      }
+    } else {
+      activeBookings.push(booking);
+    }
+  }
+
+  const hasSearch = searchQuery.trim().length > 0;
+  const shouldAutoExpandArchive =
+    statusFilter === 'completed' ||
+    statusFilter === 'cancelled' ||
+    (hasSearch && activeBookings.length === 0 && closedBookings.length > 0);
+
+  return {
+    activeBookings,
+    closedBookings,
+    completedCount,
+    cancelledCount,
+    shouldAutoExpandArchive,
+  };
 }
 
 export function getWorkflowStepIndex(status: BookingStatus): number {
@@ -165,15 +282,16 @@ export function getWorkflowStepIndex(status: BookingStatus): number {
 }
 
 export function getNextWorkflowStatus(status: BookingStatus): BookingWorkflowStatus | null {
-  if (status === 'pending') return 'confirmed';
+  if (status === 'pending') return 'contacted';
+  if (status === 'contacted') return 'confirmed';
   if (status === 'confirmed') return 'ongoing';
   if (status === 'ongoing') return 'completed';
   return null;
 }
 
 /**
- * Admins can transition existing bookings freely between pending, confirmed, ongoing,
- * completed, and cancelled states, preventing no-op transitions to the current state.
+ * Admins can transition existing bookings freely between all canonical states,
+ * preventing no-op transitions to the current state.
  */
 export function canTransitionBookingStatus(
   fromStatus: BookingStatus,

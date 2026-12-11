@@ -74,8 +74,11 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.ok(rules.includes("incoming().senderRole == 'customer'"));
   assert.ok(rules.includes("incoming().messageType == 'chat'"));
 
-  // 13. Ongoing status and YYYY-MM-DD bookingDate format are strictly validated
+  // 13. Ongoing, Contacted, Needs Reschedule statuses and YYYY-MM-DD bookingDate format are strictly validated
   assert.ok(rules.includes("'ongoing'"));
+  assert.ok(rules.includes("'contacted'"));
+  assert.ok(rules.includes("'needs_reschedule'"));
+  assert.ok(rules.includes("existing().status in ['pending', 'contacted', 'confirmed', 'needs_reschedule', 'new']"));
   assert.ok(rules.includes("'bookingDate'"));
   assert.ok(rules.includes("function isValidDateKey("));
 

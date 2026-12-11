@@ -71,8 +71,10 @@ const REPAIR_UPDATE_PRESETS: {
 
 const UPDATE_STATUS_CHOICES: { value: BookingStatus; label: string }[] = [
   { value: 'pending', label: 'Pending' },
+  { value: 'contacted', label: 'Contacted' },
   { value: 'confirmed', label: 'Confirmed' },
   { value: 'ongoing', label: 'Ongoing' },
+  { value: 'needs_reschedule', label: 'Needs Reschedule' },
   { value: 'completed', label: 'Completed' },
 ];
 

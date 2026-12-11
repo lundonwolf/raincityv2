@@ -9,14 +9,15 @@ import {
 } from 'lucide-react';
 import type { BookingRecord, SiteSettings } from '../data/scooterData';
 import {
-  signInWithGoogleWorkspace,
-  subscribeGoogleWorkspaceToken,
+  connectGoogleGmail,
+  subscribeGoogleGmailToken,
 } from '../lib/googleTasksAuth';
 import {
   buildBookingConfirmationBundle,
   resolveAdminCopyEmail,
 } from '../utils/bookingConfirmation';
 import { formatBookingDate } from '../utils/bookingDates';
+import { mapFirebaseAuthError } from '../utils/customerAuth';
 import { isValidGmailAddress } from '../utils/gmailHelpers';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
@@ -56,7 +57,7 @@ export function ConfirmBookingEmailDialog({
   const [error, setError] = useState('');
 
   useEffect(() => {
-    return subscribeGoogleWorkspaceToken((token) => {
+    return subscribeGoogleGmailToken((token) => {
       setWorkspaceToken(token);
     });
   }, []);
@@ -80,18 +81,14 @@ export function ConfirmBookingEmailDialog({
     setConnectingGmail(true);
     setError('');
     try {
-      const result = await signInWithGoogleWorkspace();
+      const result = await connectGoogleGmail(adminEmail || undefined);
       if (!result.accessToken) {
         setError(
           'Could not obtain Gmail permission from Google Sign-In. Please approve Gmail sending and try again.',
         );
       }
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Google Sign-In was cancelled or blocked. Please try again.',
-      );
+      setError(mapFirebaseAuthError(err));
     } finally {
       setConnectingGmail(false);
     }

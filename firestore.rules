@@ -61,7 +61,7 @@ service cloud.firestore {
     }
 
     function isActiveBookingStatus(status) {
-      return status in ['pending', 'confirmed', 'ongoing', 'new', 'in_progress'];
+      return status in ['pending', 'contacted', 'confirmed', 'ongoing', 'new', 'in_progress'];
     }
 
     function buildBookingSlotId(dateKey, windowStr) {
@@ -406,7 +406,7 @@ service cloud.firestore {
         && data.estimatedMinutes is number && data.estimatedMinutes >= 0 && data.estimatedMinutes <= 600
         && isOptionalString(data.notes, 2000)
         && isOptionalString(data.adminNotes, 2000)
-        && data.status in ['pending', 'confirmed', 'ongoing', 'completed', 'cancelled', 'new', 'in_progress']
+        && data.status in ['pending', 'contacted', 'confirmed', 'ongoing', 'needs_reschedule', 'completed', 'cancelled', 'new', 'in_progress']
         && (!('customerUid' in data) || data.customerUid == null || data.customerUid == '' || isValidId(data.customerUid))
         && (!('confirmationSentAt' in data) || data.confirmationSentAt == null || isOptionalString(data.confirmationSentAt, 40))
         && (!('confirmationMessageId' in data) || data.confirmationMessageId == null || isOptionalString(data.confirmationMessageId, 120))
@@ -775,7 +775,7 @@ service cloud.firestore {
             ])
           ) || (
             isBookingOwner(existing())
-            && existing().status in ['pending', 'confirmed', 'new']
+            && existing().status in ['pending', 'contacted', 'confirmed', 'needs_reschedule', 'new']
             && incoming().status == 'cancelled'
             && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
           )

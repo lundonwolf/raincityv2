@@ -2,11 +2,15 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import {
   AlertTriangle,
+  Archive,
   BookOpen,
   Calendar,
+  CalendarClock,
   CalendarPlus,
   Check,
   CheckSquare,
+  ChevronDown,
+  ChevronRight,
   Code2,
   Loader2,
   LogOut,
@@ -37,11 +41,13 @@ import {
 } from '../data/scooterData';
 import { auth, BOOTSTRAPPED_ADMIN_EMAILS } from '../lib/firebase';
 import {
+  clearGoogleGmailAccessToken,
   clearGoogleTasksAccessToken,
   clearGoogleWorkspaceAccessToken,
-  getGoogleWorkspaceAccessToken,
+  connectGoogleGmail,
+  getGoogleGmailAccessToken,
   signInWithGoogleTasks,
-  subscribeGoogleWorkspaceToken,
+  subscribeGoogleGmailToken,
 } from '../lib/googleTasksAuth';
 import {
   checkIsAdminDocument,
@@ -72,6 +78,7 @@ import type { ErrorCodeRecord } from '../utils/errorCodeDb';
 import {
   GmailApiError,
   sendBookingConfirmationViaGmail,
+  sendRescheduleReminderViaGmail,
   type ConfirmationEmailApiResponse,
 } from '../services/mailService';
 import type { AppRoute } from '../types/routes';
@@ -79,6 +86,7 @@ import {
   formatConfirmationTimestamp,
   resolveAdminCopyEmail,
   shouldPromptAutoConfirmationEmail,
+  shouldPromptRescheduleReminderEmail,
 } from '../utils/bookingConfirmation';
 import {
   formatBookingDate,
@@ -92,6 +100,7 @@ import {
   WORKFLOW_STATUS_STEPS,
   canTransitionBookingStatus,
   isActiveBookingStatus,
+  partitionBookingsForAdminList,
 } from '../utils/bookingStatus';
 import {
   buildEffectiveOccupiedSlotMap,
@@ -99,6 +108,7 @@ import {
   isSlotOccupied,
   type BookingSlotLock,
 } from '../utils/bookingSlots';
+import { mapFirebaseAuthError } from '../utils/customerAuth';
 import {
   deriveCustomersFromBookings,
   formatServicePrice,
@@ -117,6 +127,7 @@ import { BookingConfirmationModal } from './BookingConfirmationModal';
 import { BookingMessagesPanel } from './BookingMessagesPanel';
 import { ConfirmBookingEmailDialog } from './ConfirmBookingEmailDialog';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { RescheduleReminderEmailDialog } from './RescheduleReminderEmailDialog';
 import { getBookingMessageKindLabel } from '../utils/bookingMessageHelpers';
 
 interface AdminConsoleProps {
@@ -178,8 +189,15 @@ export function AdminConsole({
   const [messagingBookingId, setMessagingBookingId] = useState<string | null>(null);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
   const [savingConfirmation, setSavingConfirmation] = useState(false);
-  const [workspaceToken, setWorkspaceToken] = useState<string | null>(null);
+  const [gmailToken, setGmailToken] = useState<string | null>(null);
+  const [connectingGmail, setConnectingGmail] = useState(false);
+  const [archiveExpanded, setArchiveExpanded] = useState(false);
   const [pendingConfirmEmailAction, setPendingConfirmEmailAction] = useState<{
+    booking: BookingRecord;
+    source: 'quick' | 'edit' | 'messages';
+    initialCustomNote?: string;
+  } | null>(null);
+  const [pendingRescheduleEmailAction, setPendingRescheduleEmailAction] = useState<{
     booking: BookingRecord;
     source: 'quick' | 'edit' | 'messages';
     initialCustomNote?: string;
@@ -239,8 +257,8 @@ export function AdminConsole({
   }, []);
 
   useEffect(() => {
-    return subscribeGoogleWorkspaceToken((token) => {
-      setWorkspaceToken(token);
+    return subscribeGoogleGmailToken((token) => {
+      setGmailToken(token);
     });
   }, []);
 
@@ -309,15 +327,35 @@ export function AdminConsole({
     try {
       await signInWithGoogleTasks();
     } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Google sign-in was cancelled or blocked.',
-      );
+      setAuthError(mapFirebaseAuthError(err));
     } finally {
       setSigningIn(false);
     }
   };
 
+  const handleConnectGmailOnBookings = async () => {
+    setConnectingGmail(true);
+    setDataError('');
+    try {
+      const result = await connectGoogleGmail(user?.email ?? undefined);
+      if (!result.accessToken) {
+        setDataError(
+          'Google did not grant Gmail send permission. Please approve Gmail sending in the Google popup and try again.',
+        );
+        return;
+      }
+      showToast(
+        `Gmail connected for ${result.user.email ?? user?.email ?? 'your account'} — automatic booking emails are ready.`,
+      );
+    } catch (err) {
+      setDataError(mapFirebaseAuthError(err));
+    } finally {
+      setConnectingGmail(false);
+    }
+  };
+
   const handleSignOut = async () => {
+    clearGoogleGmailAccessToken();
     clearGoogleTasksAccessToken();
     await signOut(auth);
     setEditingBooking(null);
@@ -367,6 +405,11 @@ export function AdminConsole({
       );
     });
   }, [bookings, statusFilter, bookingSearch]);
+
+  const partitionedBookings = useMemo(
+    () => partitionBookingsForAdminList(filteredBookings, statusFilter, bookingSearch),
+    [filteredBookings, statusFilter, bookingSearch],
+  );
 
   const aggregatedCustomers = useMemo<AggregatedCustomer[]>(() => {
     const merged = deriveCustomersFromBookings(bookings, customers);
@@ -438,6 +481,15 @@ export function AdminConsole({
       return;
     }
 
+    if (statusChanged && shouldPromptRescheduleReminderEmail(previousBooking?.status, editingBooking.status)) {
+      setPendingRescheduleEmailAction({
+        booking: { ...editingBooking },
+        source: 'edit',
+        initialCustomNote: postedUpdateText,
+      });
+      return;
+    }
+
     setSavingBooking(true);
     setDataError('');
     try {
@@ -501,6 +553,10 @@ export function AdminConsole({
       setPendingConfirmEmailAction({ booking, source: 'quick' });
       return;
     }
+    if (shouldPromptRescheduleReminderEmail(booking.status, nextStatus)) {
+      setPendingRescheduleEmailAction({ booking, source: 'quick' });
+      return;
+    }
     try {
       await applyStatusUpdateWithoutEmail(booking, nextStatus);
     } catch {
@@ -520,7 +576,7 @@ export function AdminConsole({
     if (!auth.currentUser) {
       throw new Error('Admin session expired. Please sign in again.');
     }
-    const gmailAccessToken = getGoogleWorkspaceAccessToken();
+    const gmailAccessToken = getGoogleGmailAccessToken();
     if (!gmailAccessToken) {
       throw new GmailApiError(
         'Please connect Gmail using "Sign in with Google" before sending.',
@@ -594,10 +650,110 @@ export function AdminConsole({
       return response;
     } catch (err) {
       if (err instanceof GmailApiError && err.requiresReauth) {
+        clearGoogleGmailAccessToken();
         clearGoogleWorkspaceAccessToken();
       }
       const message =
         err instanceof Error ? err.message : 'Failed to send booking confirmation email via Gmail.';
+      setDataError(message);
+      throw err;
+    } finally {
+      setSavingConfirmation(false);
+    }
+  };
+
+  const triggerRescheduleReminderEmail = async (
+    booking: BookingRecord,
+    options: { customNote: string; ownerCopyEmail?: string },
+  ): Promise<ConfirmationEmailApiResponse> => {
+    if (!auth.currentUser) {
+      throw new Error('Admin session expired. Please sign in again.');
+    }
+    const gmailAccessToken = getGoogleGmailAccessToken();
+    if (!gmailAccessToken) {
+      throw new GmailApiError(
+        'Please connect Gmail using "Sign in with Google" before sending the reminder.',
+        401,
+        true,
+      );
+    }
+
+    setSavingConfirmation(true);
+    setDataError('');
+    try {
+      const response = await sendRescheduleReminderViaGmail({
+        booking,
+        settings,
+        customNote: options.customNote,
+        ownerCopyEmail: options.ownerCopyEmail,
+        gmailAccessToken,
+      });
+
+      const recipientsSummary = response.ownerCopyTo
+        ? `${response.to} & ${response.ownerCopyTo}`
+        : response.to;
+      const noteStamp = `[${formatConfirmationTimestamp(response.acceptedAt)}] Missed-appointment reschedule/cancel reminder sent via ${response.provider} to ${recipientsSummary} (${response.messageId})${
+        options.customNote.trim() ? `: ${options.customNote.trim()}` : ''
+      }`;
+      const nextAdminNotes = booking.adminNotes.trim()
+        ? `${booking.adminNotes.trim()}\n${noteStamp}`
+        : noteStamp;
+
+      await updateAdminBooking(booking.id, {
+        riderName: booking.riderName,
+        contactEmail: booking.contactEmail,
+        contactPhone: booking.contactPhone,
+        scooterModel: booking.scooterModel,
+        address: booking.address,
+        bookingDate: booking.bookingDate ?? '',
+        preferredDay: booking.preferredDay,
+        preferredWindow: booking.preferredWindow,
+        serviceIds: booking.serviceIds,
+        serviceTitles: booking.serviceTitles,
+        estimatedLaborLabel: booking.estimatedLaborLabel,
+        estimatedMinutes: booking.estimatedMinutes,
+        notes: booking.notes,
+        adminNotes: nextAdminNotes,
+        status: 'needs_reschedule',
+      });
+
+      try {
+        const scheduleLabel = formatBookingDate(booking.bookingDate, booking.preferredDay);
+        await sendBookingMessage({
+          booking,
+          senderUid: auth.currentUser.uid,
+          senderRole: 'admin',
+          senderName: settings.businessName,
+          messageType: 'status_update',
+          body: [
+            `We sincerely apologize for missing your appointment on ${scheduleLabel} (${booking.preferredWindow}).`,
+            'Would you like to reschedule for a new date/window, or cancel your booking? Reply here or to our email with your preference.',
+            options.customNote.trim() ? `Mechanic note: ${options.customNote.trim()}` : '',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        });
+      } catch {
+        // Non-blocking: email and status update already succeeded
+      }
+
+      if (response.ownerCopyWarning) {
+        setDataError(response.ownerCopyWarning);
+      }
+
+      showToast(
+        response.ownerCopyTo
+          ? `Marked ${booking.referenceId} Needs Reschedule — reminder sent to ${response.to} & ${response.ownerCopyTo}.`
+          : `Marked ${booking.referenceId} Needs Reschedule — apology & reminder sent to ${response.to}.`,
+      );
+      return response;
+    } catch (err) {
+      if (err instanceof GmailApiError && err.requiresReauth) {
+        clearGoogleGmailAccessToken();
+        clearGoogleWorkspaceAccessToken();
+      }
+      const message =
+        err instanceof Error ? err.message : 'Failed to send reschedule reminder email via Gmail.';
       setDataError(message);
       throw err;
     } finally {
@@ -676,6 +832,50 @@ export function AdminConsole({
     }
 
     setPendingConfirmEmailAction(null);
+  };
+
+  const handleSendPendingRescheduleReminder = async (options: {
+    ownerCopyEmail?: string;
+    customNote: string;
+  }) => {
+    if (!pendingRescheduleEmailAction) return;
+    const { booking, source } = pendingRescheduleEmailAction;
+
+    await triggerRescheduleReminderEmail(booking, {
+      customNote: options.customNote,
+      ownerCopyEmail: options.ownerCopyEmail,
+    });
+
+    if (source === 'edit') {
+      setEditingBooking(null);
+      setEditCustomerUpdate('');
+    }
+    setPendingRescheduleEmailAction(null);
+  };
+
+  const handleMarkPendingRescheduleWithoutEmail = async (options: { customNote: string }) => {
+    if (!pendingRescheduleEmailAction) return;
+    const { booking, source } = pendingRescheduleEmailAction;
+
+    if (source === 'edit') {
+      setSavingBooking(true);
+      setDataError('');
+      try {
+        await persistBookingEdit(booking, options.customNote.trim(), true);
+        setEditingBooking(null);
+        setEditCustomerUpdate('');
+        showToast(`Saved booking ${booking.referenceId} (Needs Reschedule).`);
+      } catch (err) {
+        setDataError(err instanceof Error ? err.message : 'Failed to update booking.');
+        throw err;
+      } finally {
+        setSavingBooking(false);
+      }
+    } else {
+      await applyStatusUpdateWithoutEmail(booking, 'needs_reschedule', options.customNote);
+    }
+
+    setPendingRescheduleEmailAction(null);
   };
 
   const handleRecordConfirmation = async (
@@ -1345,23 +1545,25 @@ export function AdminConsole({
               </div>
             </div>
 
-            {!workspaceToken && (
+            {!gmailToken && (
               <div className="rounded-[14px] bg-[#141418] border border-white/12 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="text-xs text-[#D4D4D8]">
                   <span className="font-semibold text-white">
-                    Auto-Email on Confirm:
+                    Auto-Emails (Confirm &amp; Reschedule):
                   </span>{' '}
-                  Connect Gmail once per session so marking any booking{' '}
+                  Connect Gmail once per session so marking a booking{' '}
                   <span className="text-emerald-300 font-semibold">Confirmed</span> emails both the
                   customer and{' '}
                   <span className="font-mono text-[#F4F4F0]">
                     {resolveAdminCopyEmail(user.email, settings.email)}
                   </span>
-                  .
+                  , and{' '}
+                  <span className="text-rose-300 font-semibold">Needs Reschedule</span> emails a
+                  missed-appointment apology &amp; reschedule/cancel reminder.
                 </div>
                 <GoogleSignInButton
-                  onClick={handleGoogleSignIn}
-                  loading={signingIn}
+                  onClick={handleConnectGmailOnBookings}
+                  loading={connectingGmail}
                   label="Sign in with Google"
                 />
               </div>
@@ -1566,7 +1768,11 @@ export function AdminConsole({
                   )}
                 </div>
 
-                {filteredBookings.map((b) => {
+                {(() => {
+                  const isArchiveOpen =
+                    archiveExpanded || partitionedBookings.shouldAutoExpandArchive;
+
+                  const renderBookingCard = (b: BookingRecord) => {
                   const isUpdatingThis = updatingStatusId === b.id;
                   const isConfirmOpen = confirmingBookingId === b.id;
                   const isMessagesOpen = messagingBookingId === b.id;
@@ -1635,7 +1841,7 @@ export function AdminConsole({
                               )}
                             </div>
 
-                            {/* 1-Click Lifecycle Transition Strip: Pending -> Confirmed -> Ongoing -> Completed */}
+                            {/* 1-Click Lifecycle Transition Strip: Pending -> Contacted -> Confirmed -> Ongoing -> Completed + Needs Reschedule */}
                             <div
                               role="group"
                               aria-label={`Transition status for ${b.referenceId}`}
@@ -1644,13 +1850,15 @@ export function AdminConsole({
                               {WORKFLOW_STATUS_STEPS.map((step) => {
                                 const isCurrent = b.status === step;
                                 const activeClasses =
-                                  step === 'confirmed'
-                                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50'
-                                    : step === 'ongoing'
-                                      ? 'bg-amber-500/20 text-amber-200 border-amber-400/50'
-                                      : step === 'completed'
-                                        ? 'bg-white/15 text-[#F4F4F0] border-white/35'
-                                        : 'bg-[#E8452C]/22 text-[#FCA5A5] border-[#E8452C]/55';
+                                  step === 'contacted'
+                                    ? 'bg-sky-500/20 text-sky-300 border-sky-400/50'
+                                    : step === 'confirmed'
+                                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50'
+                                      : step === 'ongoing'
+                                        ? 'bg-amber-500/20 text-amber-200 border-amber-400/50'
+                                        : step === 'completed'
+                                          ? 'bg-white/15 text-[#F4F4F0] border-white/35'
+                                          : 'bg-[#E8452C]/22 text-[#FCA5A5] border-[#E8452C]/55';
                                 return (
                                   <button
                                     key={step}
@@ -1676,6 +1884,20 @@ export function AdminConsole({
                                   </button>
                                 );
                               })}
+                              <button
+                                type="button"
+                                disabled={isUpdatingThis || b.status === 'needs_reschedule'}
+                                aria-pressed={b.status === 'needs_reschedule'}
+                                onClick={() => handleQuickStatusChange(b, 'needs_reschedule')}
+                                className={`min-h-[28px] px-2.5 py-0.5 rounded-[7px] border font-mono text-[11px] font-semibold transition-colors inline-flex items-center gap-1.5 ${
+                                  b.status === 'needs_reschedule'
+                                    ? 'bg-rose-500/20 text-rose-200 border-rose-400/55 cursor-default'
+                                    : 'bg-[#191920] border-rose-400/25 text-rose-300/85 hover:text-rose-100 hover:border-rose-400/60 cursor-pointer disabled:opacity-50'
+                                }`}
+                              >
+                                <CalendarClock className="w-3 h-3" aria-hidden="true" />
+                                Needs Reschedule
+                              </button>
                             </div>
                           </div>
                         </div>
@@ -2169,6 +2391,10 @@ export function AdminConsole({
                               setPendingConfirmEmailAction({ booking: b, source: 'messages' });
                               return;
                             }
+                            if (shouldPromptRescheduleReminderEmail(b.status, nextStatus)) {
+                              setPendingRescheduleEmailAction({ booking: b, source: 'messages' });
+                              return;
+                            }
                             await updateAdminBookingStatus(b.id, nextStatus);
                             showToast(
                               `Updated ${b.referenceId} status to ${STATUS_LABELS[nextStatus]}.`,
@@ -2182,7 +2408,74 @@ export function AdminConsole({
                       )}
                     </div>
                   );
-                })}
+                  };
+
+                  return (
+                    <>
+                      {partitionedBookings.activeBookings.length > 0 ? (
+                        <div className="space-y-3">
+                          {partitionedBookings.activeBookings.map(renderBookingCard)}
+                        </div>
+                      ) : (
+                        partitionedBookings.closedBookings.length > 0 &&
+                        statusFilter === 'all' && (
+                          <div className="rounded-[18px] bg-[#131316] border border-white/10 p-6 text-center space-y-1">
+                            <p className="text-sm font-medium text-[#F4F4F0]">
+                              No active or open bookings right now.
+                            </p>
+                            <p className="text-xs text-[#A1A1AA]">
+                              Expand the Completed &amp; Cancelled archive below to review past
+                              appointments.
+                            </p>
+                          </div>
+                        )
+                      )}
+
+                      {partitionedBookings.closedBookings.length > 0 && (
+                        <section
+                          aria-label="Completed and cancelled bookings archive"
+                          data-testid="closed-bookings-archive"
+                          className="rounded-[18px] bg-[#101014] border border-white/10 overflow-hidden"
+                        >
+                          <button
+                            type="button"
+                            aria-expanded={isArchiveOpen}
+                            onClick={() => setArchiveExpanded((prev) => !prev)}
+                            className="w-full min-h-[52px] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-white/[0.03] transition-colors cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2.5">
+                              {isArchiveOpen ? (
+                                <ChevronDown className="w-4 h-4 text-[#A1A1AA]" aria-hidden="true" />
+                              ) : (
+                                <ChevronRight className="w-4 h-4 text-[#A1A1AA]" aria-hidden="true" />
+                              )}
+                              <Archive className="w-4 h-4 text-[#A1A1AA]" aria-hidden="true" />
+                              <span className="text-sm font-semibold text-[#F4F4F0]">
+                                Completed &amp; Cancelled Archive (
+                                {partitionedBookings.closedBookings.length})
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-3 font-mono text-[11px] text-[#A1A1AA]">
+                              <span>
+                                {partitionedBookings.completedCount} Completed ·{' '}
+                                {partitionedBookings.cancelledCount} Cancelled
+                              </span>
+                              <span className="text-[#F4F4F0] font-semibold">
+                                {isArchiveOpen ? 'Hide' : 'Show'}
+                              </span>
+                            </div>
+                          </button>
+
+                          {isArchiveOpen && (
+                            <div className="border-t border-white/10 p-4 space-y-3 bg-[#0C0C0F]/60">
+                              {partitionedBookings.closedBookings.map(renderBookingCard)}
+                            </div>
+                          )}
+                        </section>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             )}
           </div>
@@ -3441,6 +3734,19 @@ export function AdminConsole({
           onCancel={() => setPendingConfirmEmailAction(null)}
           onConfirmAndSendEmails={handleConfirmPendingEmailSend}
           onConfirmWithoutEmail={handleConfirmPendingWithoutEmail}
+        />
+      )}
+
+      {pendingRescheduleEmailAction && (
+        <RescheduleReminderEmailDialog
+          booking={pendingRescheduleEmailAction.booking}
+          settings={settings}
+          adminEmail={user.email ?? ''}
+          initialCustomNote={pendingRescheduleEmailAction.initialCustomNote}
+          busy={savingConfirmation || savingBooking || updatingStatusId !== null}
+          onCancel={() => setPendingRescheduleEmailAction(null)}
+          onSendRescheduleReminder={handleSendPendingRescheduleReminder}
+          onMarkNeedsRescheduleWithoutEmail={handleMarkPendingRescheduleWithoutEmail}
         />
       )}
     </section>

@@ -13,8 +13,8 @@ import {
 } from 'lucide-react';
 import type { BookingRecord, BookingStatus, SiteSettings } from '../data/scooterData';
 import {
-  signInWithGoogleWorkspace,
-  subscribeGoogleWorkspaceToken,
+  connectGoogleGmail,
+  subscribeGoogleGmailToken,
 } from '../lib/googleTasksAuth';
 import type { ConfirmationEmailApiResponse } from '../services/mailService';
 import {
@@ -23,6 +23,7 @@ import {
   resolveAdminCopyEmail,
 } from '../utils/bookingConfirmation';
 import { formatBookingDate } from '../utils/bookingDates';
+import { mapFirebaseAuthError } from '../utils/customerAuth';
 import { isValidGmailAddress } from '../utils/gmailHelpers';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
@@ -72,7 +73,7 @@ export function BookingConfirmationModal({
   const [receipt, setReceipt] = useState<ConfirmationEmailApiResponse | null>(null);
 
   useEffect(() => {
-    return subscribeGoogleWorkspaceToken((token) => {
+    return subscribeGoogleGmailToken((token) => {
       setWorkspaceToken(token);
     });
   }, []);
@@ -93,18 +94,14 @@ export function BookingConfirmationModal({
     setConnectingGmail(true);
     setApiError('');
     try {
-      const result = await signInWithGoogleWorkspace();
+      const result = await connectGoogleGmail(adminEmail || undefined);
       if (!result.accessToken) {
         setApiError(
           'Could not obtain Gmail permission from Google Sign-In. Please approve Gmail sending and try again.',
         );
       }
     } catch (err) {
-      setApiError(
-        err instanceof Error
-          ? err.message
-          : 'Google Sign-In was cancelled or failed. Please try again.',
-      );
+      setApiError(mapFirebaseAuthError(err));
     } finally {
       setConnectingGmail(false);
     }
