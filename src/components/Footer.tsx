@@ -47,6 +47,12 @@ export function Footer({ settings, onNavigate }: FooterProps) {
               <a href="/blog" onClick={(e) => go(e, '/blog')} className="hover:text-[#F4F8FF] transition-colors">
                 Blog & Manuals
               </a>
+              <a href="/blog/error-codes" onClick={(e) => go(e, '/blog/error-codes')} className="hover:text-[#F4F8FF] transition-colors">
+                Error Code Database
+              </a>
+              <a href="/blog/p-settings" onClick={(e) => go(e, '/blog/p-settings')} className="hover:text-[#F4F8FF] transition-colors">
+                P-Settings Guide
+              </a>
               <a href="/reviews" onClick={(e) => go(e, '/reviews')} className="hover:text-[#F4F8FF] transition-colors">
                 Reviews
               </a>

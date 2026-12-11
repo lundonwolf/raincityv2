@@ -90,6 +90,28 @@ export function getRouteSeoMetadata(
 
   const blogSlug = parseBlogSlugFromPath(route);
   if (blogSlug) {
+    if (blogSlug === 'error-codes') {
+      return {
+        route,
+        title: `Electric Scooter Error Code Database (Official & Community) — ${brand}`,
+        description: `Search official and community-reported electric scooter dashboard error codes across Segway Ninebot, Xiaomi, Dualtron, VSETT, Kaabo, Kukirin, NIU, Apollo, Gotrax, Hiboy, and more from ${brand}.`,
+        canonicalPath: '/blog/error-codes',
+        robots: 'index, follow',
+        ogType: 'website',
+        ogImagePath: DEFAULT_OG_IMAGE_PATH,
+      };
+    }
+    if (blogSlug === 'p-settings') {
+      return {
+        route,
+        title: `Electric Scooter P-Settings & Activation Guide — ${brand}`,
+        description: `Model-specific electric scooter P-Mode activation procedures and complete P-code settings lists for QS-S4, Dualtron EY3/EY4, VSETT, Kaabo GT, NAMI, Kukirin, EMOVE, Gotrax, Joyor, and Segway/Xiaomi.`,
+        canonicalPath: '/blog/p-settings',
+        robots: 'index, follow',
+        ogType: 'website',
+        ogImagePath: DEFAULT_OG_IMAGE_PATH,
+      };
+    }
     const matchedPost = blogEntries?.find((entry) => entry.slug === blogSlug);
     return {
       route,

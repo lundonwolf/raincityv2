@@ -341,11 +341,11 @@ export function CockpitDeck({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2.5 pt-0.5">
           <button
             type="button"
             onClick={() => onToggleService(active.id)}
-            className={`min-h-[44px] flex-1 px-4 py-2.5 rounded-[13px] text-sm font-medium inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
+            className={`min-h-[44px] flex-1 px-4 py-2.5 rounded-[13px] text-sm font-medium inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${
               isSelected
                 ? 'bg-[#10B981]/18 border border-[#34D399]/50 text-[#A7F3D0] hover:bg-[#10B981]/25 shadow-[0_0_20px_-4px_rgba(16,185,129,0.45)]'
                 : 'os-cta-glow text-white'
@@ -353,13 +353,13 @@ export function CockpitDeck({
           >
             {isSelected ? (
               <>
-                <Check className="w-4 h-4" aria-hidden="true" />
-                In Repair Request ({active.shortLabel})
+                <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">In Repair Request ({active.shortLabel})</span>
               </>
             ) : (
               <>
-                <Plus className="w-4 h-4" aria-hidden="true" />
-                Add {active.shortLabel} to Request
+                <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">Add {active.shortLabel} to Request</span>
               </>
             )}
           </button>

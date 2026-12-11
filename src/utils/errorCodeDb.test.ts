@@ -202,3 +202,25 @@ test('subsystem & severity inference handles domain scooter terms accurately', (
   assert.equal(inferErrorCodeSubsystem('BLE dashboard UART timeout'), 'dashboard-comm');
   assert.equal(inferErrorCodeSeverity('Overheat thermal limp mode', 'thermal'), 'medium');
 });
+
+test('catalog includes expanded verified brands plus dedicated unverified community-reported codes', () => {
+  const verified = filterErrorCodes(STARTER_ERROR_CODES, { verification: 'verified' });
+  const unverified = filterErrorCodes(STARTER_ERROR_CODES, { verification: 'unverified' });
+
+  assert.ok(verified.length >= 140, `Expected >= 140 verified codes, got ${verified.length}`);
+  assert.ok(unverified.length >= 20, `Expected >= 20 unverified codes, got ${unverified.length}`);
+  assert.equal(verified.length + unverified.length, STARTER_ERROR_CODES.length);
+
+  for (const brand of ['Kukirin / Kugoo', 'Unagi', 'Okai', 'Joyor / Varla']) {
+    const brandCodes = filterErrorCodes(STARTER_ERROR_CODES, { brand, verification: 'verified' });
+    assert.ok(brandCodes.length >= 5, `Expected >= 5 verified codes for ${brand}`);
+  }
+
+  const segwayUnverified = filterErrorCodes(STARTER_ERROR_CODES, {
+    brand: 'Segway / Ninebot',
+    verification: 'unverified',
+  });
+  assert.ok(segwayUnverified.some((c) => c.code === 'E50'));
+  assert.ok(segwayUnverified.every((c) => c.verificationStatus === 'unverified'));
+});
+

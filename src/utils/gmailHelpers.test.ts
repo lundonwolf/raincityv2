@@ -60,6 +60,29 @@ test('buildGmailRawMessage generates valid base64url RFC 2822 message with UTF-8
   assert.ok(decoded.includes('\r\n\r\nHi Alex,\r\nYour appointment is confirmed — see you soon!'));
 });
 
+test('buildGmailRawMessage includes valid distinct Cc header and ignores duplicate or invalid Cc', () => {
+  const withCc = decodeBase64Url(
+    buildGmailRawMessage({
+      to: 'customer@example.com',
+      cc: 'iglenn@raincityscooter.com',
+      subject: 'Confirmed',
+      body: 'Booked!',
+    }),
+  );
+  assert.ok(withCc.includes('To: customer@example.com\r\n'));
+  assert.ok(withCc.includes('Cc: iglenn@raincityscooter.com\r\n'));
+
+  const sameCc = decodeBase64Url(
+    buildGmailRawMessage({
+      to: 'iglenn@raincityscooter.com',
+      cc: 'IGLENN@raincityscooter.com',
+      subject: 'Confirmed',
+      body: 'Booked!',
+    }),
+  );
+  assert.equal(sameCc.includes('Cc:'), false);
+});
+
 test('buildGmailRawMessage throws on invalid email or empty body', () => {
   assert.throws(() =>
     buildGmailRawMessage({

@@ -41,6 +41,7 @@ import {
   clearGoogleWorkspaceAccessToken,
   getGoogleWorkspaceAccessToken,
   signInWithGoogleTasks,
+  subscribeGoogleWorkspaceToken,
 } from '../lib/googleTasksAuth';
 import {
   checkIsAdminDocument,
@@ -74,7 +75,11 @@ import {
   type ConfirmationEmailApiResponse,
 } from '../services/mailService';
 import type { AppRoute } from '../types/routes';
-import { formatConfirmationTimestamp } from '../utils/bookingConfirmation';
+import {
+  formatConfirmationTimestamp,
+  resolveAdminCopyEmail,
+  shouldPromptAutoConfirmationEmail,
+} from '../utils/bookingConfirmation';
 import {
   formatBookingDate,
   getWeekdayNameFromDateKey,
@@ -110,6 +115,7 @@ import { AdminSiteEditor, type SiteEditorSection } from './AdminSiteEditor';
 import { AdminTasksPanel } from './AdminTasksPanel';
 import { BookingConfirmationModal } from './BookingConfirmationModal';
 import { BookingMessagesPanel } from './BookingMessagesPanel';
+import { ConfirmBookingEmailDialog } from './ConfirmBookingEmailDialog';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { getBookingMessageKindLabel } from '../utils/bookingMessageHelpers';
 
@@ -172,6 +178,12 @@ export function AdminConsole({
   const [messagingBookingId, setMessagingBookingId] = useState<string | null>(null);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
   const [savingConfirmation, setSavingConfirmation] = useState(false);
+  const [workspaceToken, setWorkspaceToken] = useState<string | null>(null);
+  const [pendingConfirmEmailAction, setPendingConfirmEmailAction] = useState<{
+    booking: BookingRecord;
+    source: 'quick' | 'edit' | 'messages';
+    initialCustomNote?: string;
+  } | null>(null);
   const [confirmDeleteBookingId, setConfirmDeleteBookingId] = useState<string | null>(null);
   const [selectedBookingIds, setSelectedBookingIds] = useState<string[]>([]);
   const [confirmBulkDeleteBookings, setConfirmBulkDeleteBookings] = useState(false);
@@ -224,6 +236,12 @@ export function AdminConsole({
       setAuthReady(true);
     });
     return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    return subscribeGoogleWorkspaceToken((token) => {
+      setWorkspaceToken(token);
+    });
   }, []);
 
   // Subscribe to protected Firestore collections ONLY once verified as admin
@@ -363,53 +381,67 @@ export function AdminConsole({
     );
   }, [bookings, customers, customerSearch]);
 
+  const persistBookingEdit = async (bookingDraft: BookingRecord, postedUpdateText: string, statusChanged: boolean) => {
+    await updateAdminBooking(bookingDraft.id, {
+      riderName: bookingDraft.riderName,
+      contactEmail: bookingDraft.contactEmail,
+      contactPhone: bookingDraft.contactPhone,
+      scooterModel: bookingDraft.scooterModel,
+      address: bookingDraft.address,
+      bookingDate: bookingDraft.bookingDate ?? '',
+      preferredDay: bookingDraft.preferredDay,
+      preferredWindow: bookingDraft.preferredWindow,
+      serviceIds: bookingDraft.serviceIds,
+      serviceTitles: bookingDraft.serviceTitles,
+      estimatedLaborLabel: bookingDraft.estimatedLaborLabel,
+      estimatedMinutes: bookingDraft.estimatedMinutes,
+      notes: bookingDraft.notes,
+      adminNotes: bookingDraft.adminNotes,
+      status: bookingDraft.status,
+    });
+
+    const autoStatusBody = statusChanged
+      ? `Booking status updated to ${STATUS_LABELS[bookingDraft.status]} (${formatBookingDate(bookingDraft.bookingDate, bookingDraft.preferredDay)} · ${bookingDraft.preferredWindow}).`
+      : '';
+    const messageBody = postedUpdateText || autoStatusBody;
+
+    if (messageBody && user) {
+      try {
+        await sendBookingMessage({
+          booking: bookingDraft,
+          senderUid: user.uid,
+          senderRole: 'admin',
+          senderName: settings.businessName,
+          messageType: 'status_update',
+          body: messageBody,
+        });
+      } catch {
+        // Non-blocking: booking edits already saved
+      }
+    }
+  };
+
   const handleSaveBookingEdit = async (e: FormEvent) => {
     e.preventDefault();
     if (!editingBooking) return;
+    const previousBooking = bookings.find((item) => item.id === editingBooking.id);
+    const statusChanged =
+      Boolean(previousBooking) && previousBooking?.status !== editingBooking.status;
+    const postedUpdateText = editCustomerUpdate.trim();
+
+    if (statusChanged && shouldPromptAutoConfirmationEmail(previousBooking?.status, editingBooking.status)) {
+      setPendingConfirmEmailAction({
+        booking: { ...editingBooking },
+        source: 'edit',
+        initialCustomNote: postedUpdateText,
+      });
+      return;
+    }
+
     setSavingBooking(true);
     setDataError('');
     try {
-      await updateAdminBooking(editingBooking.id, {
-        riderName: editingBooking.riderName,
-        contactEmail: editingBooking.contactEmail,
-        contactPhone: editingBooking.contactPhone,
-        scooterModel: editingBooking.scooterModel,
-        address: editingBooking.address,
-        bookingDate: editingBooking.bookingDate ?? '',
-        preferredDay: editingBooking.preferredDay,
-        preferredWindow: editingBooking.preferredWindow,
-        serviceIds: editingBooking.serviceIds,
-        serviceTitles: editingBooking.serviceTitles,
-        estimatedLaborLabel: editingBooking.estimatedLaborLabel,
-        estimatedMinutes: editingBooking.estimatedMinutes,
-        notes: editingBooking.notes,
-        adminNotes: editingBooking.adminNotes,
-        status: editingBooking.status,
-      });
-
-      const previousBooking = bookings.find((item) => item.id === editingBooking.id);
-      const statusChanged =
-        Boolean(previousBooking) && previousBooking?.status !== editingBooking.status;
-      const postedUpdateText = editCustomerUpdate.trim();
-      const autoStatusBody = statusChanged
-        ? `Booking status updated to ${STATUS_LABELS[editingBooking.status]} (${formatBookingDate(editingBooking.bookingDate, editingBooking.preferredDay)} · ${editingBooking.preferredWindow}).`
-        : '';
-      const messageBody = postedUpdateText || autoStatusBody;
-
-      if (messageBody && user) {
-        try {
-          await sendBookingMessage({
-            booking: editingBooking,
-            senderUid: user.uid,
-            senderRole: 'admin',
-            senderName: settings.businessName,
-            messageType: 'status_update',
-            body: messageBody,
-          });
-        } catch {
-          // Non-blocking: booking edits already saved
-        }
-      }
+      await persistBookingEdit(editingBooking, postedUpdateText, statusChanged);
 
       setEditingBooking(null);
       setEditCustomerUpdate('');
@@ -427,8 +459,11 @@ export function AdminConsole({
     }
   };
 
-  const handleQuickStatusChange = async (booking: BookingRecord, nextStatus: BookingStatus) => {
-    if (!canTransitionBookingStatus(booking.status, nextStatus)) return;
+  const applyStatusUpdateWithoutEmail = async (
+    booking: BookingRecord,
+    nextStatus: BookingStatus,
+    customNote = '',
+  ) => {
     setUpdatingStatusId(booking.id);
     setDataError('');
     try {
@@ -436,13 +471,16 @@ export function AdminConsole({
       if (user) {
         try {
           const scheduleLabel = formatBookingDate(booking.bookingDate, booking.preferredDay);
+          const trimmedNote = customNote.trim();
           await sendBookingMessage({
             booking,
             senderUid: user.uid,
             senderRole: 'admin',
             senderName: settings.businessName,
             messageType: 'status_update',
-            body: `Booking status updated to ${STATUS_LABELS[nextStatus]} (${scheduleLabel} · ${booking.preferredWindow}).`,
+            body: `Booking status updated to ${STATUS_LABELS[nextStatus]} (${scheduleLabel} · ${booking.preferredWindow}).${
+              trimmedNote ? `\nMechanic note: ${trimmedNote}` : ''
+            }`,
           });
         } catch {
           // Non-blocking: booking status already updated
@@ -451,19 +489,33 @@ export function AdminConsole({
       showToast(`Updated ${booking.referenceId} status to ${STATUS_LABELS[nextStatus]}.`);
     } catch (err) {
       setDataError(err instanceof Error ? err.message : 'Failed to update booking status.');
+      throw err;
     } finally {
       setUpdatingStatusId(null);
     }
   };
 
+  const handleQuickStatusChange = async (booking: BookingRecord, nextStatus: BookingStatus) => {
+    if (!canTransitionBookingStatus(booking.status, nextStatus)) return;
+    if (shouldPromptAutoConfirmationEmail(booking.status, nextStatus)) {
+      setPendingConfirmEmailAction({ booking, source: 'quick' });
+      return;
+    }
+    try {
+      await applyStatusUpdateWithoutEmail(booking, nextStatus);
+    } catch {
+      // Error surfaced via setDataError
+    }
+  };
+
   /**
-   * Sends a real booking confirmation email to the rider via Gmail API,
+   * Sends real booking confirmation emails to BOTH the rider and the shop/admin email via Gmail API,
    * records delivery metadata + Confirmed status on the booking, and posts
    * a confirmation update directly into the customer's My Account timeline.
    */
   const triggerConfirmationEmail = async (
     booking: BookingRecord,
-    options: { setConfirmed: boolean; customNote: string },
+    options: { setConfirmed: boolean; customNote: string; ownerCopyEmail?: string },
   ): Promise<ConfirmationEmailApiResponse> => {
     if (!auth.currentUser) {
       throw new Error('Admin session expired. Please sign in again.');
@@ -477,6 +529,11 @@ export function AdminConsole({
       );
     }
 
+    const resolvedOwnerCopy =
+      options.ownerCopyEmail !== undefined
+        ? options.ownerCopyEmail
+        : resolveAdminCopyEmail(auth.currentUser.email, settings.email);
+
     setSavingConfirmation(true);
     setDataError('');
     try {
@@ -484,10 +541,14 @@ export function AdminConsole({
         booking,
         settings,
         customNote: options.customNote,
+        ownerCopyEmail: resolvedOwnerCopy || undefined,
         gmailAccessToken,
       });
 
-      const noteStamp = `[${formatConfirmationTimestamp(response.acceptedAt)}] Confirmation email sent via ${response.provider} (${response.messageId})${
+      const recipientsSummary = response.ownerCopyTo
+        ? `${response.to} & ${response.ownerCopyTo}`
+        : response.to;
+      const noteStamp = `[${formatConfirmationTimestamp(response.acceptedAt)}] Confirmation emails sent via ${response.provider} to ${recipientsSummary} (${response.messageId})${
         options.customNote.trim() ? `: ${options.customNote.trim()}` : ''
       }`;
       const nextAdminNotes = booking.adminNotes.trim()
@@ -521,7 +582,15 @@ export function AdminConsole({
         // Non-blocking: email API and booking record already succeeded
       }
 
-      showToast(`Real confirmation email sent via Gmail to ${response.to}.`);
+      if (response.ownerCopyWarning) {
+        setDataError(response.ownerCopyWarning);
+      }
+
+      showToast(
+        response.ownerCopyTo
+          ? `Confirmed ${booking.referenceId} — emails sent to ${response.to} & ${response.ownerCopyTo}.`
+          : `Real confirmation email sent via Gmail to ${response.to}.`,
+      );
       return response;
     } catch (err) {
       if (err instanceof GmailApiError && err.requiresReauth) {
@@ -534,6 +603,79 @@ export function AdminConsole({
     } finally {
       setSavingConfirmation(false);
     }
+  };
+
+  const handleConfirmPendingEmailSend = async (options: {
+    ownerCopyEmail: string;
+    customNote: string;
+  }) => {
+    if (!pendingConfirmEmailAction) return;
+    const { booking, source } = pendingConfirmEmailAction;
+
+    if (source === 'edit') {
+      setSavingBooking(true);
+      try {
+        await updateAdminBooking(booking.id, {
+          riderName: booking.riderName,
+          contactEmail: booking.contactEmail,
+          contactPhone: booking.contactPhone,
+          scooterModel: booking.scooterModel,
+          address: booking.address,
+          bookingDate: booking.bookingDate ?? '',
+          preferredDay: booking.preferredDay,
+          preferredWindow: booking.preferredWindow,
+          serviceIds: booking.serviceIds,
+          serviceTitles: booking.serviceTitles,
+          estimatedLaborLabel: booking.estimatedLaborLabel,
+          estimatedMinutes: booking.estimatedMinutes,
+          notes: booking.notes,
+          adminNotes: booking.adminNotes,
+          status: 'confirmed',
+        });
+      } finally {
+        setSavingBooking(false);
+      }
+    } else if (!isActiveBookingStatus(booking.status)) {
+      // Enforce strict slot-lock check before sending any confirmation email when re-activating a cancelled booking
+      await updateAdminBookingStatus(booking.id, 'confirmed');
+    }
+
+    await triggerConfirmationEmail(booking, {
+      setConfirmed: true,
+      customNote: options.customNote,
+      ownerCopyEmail: options.ownerCopyEmail,
+    });
+
+    if (source === 'edit') {
+      setEditingBooking(null);
+      setEditCustomerUpdate('');
+    }
+    setPendingConfirmEmailAction(null);
+  };
+
+  const handleConfirmPendingWithoutEmail = async (options: { customNote: string }) => {
+    if (!pendingConfirmEmailAction) return;
+    const { booking, source } = pendingConfirmEmailAction;
+
+    if (source === 'edit') {
+      setSavingBooking(true);
+      setDataError('');
+      try {
+        await persistBookingEdit(booking, options.customNote.trim(), true);
+        setEditingBooking(null);
+        setEditCustomerUpdate('');
+        showToast(`Saved booking ${booking.referenceId} (Confirmed).`);
+      } catch (err) {
+        setDataError(err instanceof Error ? err.message : 'Failed to update booking.');
+        throw err;
+      } finally {
+        setSavingBooking(false);
+      }
+    } else {
+      await applyStatusUpdateWithoutEmail(booking, 'confirmed', options.customNote);
+    }
+
+    setPendingConfirmEmailAction(null);
   };
 
   const handleRecordConfirmation = async (
@@ -1202,6 +1344,28 @@ export function AdminConsole({
                 />
               </div>
             </div>
+
+            {!workspaceToken && (
+              <div className="rounded-[14px] bg-[#141418] border border-white/12 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="text-xs text-[#D4D4D8]">
+                  <span className="font-semibold text-white">
+                    Auto-Email on Confirm:
+                  </span>{' '}
+                  Connect Gmail once per session so marking any booking{' '}
+                  <span className="text-emerald-300 font-semibold">Confirmed</span> emails both the
+                  customer and{' '}
+                  <span className="font-mono text-[#F4F4F0]">
+                    {resolveAdminCopyEmail(user.email, settings.email)}
+                  </span>
+                  .
+                </div>
+                <GoogleSignInButton
+                  onClick={handleGoogleSignIn}
+                  loading={signingIn}
+                  label="Sign in with Google"
+                />
+              </div>
+            )}
 
             {duplicateConflicts.length > 0 && (
               <div
@@ -1983,6 +2147,7 @@ export function AdminConsole({
                         <BookingConfirmationModal
                           booking={b}
                           settings={settings}
+                          adminEmail={user.email ?? ''}
                           saving={savingConfirmation}
                           onClose={() => setConfirmingBookingId(null)}
                           onTriggerConfirmationEmail={triggerConfirmationEmail}
@@ -2000,6 +2165,10 @@ export function AdminConsole({
                           businessName={settings.businessName}
                           surface="light"
                           onUpdateStatus={async (nextStatus) => {
+                            if (shouldPromptAutoConfirmationEmail(b.status, nextStatus)) {
+                              setPendingConfirmEmailAction({ booking: b, source: 'messages' });
+                              return;
+                            }
                             await updateAdminBookingStatus(b.id, nextStatus);
                             showToast(
                               `Updated ${b.referenceId} status to ${STATUS_LABELS[nextStatus]}.`,
@@ -3261,6 +3430,19 @@ export function AdminConsole({
           />
         )}
       </div>
+
+      {pendingConfirmEmailAction && (
+        <ConfirmBookingEmailDialog
+          booking={pendingConfirmEmailAction.booking}
+          settings={settings}
+          adminEmail={user.email ?? ''}
+          initialCustomNote={pendingConfirmEmailAction.initialCustomNote}
+          busy={savingConfirmation || savingBooking || updatingStatusId !== null}
+          onCancel={() => setPendingConfirmEmailAction(null)}
+          onConfirmAndSendEmails={handleConfirmPendingEmailSend}
+          onConfirmWithoutEmail={handleConfirmPendingWithoutEmail}
+        />
+      )}
     </section>
   );
 }

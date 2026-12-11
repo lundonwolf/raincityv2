@@ -2,13 +2,16 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  ArrowUp,
   BookOpen,
   Check,
   Clock,
   Copy,
   Cpu,
+  FlaskConical,
   RotateCcw,
   Search,
+  ShieldCheck,
   Volume2,
   X,
 } from 'lucide-react';
@@ -22,10 +25,12 @@ import {
   ERROR_CODE_SUBSYSTEM_META,
   filterErrorCodes,
   getErrorCodeBrandStats,
+  getErrorCodeVerificationStatus,
   type ErrorCodeRecord,
   type ErrorCodeSeverity,
   type ErrorCodeSortKey,
   type ErrorCodeSubsystem,
+  type ErrorCodeVerificationStatus,
 } from '../utils/errorCodeDb';
 import { BlogArticleBody } from './BlogArticleBody';
 
@@ -47,10 +52,14 @@ export function ErrorCodeDatabase({
   const [selectedBrand, setSelectedBrand] = useState<string>('all');
   const [selectedSubsystem, setSelectedSubsystem] = useState<ErrorCodeSubsystem | 'all'>('all');
   const [selectedSeverity, setSelectedSeverity] = useState<ErrorCodeSeverity | 'all'>('all');
+  const [selectedVerification, setSelectedVerification] = useState<
+    ErrorCodeVerificationStatus | 'all'
+  >('all');
   const [sortBy, setSortBy] = useState<ErrorCodeSortKey>('code');
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [selectedCodeId, setSelectedCodeId] = useState<string>('');
   const [copiedId, setCopiedId] = useState('');
+  const directoryRef = useRef<HTMLDivElement | null>(null);
   const inspectorRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -59,6 +68,7 @@ export function ErrorCodeDatabase({
       setSelectedBrand('all');
       setSelectedSubsystem('all');
       setSelectedSeverity('all');
+      setSelectedVerification('all');
     }
   }, [initialQuery]);
 
@@ -67,9 +77,29 @@ export function ErrorCodeDatabase({
     [codes],
   );
 
-  const brandStats = useMemo(
-    () => getErrorCodeBrandStats(publishedCodes),
+  const verifiedCount = useMemo(
+    () => publishedCodes.filter((c) => getErrorCodeVerificationStatus(c) === 'verified').length,
     [publishedCodes],
+  );
+
+  const unverifiedCount = useMemo(
+    () => publishedCodes.filter((c) => getErrorCodeVerificationStatus(c) === 'unverified').length,
+    [publishedCodes],
+  );
+
+  const verificationScopedCodes = useMemo(
+    () =>
+      selectedVerification === 'all'
+        ? publishedCodes
+        : publishedCodes.filter(
+            (c) => getErrorCodeVerificationStatus(c) === selectedVerification,
+          ),
+    [publishedCodes, selectedVerification],
+  );
+
+  const brandStats = useMemo(
+    () => getErrorCodeBrandStats(verificationScopedCodes),
+    [verificationScopedCodes],
   );
 
   const filteredCodes = useMemo(
@@ -78,11 +108,20 @@ export function ErrorCodeDatabase({
         brand: selectedBrand,
         subsystem: selectedSubsystem,
         severity: selectedSeverity,
+        verification: selectedVerification,
         status: 'published',
         query: searchQuery,
         sortBy,
       }),
-    [publishedCodes, selectedBrand, selectedSubsystem, selectedSeverity, searchQuery, sortBy],
+    [
+      publishedCodes,
+      selectedBrand,
+      selectedSubsystem,
+      selectedSeverity,
+      selectedVerification,
+      searchQuery,
+      sortBy,
+    ],
   );
 
   // Keep selected code synchronized with current filtered list
@@ -116,12 +155,14 @@ export function ErrorCodeDatabase({
     selectedBrand !== 'all' ||
     selectedSubsystem !== 'all' ||
     selectedSeverity !== 'all' ||
+    selectedVerification !== 'all' ||
     searchQuery.trim().length > 0;
 
   const handleResetFilters = () => {
     setSelectedBrand('all');
     setSelectedSubsystem('all');
     setSelectedSeverity('all');
+    setSelectedVerification('all');
     setSearchQuery('');
     setSortBy('code');
   };
@@ -160,7 +201,86 @@ export function ErrorCodeDatabase({
   };
 
   return (
-    <div className="space-y-6" data-testid="error-code-database">
+    <div className="space-y-5 sm:space-y-6" data-testid="error-code-database">
+      {/* Verification Source Switcher: All vs Official Verified vs Unverified / Community-Reported */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div
+          role="group"
+          aria-label="Filter by code verification source"
+          className="inline-flex flex-wrap sm:flex-nowrap items-center gap-1.5 p-1 rounded-xl bg-canvas-elevated border border-[#E2EEFF]/12"
+        >
+          <button
+            type="button"
+            aria-pressed={selectedVerification === 'all'}
+            onClick={() => {
+              setSelectedVerification('all');
+              setSelectedBrand('all');
+            }}
+            className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
+              selectedVerification === 'all'
+                ? 'bg-accent text-white'
+                : 'text-[#CBD5E1] hover:text-white hover:bg-white/[0.05]'
+            }`}
+          >
+            All Codes ({publishedCodes.length})
+          </button>
+          <button
+            type="button"
+            aria-pressed={selectedVerification === 'verified'}
+            onClick={() => {
+              setSelectedVerification('verified');
+              setSelectedBrand('all');
+            }}
+            className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
+              selectedVerification === 'verified'
+                ? 'bg-accent text-white'
+                : 'text-[#CBD5E1] hover:text-white hover:bg-white/[0.05]'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+            Official Manual ({verifiedCount})
+          </button>
+          <button
+            type="button"
+            aria-pressed={selectedVerification === 'unverified'}
+            onClick={() => {
+              setSelectedVerification('unverified');
+              setSelectedBrand('all');
+            }}
+            className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
+              selectedVerification === 'unverified'
+                ? 'bg-amber-500 text-[#090B10]'
+                : 'text-amber-300/90 hover:text-amber-200 hover:bg-amber-500/10'
+            }`}
+          >
+            <FlaskConical className="w-3.5 h-3.5" aria-hidden="true" />
+            Unverified / Community ({unverifiedCount})
+          </button>
+        </div>
+
+        <div className="font-mono text-xs text-[#94A3B8] tabular-nums">
+          {brandStats.length} brands · {verifiedCount} verified · {unverifiedCount} community-reported
+        </div>
+      </div>
+
+      {/* Unverified Section Explanatory Banner */}
+      {selectedVerification === 'unverified' && (
+        <div className="rounded-2xl bg-amber-500/[0.08] border border-amber-400/25 px-4 sm:px-5 py-3.5 flex items-start gap-3">
+          <FlaskConical className="w-4 h-4 text-amber-300 mt-0.5 shrink-0" aria-hidden="true" />
+          <div className="space-y-1 text-xs sm:text-sm text-[#E2E8F0]">
+            <div className="font-semibold text-amber-200">
+              Unverified &amp; Community-Reported Codes (Not in Factory Manuals)
+            </div>
+            <p className="text-[#CBD5E1] leading-relaxed">
+              These codes do not appear in official manufacturer manuals, but riders and repair
+              benches regularly encounter them on displays due to firmware updates, aftermarket
+              parts, or undocumented controller protection modes. Use these steps as a starting point
+              and verify hardware safely before replacing parts.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Search + Filters Bar */}
       <div className="rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 p-4 sm:p-5 space-y-4">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
@@ -258,24 +378,24 @@ export function ErrorCodeDatabase({
           </div>
         </div>
 
-        {/* Brand Quick-Jump Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E2EEFF]/10">
+        {/* Brand Quick-Jump Tabs (horizontally scrollable on phones, wrapped on desktop) */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-[#E2EEFF]/10">
           <div
             role="group"
             aria-label="Filter error codes by scooter brand"
-            className="flex flex-wrap items-center gap-1.5"
+            className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 -mx-1 px-1"
           >
             <button
               type="button"
               aria-pressed={selectedBrand === 'all'}
               onClick={() => setSelectedBrand('all')}
-              className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
+              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
                 selectedBrand === 'all'
                   ? 'bg-accent text-white'
                   : 'bg-[#070B12] border border-[#E2EEFF]/12 text-[#94A3B8] hover:text-[#EEF4FF] hover:border-[#E2EEFF]/25'
               }`}
             >
-              All Brands ({publishedCodes.length})
+              All Brands ({verificationScopedCodes.length})
             </button>
             {brandStats.map((stat) => (
               <button
@@ -283,7 +403,7 @@ export function ErrorCodeDatabase({
                 type="button"
                 aria-pressed={selectedBrand === stat.brand}
                 onClick={() => setSelectedBrand(stat.brand)}
-                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
+                className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
                   selectedBrand === stat.brand
                     ? 'bg-accent text-white'
                     : 'bg-[#070B12] border border-[#E2EEFF]/12 text-[#94A3B8] hover:text-[#EEF4FF] hover:border-[#E2EEFF]/25'
@@ -294,9 +414,9 @@ export function ErrorCodeDatabase({
             ))}
           </div>
 
-          <div className="font-mono text-xs text-[#94A3B8] tabular-nums whitespace-nowrap">
-            Showing {filteredCodes.length} of {publishedCodes.length}{' '}
-            {publishedCodes.length === 1 ? 'code' : 'codes'}
+          <div className="font-mono text-xs text-[#94A3B8] tabular-nums whitespace-nowrap shrink-0">
+            Showing {filteredCodes.length} of {verificationScopedCodes.length}{' '}
+            {verificationScopedCodes.length === 1 ? 'code' : 'codes'}
           </div>
         </div>
       </div>
@@ -336,25 +456,29 @@ export function ErrorCodeDatabase({
         /* Master-Detail Split View */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Directory List (5 cols) */}
-          <div className="lg:col-span-5 rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 overflow-hidden">
+          <div
+            ref={directoryRef}
+            className="lg:col-span-5 rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 overflow-hidden"
+          >
             <div className="px-4 py-3 border-b border-[#E2EEFF]/10 bg-white/[0.02] flex items-center justify-between gap-2">
               <span className="font-mono text-[11px] font-semibold text-[#94A3B8]">
                 CODE DIRECTORY
               </span>
               <span className="font-mono text-[11px] text-[#64748B] tabular-nums">
-                Select any row to inspect
+                Tap any code to inspect
               </span>
             </div>
 
             <ul
               role="listbox"
               aria-label="Scooter error codes"
-              className="divide-y divide-[#E2EEFF]/8 max-h-[680px] overflow-y-auto"
+              className="divide-y divide-[#E2EEFF]/8 max-h-[420px] lg:max-h-[680px] overflow-y-auto"
             >
               {filteredCodes.map((entry) => {
                 const isSelected = entry.id === activeCode.id;
                 const sevMeta = ERROR_CODE_SEVERITY_META[entry.severity];
                 const subMeta = ERROR_CODE_SUBSYSTEM_META[entry.subsystem];
+                const isUnverified = getErrorCodeVerificationStatus(entry) === 'unverified';
                 return (
                   <li key={entry.id}>
                     <button
@@ -379,8 +503,10 @@ export function ErrorCodeDatabase({
                       </div>
 
                       <div className="min-w-0 flex-1 space-y-1">
-                        <div className="text-sm font-semibold text-[#F8FAFC] leading-snug line-clamp-1">
-                          {entry.title}
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-sm font-semibold text-[#F8FAFC] leading-snug line-clamp-1">
+                            {entry.title}
+                          </span>
                         </div>
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono text-[#94A3B8]">
                           <span className="text-[#CBD5E1]">{entry.brand}</span>
@@ -394,6 +520,12 @@ export function ErrorCodeDatabase({
                             />
                             {sevMeta.shortLabel}
                           </span>
+                          {isUnverified && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="text-amber-300 font-semibold">Unverified</span>
+                            </>
+                          )}
                         </div>
                       </div>
                     </button>
@@ -406,15 +538,32 @@ export function ErrorCodeDatabase({
           {/* Right Diagnostic Inspector Panel (7 cols) */}
           <div
             ref={inspectorRef}
-            className="lg:col-span-7 lg:sticky lg:top-24 rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 overflow-hidden"
+            className="lg:col-span-7 lg:sticky lg:top-24 rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 overflow-hidden scroll-mt-20"
           >
             {(() => {
               const sevMeta = ERROR_CODE_SEVERITY_META[activeCode.severity];
               const subMeta = ERROR_CODE_SUBSYSTEM_META[activeCode.subsystem];
+              const isUnverified = getErrorCodeVerificationStatus(activeCode) === 'unverified';
               return (
                 <>
                   {/* Inspector Header */}
                   <div className="p-5 sm:p-7 border-b border-[#E2EEFF]/10 space-y-4">
+                    <div className="flex items-center justify-between gap-2 lg:hidden pb-2 border-b border-[#E2EEFF]/10">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          directoryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                        }
+                        className="min-h-[36px] px-2.5 py-1 rounded-lg border border-[#E2EEFF]/14 text-xs font-medium text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                        Back to Code List
+                      </button>
+                      <span className="font-mono text-[11px] text-[#94A3B8]">
+                        {activeCode.brand}
+                      </span>
+                    </div>
+
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div className="space-y-2">
                         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs text-[#94A3B8]">
@@ -429,6 +578,18 @@ export function ErrorCodeDatabase({
                             />
                             {sevMeta.label}
                           </span>
+                          <span aria-hidden="true">·</span>
+                          {isUnverified ? (
+                            <span className="inline-flex items-center gap-1 text-amber-300 font-semibold">
+                              <FlaskConical className="w-3.5 h-3.5" aria-hidden="true" />
+                              Unverified / Community-Reported
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
+                              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                              Official Manual Verified
+                            </span>
+                          )}
                         </div>
 
                         <div className="flex flex-wrap items-baseline gap-3">

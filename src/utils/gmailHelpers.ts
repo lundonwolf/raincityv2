@@ -65,6 +65,7 @@ export function encodeMimeSubject(subject: string): string {
 
 export interface BuildGmailMessageInput {
   to: string;
+  cc?: string;
   subject: string;
   body: string;
   replyTo?: string;
@@ -89,17 +90,25 @@ export function buildGmailRawMessage(input: BuildGmailMessageInput): string {
     throw new Error('Email body cannot be empty.');
   }
 
-  const headers: string[] = [
-    `To: ${to}`,
+  const headers: string[] = [`To: ${to}`];
+
+  if (input.cc) {
+    const cleanCc = sanitizeEmailHeaderValue(input.cc, 120);
+    if (isValidGmailAddress(cleanCc) && cleanCc.toLowerCase() !== to.toLowerCase()) {
+      headers.push(`Cc: ${cleanCc}`);
+    }
+  }
+
+  if (input.replyTo && isValidGmailAddress(input.replyTo)) {
+    headers.push(`Reply-To: ${sanitizeEmailHeaderValue(input.replyTo, 120)}`);
+  }
+
+  headers.push(
     `Subject: ${subject}`,
     'MIME-Version: 1.0',
     'Content-Type: text/plain; charset="UTF-8"',
     'Content-Transfer-Encoding: 8bit',
-  ];
-
-  if (input.replyTo && isValidGmailAddress(input.replyTo)) {
-    headers.splice(1, 0, `Reply-To: ${sanitizeEmailHeaderValue(input.replyTo, 120)}`);
-  }
+  );
 
   const mimeMessage = `${headers.join('\r\n')}\r\n\r\n${normalizedBody.replace(/\n/g, '\r\n')}`;
   return toBase64Url(mimeMessage);

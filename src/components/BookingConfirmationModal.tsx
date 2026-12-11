@@ -20,18 +20,21 @@ import type { ConfirmationEmailApiResponse } from '../services/mailService';
 import {
   buildBookingConfirmationBundle,
   formatConfirmationTimestamp,
+  resolveAdminCopyEmail,
 } from '../utils/bookingConfirmation';
 import { formatBookingDate } from '../utils/bookingDates';
+import { isValidGmailAddress } from '../utils/gmailHelpers';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
 interface BookingConfirmationModalProps {
   booking: BookingRecord;
   settings: SiteSettings;
+  adminEmail?: string;
   saving: boolean;
   onClose: () => void;
   onTriggerConfirmationEmail: (
     booking: BookingRecord,
-    options: { setConfirmed: boolean; customNote: string },
+    options: { setConfirmed: boolean; customNote: string; ownerCopyEmail?: string },
   ) => Promise<ConfirmationEmailApiResponse>;
   onRecordConfirmation: (
     booking: BookingRecord,
@@ -46,11 +49,17 @@ interface BookingConfirmationModalProps {
 export function BookingConfirmationModal({
   booking,
   settings,
+  adminEmail = '',
   saving,
   onClose,
   onTriggerConfirmationEmail,
   onRecordConfirmation,
 }: BookingConfirmationModalProps) {
+  const defaultOwnerCopyEmail = useMemo(
+    () => resolveAdminCopyEmail(adminEmail, settings.email),
+    [adminEmail, settings.email],
+  );
+  const [ownerCopyEmail, setOwnerCopyEmail] = useState(defaultOwnerCopyEmail);
   const [customNote, setCustomNote] = useState('');
   const [previewMode, setPreviewMode] = useState<'email' | 'sms'>('email');
   const [setConfirmed, setSetConfirmed] = useState(booking.status === 'pending');
@@ -68,10 +77,17 @@ export function BookingConfirmationModal({
     });
   }, []);
 
+  useEffect(() => {
+    setOwnerCopyEmail(defaultOwnerCopyEmail);
+  }, [defaultOwnerCopyEmail]);
+
   const bundle = useMemo(
     () => buildBookingConfirmationBundle(booking, settings, customNote),
     [booking, settings, customNote],
   );
+
+  const cleanOwnerEmail = ownerCopyEmail.trim();
+  const hasValidOwnerCopy = Boolean(cleanOwnerEmail && isValidGmailAddress(cleanOwnerEmail));
 
   const handleConnectGmail = async () => {
     setConnectingGmail(true);
@@ -95,12 +111,17 @@ export function BookingConfirmationModal({
   };
 
   const handleConfirmAndSendViaGmail = async () => {
+    if (cleanOwnerEmail && !hasValidOwnerCopy) {
+      setApiError('Please enter a valid email address for your shop copy, or leave it blank.');
+      return;
+    }
     setSendingEmail(true);
     setApiError('');
     try {
       const res = await onTriggerConfirmationEmail(booking, {
         setConfirmed,
         customNote,
+        ownerCopyEmail: hasValidOwnerCopy ? cleanOwnerEmail : undefined,
       });
       setReceipt(res);
       setConfirmingSend(false);
@@ -195,11 +216,23 @@ export function BookingConfirmationModal({
         >
           <div className="flex items-center gap-2 font-semibold text-emerald-900">
             <MailCheck className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
-            <span>Confirmation Email Sent via Gmail</span>
+            <span>
+              {receipt.ownerCopyTo
+                ? 'Confirmation Emails Sent via Gmail (Customer + Your Copy)'
+                : 'Confirmation Email Sent via Gmail'}
+            </span>
           </div>
           <p className="font-mono text-[11px] text-emerald-800">
-            To: {receipt.to} · Gmail ID: {receipt.messageId}
+            Customer: {receipt.to} · Gmail ID: {receipt.messageId}
           </p>
+          {receipt.ownerCopyTo && (
+            <p className="font-mono text-[11px] text-emerald-800">
+              Your Copy: {receipt.ownerCopyTo} · Gmail ID: {receipt.ownerCopyMessageId}
+            </p>
+          )}
+          {receipt.ownerCopyWarning && (
+            <p className="text-amber-800 font-medium">{receipt.ownerCopyWarning}</p>
+          )}
           <p className="text-emerald-900">
             Sent {formatConfirmationTimestamp(receipt.acceptedAt)} and posted automatically to the
             customer&apos;s My Account timeline.
@@ -216,22 +249,40 @@ export function BookingConfirmationModal({
         </div>
       )}
 
-      {/* Optional Custom Arrival / Mechanic Note */}
-      <div className="space-y-1.5">
-        <label htmlFor="confirm-custom-note" className="text-xs font-semibold text-[#121214]">
-          Optional Personal Note for Rider (ETA, parking request, parts update)
-        </label>
-        <input
-          id="confirm-custom-note"
-          type="text"
-          value={customNote}
-          onChange={(e) => {
-            setCustomNote(e.target.value);
-            setConfirmingSend(false);
-          }}
-          placeholder="e.g. I will text 15 minutes before arrival. Please have your charger handy."
-          className="w-full min-h-[40px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm"
-        />
+      {/* Owner Copy Email + Optional Custom Arrival / Mechanic Note */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="space-y-1.5">
+          <label htmlFor="confirm-owner-email" className="text-xs font-semibold text-[#121214]">
+            Your Copy Email (Admin / Shop Inbox)
+          </label>
+          <input
+            id="confirm-owner-email"
+            type="email"
+            value={ownerCopyEmail}
+            onChange={(e) => {
+              setOwnerCopyEmail(e.target.value);
+              setConfirmingSend(false);
+            }}
+            placeholder="iglenn@raincityscooter.com"
+            className="w-full min-h-[40px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="confirm-custom-note" className="text-xs font-semibold text-[#121214]">
+            Optional Personal Note for Rider
+          </label>
+          <input
+            id="confirm-custom-note"
+            type="text"
+            value={customNote}
+            onChange={(e) => {
+              setCustomNote(e.target.value);
+              setConfirmingSend(false);
+            }}
+            placeholder="e.g. Texting 15 min before arrival."
+            className="w-full min-h-[40px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm"
+          />
+        </div>
       </div>
 
       {/* Preview Mode Switcher */}
@@ -278,8 +329,13 @@ export function BookingConfirmationModal({
             <>
               <div className="text-xs font-mono text-[#52525B] border-b border-black/8 pb-2 space-y-0.5">
                 <div>
-                  <strong className="text-[#121214]">To:</strong> {booking.contactEmail}
+                  <strong className="text-[#121214]">Customer To:</strong> {booking.contactEmail}
                 </div>
+                {hasValidOwnerCopy && (
+                  <div>
+                    <strong className="text-[#121214]">Your Copy To:</strong> {cleanOwnerEmail}
+                  </div>
+                )}
                 <div>
                   <strong className="text-[#121214]">Subject:</strong> {bundle.subject}
                 </div>
@@ -310,12 +366,20 @@ export function BookingConfirmationModal({
             <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
               <div id="gmail-confirm-send-title" className="font-semibold text-amber-950">
-                Confirm sending real email via Gmail?
+                {hasValidOwnerCopy
+                  ? 'Confirm sending both confirmation emails via Gmail?'
+                  : 'Confirm sending real email via Gmail?'}
               </div>
               <p className="text-amber-900 leading-relaxed">
-                This will immediately send an email from your connected Gmail account to{' '}
-                <strong>{booking.riderName}</strong> ({booking.contactEmail}) with subject{' '}
-                <strong>&ldquo;{bundle.subject}&rdquo;</strong>
+                This will immediately send confirmation emails from your connected Gmail account to{' '}
+                <strong>{booking.riderName}</strong> ({booking.contactEmail})
+                {hasValidOwnerCopy ? (
+                  <>
+                    {' '}
+                    and a shop copy to <strong>{cleanOwnerEmail}</strong>
+                  </>
+                ) : null}{' '}
+                with subject <strong>&ldquo;{bundle.subject}&rdquo;</strong>
                 {setConfirmed ? ' and mark this booking as Confirmed' : ''}.
               </p>
             </div>
@@ -332,7 +396,11 @@ export function BookingConfirmationModal({
               ) : (
                 <Send className="w-3.5 h-3.5" aria-hidden="true" />
               )}
-              {sendingEmail ? 'Sending via Gmail...' : 'Confirm & Send Email'}
+              {sendingEmail
+                ? 'Sending via Gmail...'
+                : hasValidOwnerCopy
+                  ? 'Confirm & Send Both Emails'
+                  : 'Confirm & Send Email'}
             </button>
             <button
               type="button"

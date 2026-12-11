@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Search,
   Share2,
+  Sliders,
   Wrench,
   X,
 } from 'lucide-react';
@@ -23,8 +24,10 @@ import {
   type BlogPostRecord,
 } from '../utils/blogUtils';
 import type { ErrorCodeRecord } from '../utils/errorCodeDb';
+import { P_SETTINGS_CATALOG } from '../utils/pSettingsDb';
 import { BlogArticleBody } from './BlogArticleBody';
 import { ErrorCodeDatabase } from './ErrorCodeDatabase';
+import { PSettingsDatabase } from './PSettingsDatabase';
 
 interface BlogSectionProps {
   posts: BlogPostRecord[];
@@ -76,8 +79,10 @@ export function BlogSection({
   onNavigate,
 }: BlogSectionProps) {
   const isErrorCodeRoute = activeSlug === 'error-codes';
-  const [activeMode, setActiveMode] = useState<'articles' | 'codes'>(() =>
-    isErrorCodeRoute ? 'codes' : 'articles',
+  const isPSettingsRoute = activeSlug === 'p-settings';
+  const isDatabaseRoute = isErrorCodeRoute || isPSettingsRoute;
+  const [activeMode, setActiveMode] = useState<'articles' | 'codes' | 'p-settings'>(() =>
+    isErrorCodeRoute ? 'codes' : isPSettingsRoute ? 'p-settings' : 'articles',
   );
   const [initialCodeLookup, setInitialCodeLookup] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<BlogCategory | 'all'>('all');
@@ -87,8 +92,10 @@ export function BlogSection({
   useEffect(() => {
     if (activeSlug === 'error-codes') {
       setActiveMode('codes');
+    } else if (activeSlug === 'p-settings') {
+      setActiveMode('p-settings');
     } else if (!activeSlug) {
-      // Preserve user's chosen tab on /blog unless explicitly routed
+      setActiveMode('articles');
     }
   }, [activeSlug]);
 
@@ -103,9 +110,9 @@ export function BlogSection({
   );
 
   const activePost = useMemo(() => {
-    if (!activeSlug || isErrorCodeRoute) return null;
+    if (!activeSlug || isDatabaseRoute) return null;
     return publishedPosts.find((p) => p.slug === activeSlug || p.id === activeSlug) ?? null;
-  }, [publishedPosts, activeSlug, isErrorCodeRoute]);
+  }, [publishedPosts, activeSlug, isDatabaseRoute]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<BlogCategory | 'all', number> = {
@@ -160,8 +167,8 @@ export function BlogSection({
     }
   };
 
-  // Single post reader view (/blog/:slug, excluding /blog/error-codes)
-  if (activeSlug && !isErrorCodeRoute) {
+  // Single post reader view (/blog/:slug, excluding /blog/error-codes and /blog/p-settings)
+  if (activeSlug && !isDatabaseRoute) {
     if (!activePost) {
       return (
         <section aria-labelledby="blog-missing-heading" className="py-16 sm:py-24">
@@ -456,12 +463,16 @@ export function BlogSection({
               >
                 {activeMode === 'codes'
                   ? 'Electric Scooter Error Code Database.'
-                  : 'Field Notes, Error Codes & Service Manuals.'}
+                  : activeMode === 'p-settings'
+                    ? 'Model-Specific P-Settings & Activation Guide.'
+                    : 'Field Notes, Error Codes & Service Manuals.'}
               </h1>
               <p className="text-sm sm:text-base text-[#94A3B8] leading-relaxed">
                 {activeMode === 'codes'
-                  ? 'Look up dashboard fault codes by number, brand, scooter model, or subsystem with step-by-step bench checks and repair guidance.'
-                  : 'Real Seattle mobile repair write-ups, dashboard fault code lookups, torque and tire PSI references, and wet-weather care guides straight from our workbench.'}
+                  ? 'Look up official and community-reported dashboard fault codes by number, brand, scooter model, or subsystem with step-by-step bench checks.'
+                  : activeMode === 'p-settings'
+                    ? 'Select your scooter or display platform to see exact P-Mode activation steps first, followed by every P-code, default value, and safe tuning range.'
+                    : 'Real Seattle mobile repair write-ups, dashboard fault code lookups, model P-settings, torque specs, and wet-weather care guides straight from our workbench.'}
               </p>
             </div>
 
@@ -469,7 +480,7 @@ export function BlogSection({
             <div
               role="tablist"
               aria-label="Blog section views"
-              className="flex flex-wrap sm:inline-flex items-center gap-1.5 p-1.5 rounded-xl bg-canvas-elevated border border-[#E2EEFF]/12 w-full sm:w-auto self-start lg:self-end shrink-0"
+              className="grid grid-cols-1 sm:inline-flex items-center gap-1.5 p-1.5 rounded-xl bg-canvas-elevated border border-[#E2EEFF]/12 w-full sm:w-auto self-start lg:self-end shrink-0"
             >
               <button
                 type="button"
@@ -477,9 +488,9 @@ export function BlogSection({
                 aria-selected={activeMode === 'articles'}
                 onClick={() => {
                   setActiveMode('articles');
-                  if (isErrorCodeRoute) onNavigate('/blog');
+                  if (isDatabaseRoute) onNavigate('/blog');
                 }}
-                className={`flex-1 sm:flex-none justify-center min-h-[42px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
+                className={`justify-center min-h-[42px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
                   activeMode === 'articles'
                     ? 'bg-accent text-white'
                     : 'text-[#94A3B8] hover:text-[#EEF4FF]'
@@ -496,7 +507,7 @@ export function BlogSection({
                   setActiveMode('codes');
                   if (!isErrorCodeRoute) onNavigate('/blog/error-codes');
                 }}
-                className={`flex-1 sm:flex-none justify-center min-h-[42px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
+                className={`justify-center min-h-[42px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
                   activeMode === 'codes'
                     ? 'bg-accent text-white'
                     : 'text-[#94A3B8] hover:text-[#EEF4FF]'
@@ -504,6 +515,23 @@ export function BlogSection({
               >
                 <Cpu className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Error Codes ({publishedErrorCodes.length})</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeMode === 'p-settings'}
+                onClick={() => {
+                  setActiveMode('p-settings');
+                  if (!isPSettingsRoute) onNavigate('/blog/p-settings');
+                }}
+                className={`justify-center min-h-[42px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
+                  activeMode === 'p-settings'
+                    ? 'bg-accent text-white'
+                    : 'text-[#94A3B8] hover:text-[#EEF4FF]'
+                }`}
+              >
+                <Sliders className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>P-Settings ({P_SETTINGS_CATALOG.length})</span>
               </button>
             </div>
           </div>
@@ -514,7 +542,7 @@ export function BlogSection({
               <div
                 role="group"
                 aria-label="Filter posts by category"
-                className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-canvas-elevated border border-[#E2EEFF]/10"
+                className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 p-1 rounded-xl bg-canvas-elevated border border-[#E2EEFF]/10 overflow-x-auto sm:overflow-visible"
               >
                 <button
                   type="button"
@@ -593,7 +621,12 @@ export function BlogSection({
           />
         ) : null}
 
-        {/* Mode 2: Workshop Articles */}
+        {/* Mode 2: Model-Specific P-Settings Database */}
+        {activeMode === 'p-settings' ? (
+          <PSettingsDatabase settings={settings} onNavigate={onNavigate} />
+        ) : null}
+
+        {/* Mode 3: Workshop Articles */}
         {activeMode === 'articles' && (
           <>
 

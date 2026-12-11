@@ -118,7 +118,7 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
             const isActive = link.matchRoutes
               ? link.matchRoutes.includes(currentRoute)
               : link.route === '/blog'
-                ? isBlogRoute(currentRoute)
+                ? currentRoute === '/blog'
                 : currentRoute === link.route;
             return (
               <a
@@ -133,6 +133,24 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
               </a>
             );
           })}
+          <a
+            href="/blog/error-codes"
+            onClick={(e) => handleLinkClick(e, '/blog/error-codes')}
+            className={`min-h-[44px] flex items-center text-sm font-medium ${
+              currentRoute === '/blog/error-codes' ? 'text-accent-soft' : 'text-[#CBD5E1]'
+            }`}
+          >
+            Error Code Database
+          </a>
+          <a
+            href="/blog/p-settings"
+            onClick={(e) => handleLinkClick(e, '/blog/p-settings')}
+            className={`min-h-[44px] flex items-center text-sm font-medium ${
+              currentRoute === '/blog/p-settings' ? 'text-accent-soft' : 'text-[#CBD5E1]'
+            }`}
+          >
+            P-Settings Guide
+          </a>
         </nav>
       )}
     </header>

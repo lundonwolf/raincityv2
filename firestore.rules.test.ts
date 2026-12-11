@@ -155,6 +155,7 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   // 19. Error Code Database isolates drafts strictly to verified admins, enforces strict schema, and locks id/createdAt
   assert.ok(rules.includes('function isValidErrorCodeEntry('));
   assert.ok(rules.includes("'motor-hall'") && rules.includes("'battery-bms'") && rules.includes("'dashboard-comm'"));
+  assert.ok(rules.includes("'verificationStatus'") && rules.includes("'unverified'"));
   assert.match(rules, /match \/errorCodes\/\{codeId\}[\s\S]*allow get: if isValidId\(codeId\) && \(\s*\(resource != null && existing\(\)\.status == 'published'\)\s*\|\| isAdmin\(\)\s*\);/);
   assert.match(rules, /match \/errorCodes\/\{codeId\}[\s\S]*allow list: if resource\.data\.status == 'published' \|\| isAdmin\(\);/);
   assert.match(rules, /match \/errorCodes\/\{codeId\}[\s\S]*allow create: if isVerifiedUser\(\) && isValidId\(codeId\)[\s\S]*isValidErrorCodeEntry\(incoming\(\)\)[\s\S]*incoming\(\)\.createdAt == request\.time[\s\S]*isAdmin\(\);/);

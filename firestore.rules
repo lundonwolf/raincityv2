@@ -554,8 +554,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'code', 'brand', 'title', 'subsystem', 'severity', 'models',
           'beepPattern', 'summary', 'symptoms', 'causes', 'fixGuide',
-          'estimatedRepair', 'relatedBlogSlug', 'status', 'updatedAtLabel',
-          'createdAt', 'updatedAt'
+          'estimatedRepair', 'relatedBlogSlug', 'status', 'verificationStatus',
+          'updatedAtLabel', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && data.id.size() >= 2 && data.id.size() <= 80
@@ -573,6 +573,7 @@ service cloud.firestore {
         && isOptionalString(data.estimatedRepair, 80)
         && isOptionalString(data.relatedBlogSlug, 80)
         && data.status in ['published', 'draft']
+        && (!('verificationStatus' in data) || data.verificationStatus in ['verified', 'unverified'])
         && isValidDateKey(data.updatedAtLabel)
         && data.createdAt is timestamp
         && data.updatedAt == request.time;
@@ -896,8 +897,8 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'code', 'brand', 'title', 'subsystem', 'severity', 'models',
           'beepPattern', 'summary', 'symptoms', 'causes', 'fixGuide',
-          'estimatedRepair', 'relatedBlogSlug', 'status', 'updatedAtLabel',
-          'updatedAt'
+          'estimatedRepair', 'relatedBlogSlug', 'status', 'verificationStatus',
+          'updatedAtLabel', 'updatedAt'
         ])
         && isAdmin();
       allow delete: if isVerifiedUser() && isValidId(codeId) && isAdmin();

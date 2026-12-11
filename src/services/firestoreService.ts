@@ -1806,6 +1806,7 @@ function mapErrorCodeDoc(docSnap: QueryDocumentSnapshot): ErrorCodeRecord {
     estimatedRepair: typeof d.estimatedRepair === 'string' ? d.estimatedRepair : '',
     relatedBlogSlug: sanitizeRelatedBlogSlug(typeof d.relatedBlogSlug === 'string' ? d.relatedBlogSlug : ''),
     status,
+    verificationStatus: d.verificationStatus === 'unverified' ? 'unverified' : 'verified',
     updatedAtLabel:
       typeof d.updatedAtLabel === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.updatedAtLabel)
         ? d.updatedAtLabel
@@ -1894,6 +1895,7 @@ export async function saveErrorCodeEntry(draft: ErrorCodeDraftInput): Promise<Er
         estimatedRepair: normalized.estimatedRepair,
         relatedBlogSlug: normalized.relatedBlogSlug,
         status: normalized.status,
+        verificationStatus: normalized.verificationStatus === 'unverified' ? 'unverified' : 'verified',
         updatedAtLabel: normalized.updatedAtLabel,
         updatedAt: serverTimestamp(),
       });
@@ -1914,6 +1916,7 @@ export async function saveErrorCodeEntry(draft: ErrorCodeDraftInput): Promise<Er
         estimatedRepair: normalized.estimatedRepair,
         relatedBlogSlug: normalized.relatedBlogSlug,
         status: normalized.status,
+        verificationStatus: normalized.verificationStatus === 'unverified' ? 'unverified' : 'verified',
         updatedAtLabel: normalized.updatedAtLabel,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -1983,6 +1986,7 @@ export async function seedStarterErrorCodesToFirestore(): Promise<number> {
         estimatedRepair: entry.estimatedRepair,
         relatedBlogSlug: entry.relatedBlogSlug,
         status: entry.status,
+        verificationStatus: entry.verificationStatus === 'unverified' ? 'unverified' : 'verified',
         updatedAtLabel: entry.updatedAtLabel,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),

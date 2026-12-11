@@ -18,6 +18,8 @@ export type ErrorCodeSubsystem =
 
 export type ErrorCodeStatus = 'published' | 'draft';
 
+export type ErrorCodeVerificationStatus = 'verified' | 'unverified';
+
 export type ErrorCodeSortKey = 'code' | 'brand' | 'severity' | 'updated';
 
 export interface ErrorCodeRecord {
@@ -36,6 +38,7 @@ export interface ErrorCodeRecord {
   estimatedRepair: string;
   relatedBlogSlug: string;
   status: ErrorCodeStatus;
+  verificationStatus?: ErrorCodeVerificationStatus;
   updatedAtLabel: string;
   createdAtIso?: string;
   updatedAtIso?: string;
@@ -57,6 +60,7 @@ export interface ErrorCodeDraftInput {
   estimatedRepair?: string;
   relatedBlogSlug?: string;
   status: ErrorCodeStatus;
+  verificationStatus?: ErrorCodeVerificationStatus;
   updatedAtLabel?: string;
 }
 
@@ -71,6 +75,7 @@ export interface ErrorCodeFilterOptions {
   subsystem?: ErrorCodeSubsystem | 'all';
   severity?: ErrorCodeSeverity | 'all';
   status?: ErrorCodeStatus | 'all';
+  verification?: ErrorCodeVerificationStatus | 'all';
   query?: string;
   sortBy?: ErrorCodeSortKey;
 }
@@ -124,6 +129,10 @@ export const ERROR_CODE_BRANDS: readonly string[] = [
   'FluidFreeRide',
   'EMOVE / Voro',
   'NAMI',
+  'Kukirin / Kugoo',
+  'Unagi',
+  'Okai',
+  'Joyor / Varla',
 ];
 
 export const ALL_ERROR_CODE_SUBSYSTEMS: readonly ErrorCodeSubsystem[] = [
@@ -304,6 +313,12 @@ export function isErrorCodeSeverity(value: unknown): value is ErrorCodeSeverity 
   return typeof value === 'string' && (ALL_ERROR_CODE_SEVERITIES as readonly string[]).includes(value);
 }
 
+export function getErrorCodeVerificationStatus(
+  entry: Pick<ErrorCodeRecord, 'verificationStatus'>,
+): ErrorCodeVerificationStatus {
+  return entry.verificationStatus === 'unverified' ? 'unverified' : 'verified';
+}
+
 export function normalizeErrorCodeLabel(raw: string): string {
   return raw.trim().replace(/\s+/g, ' ').slice(0, ERROR_CODE_FIELD_LIMITS.codeMax);
 }
@@ -399,6 +414,7 @@ export function filterErrorCodes(
     subsystem = 'all',
     severity = 'all',
     status = 'all',
+    verification = 'all',
     query = '',
     sortBy = 'code',
   } = options;
@@ -409,6 +425,7 @@ export function filterErrorCodes(
 
   const filtered = entries.filter((entry) => {
     if (status !== 'all' && entry.status !== status) return false;
+    if (verification !== 'all' && getErrorCodeVerificationStatus(entry) !== verification) return false;
     if (brand !== 'all' && entry.brand.toLowerCase() !== brand.toLowerCase()) return false;
     if (subsystem !== 'all' && entry.subsystem !== subsystem) return false;
     if (severity !== 'all' && entry.severity !== severity) return false;
@@ -511,6 +528,8 @@ export function validateErrorCodeDraft(input: ErrorCodeDraftInput): ErrorCodeVal
   const subsystem = isErrorCodeSubsystem(input.subsystem) ? input.subsystem : 'other';
   const severity = isErrorCodeSeverity(input.severity) ? input.severity : 'high';
   const status: ErrorCodeStatus = input.status === 'draft' ? 'draft' : 'published';
+  const verificationStatus: ErrorCodeVerificationStatus =
+    input.verificationStatus === 'unverified' ? 'unverified' : 'verified';
   const beepPattern = (input.beepPattern || '').trim().slice(0, ERROR_CODE_FIELD_LIMITS.beepPatternMax);
   const summary = (input.summary || '').trim().slice(0, ERROR_CODE_FIELD_LIMITS.summaryMax);
   const symptoms = (input.symptoms || '').trim().slice(0, ERROR_CODE_FIELD_LIMITS.symptomsMax);
@@ -578,6 +597,7 @@ export function validateErrorCodeDraft(input: ErrorCodeDraftInput): ErrorCodeVal
       estimatedRepair,
       relatedBlogSlug,
       status,
+      verificationStatus,
       updatedAtLabel,
     },
   };

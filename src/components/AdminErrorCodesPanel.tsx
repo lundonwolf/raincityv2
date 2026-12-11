@@ -46,6 +46,7 @@ import {
   buildFormattedFixGuideFromFields,
   filterErrorCodes,
   getErrorCodeBrandStats,
+  getErrorCodeVerificationStatus,
   inferErrorCodeSeverity,
   inferErrorCodeSubsystem,
   parseBulkErrorCodesInput,
@@ -55,6 +56,7 @@ import {
   type ErrorCodeSeverity,
   type ErrorCodeStatus,
   type ErrorCodeSubsystem,
+  type ErrorCodeVerificationStatus,
 } from '../utils/errorCodeDb';
 import { validateClientImageFile } from '../utils/heroImage';
 import { BlogArticleBody } from './BlogArticleBody';
@@ -87,6 +89,7 @@ interface SingleEditorState {
   estimatedRepair: string;
   relatedBlogSlug: string;
   status: ErrorCodeStatus;
+  verificationStatus: ErrorCodeVerificationStatus;
   updatedAtLabel: string;
 }
 
@@ -124,6 +127,7 @@ function createBlankSingleEditor(keepBrand = 'Segway / Ninebot', keepModelsRaw =
     estimatedRepair: '30–45 min · On-site',
     relatedBlogSlug: '',
     status: 'published',
+    verificationStatus: 'verified',
     updatedAtLabel: getTodayDateKey(),
   };
 }
@@ -146,6 +150,7 @@ function createEditorFromRecord(entry: ErrorCodeRecord): SingleEditorState {
     estimatedRepair: entry.estimatedRepair,
     relatedBlogSlug: entry.relatedBlogSlug,
     status: entry.status,
+    verificationStatus: getErrorCodeVerificationStatus(entry),
     updatedAtLabel: entry.updatedAtLabel,
   };
 }
@@ -397,6 +402,7 @@ export function AdminErrorCodesPanel({
       estimatedRepair: singleEditor.estimatedRepair,
       relatedBlogSlug: singleEditor.relatedBlogSlug,
       status: options?.overrideStatus ?? singleEditor.status,
+      verificationStatus: singleEditor.verificationStatus,
       updatedAtLabel: getTodayDateKey(),
     };
 
@@ -837,9 +843,9 @@ export function AdminErrorCodesPanel({
             </div>
           </div>
 
-          {/* Models & Related Post */}
+          {/* Models, Verification Source & Related Post */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-            <div className="md:col-span-8 space-y-1.5">
+            <div className="md:col-span-5 space-y-1.5">
               <label className="text-xs font-medium text-[#E2E8F0]">
                 Applicable Scooter Models (comma-separated)
               </label>
@@ -852,6 +858,23 @@ export function AdminErrorCodesPanel({
                 placeholder="Ninebot Max G30P, Max G30LP, Max G2, F40"
                 className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
               />
+            </div>
+
+            <div className="md:col-span-3 space-y-1.5">
+              <label className="text-xs font-medium text-[#E2E8F0]">Verification Source</label>
+              <select
+                value={singleEditor.verificationStatus}
+                onChange={(e) =>
+                  setSingleEditor((prev) => ({
+                    ...prev,
+                    verificationStatus: e.target.value as ErrorCodeVerificationStatus,
+                  }))
+                }
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+              >
+                <option value="verified">Official Manual (Verified)</option>
+                <option value="unverified">Unverified / Community-Reported</option>
+              </select>
             </div>
 
             <div className="md:col-span-4 space-y-1.5">
@@ -1677,6 +1700,12 @@ export function AdminErrorCodesPanel({
                       >
                         {entry.status === 'published' ? 'Published' : 'Draft'}
                       </span>
+                      {getErrorCodeVerificationStatus(entry) === 'unverified' && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-amber-300 font-semibold">Unverified</span>
+                        </>
+                      )}
                     </div>
                     <h4 className="text-sm font-semibold text-[#F4F4F0] truncate">
                       {entry.title}

@@ -373,6 +373,8 @@ export default function App() {
             services={services}
             settings={settings}
             codeSnippets={codeSnippets}
+            blogPosts={blogPosts}
+            errorCodes={errorCodes}
             selectedServiceIds={selectedServiceIds}
             activeCategory={activeServiceCategory}
             onSelectCategory={setActiveServiceCategory}

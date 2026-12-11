@@ -95,3 +95,93 @@ export function formatConfirmationTimestamp(iso?: string): string {
     minute: '2-digit',
   });
 }
+
+const SIMPLE_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function cleanSingleEmail(value?: string | null): string {
+  const trimmed = (value ?? '').trim();
+  if (!trimmed || /[\r\n]/.test(trimmed)) return '';
+  return SIMPLE_EMAIL_REGEX.test(trimmed) ? trimmed : '';
+}
+
+/**
+ * Resolves the shop/admin email address that should receive a copy of every
+ * booking confirmation email. Prioritizes the signed-in admin Google email
+ * (e.g. iglenn@raincityscooter.com) and falls back to site settings email.
+ */
+export function resolveAdminCopyEmail(
+  signedInAdminEmail?: string | null,
+  settingsEmail?: string | null,
+): string {
+  return cleanSingleEmail(signedInAdminEmail) || cleanSingleEmail(settingsEmail);
+}
+
+/**
+ * Returns true when a booking status change transitions INTO `confirmed`
+ * from a different status, triggering the confirmation email flow.
+ */
+export function shouldPromptAutoConfirmationEmail(
+  previousStatus: string | undefined,
+  nextStatus: string,
+): boolean {
+  return nextStatus === 'confirmed' && previousStatus !== 'confirmed';
+}
+
+export interface OwnerConfirmationEmailBundle {
+  subject: string;
+  emailBody: string;
+}
+
+/**
+ * Builds the shop/admin copy confirmation email sent directly to the business
+ * owner's inbox with full rider contact details, address, and mechanic notes.
+ */
+export function buildOwnerBookingConfirmationBundle(
+  booking: BookingRecord,
+  settings: SiteSettings,
+  customNote = '',
+): OwnerConfirmationEmailBundle {
+  const cleanNote = customNote.trim();
+  const servicesList =
+    booking.serviceTitles.length > 0 ? booking.serviceTitles.join(', ') : 'Mobile Scooter Service';
+  const dateDisplay = formatBookingDate(booking.bookingDate, booking.preferredDay);
+
+  const subject = `Admin Copy · Booking Confirmed · ${booking.referenceId} (${booking.riderName})`;
+
+  const lines = [
+    `Booking Confirmed — Shop Dispatch Copy (${settings.businessName})`,
+    '',
+    `Booking Reference: ${booking.referenceId}`,
+    `Scheduled Date & Window: ${dateDisplay} · ${booking.preferredWindow}`,
+    `Customer: ${booking.riderName}`,
+    `Customer Email: ${booking.contactEmail}`,
+    `Customer Phone: ${booking.contactPhone}`,
+    `Service Address: ${booking.address}`,
+    `Scooter Model: ${booking.scooterModel}`,
+    `Requested Services: ${servicesList}`,
+    `Estimated Labor: ${booking.estimatedLaborLabel} (${booking.estimatedMinutes} min)`,
+  ];
+
+  if (booking.notes.trim()) {
+    lines.push('', `Rider Notes: ${booking.notes.trim()}`);
+  }
+
+  if (cleanNote) {
+    lines.push('', `Mechanic Note Sent to Rider: ${cleanNote}`);
+  }
+
+  if (booking.adminNotes.trim()) {
+    lines.push('', `Internal Admin Notes:\n${booking.adminNotes.trim()}`);
+  }
+
+  lines.push(
+    '',
+    `A separate confirmation email was also sent to ${booking.contactEmail}. Reply directly to this email to message the rider.`,
+  );
+
+  return {
+    subject,
+    emailBody: lines.join('\n'),
+  };
+}
+
