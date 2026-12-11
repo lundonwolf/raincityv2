@@ -313,12 +313,10 @@ service cloud.firestore {
     }
 
     function isValidFontOptionId(val) {
-      return val is string && val in [
-        'oxanium', 'orbitron', 'doto', 'chakra-petch', 'audiowide',
-        'share-tech-mono', 'vt323', 'silkscreen',
-        'plus-jakarta-sans', 'outfit', 'manrope', 'dm-sans', 'rajdhani',
-        'jetbrains-mono', 'space-mono', 'ibm-plex-mono'
-      ];
+      return val is string
+        && val.size() >= 2
+        && val.size() <= 40
+        && val.matches('^[a-z0-9]+(-[a-z0-9]+)*$');
     }
 
     function isValidSiteSettingsTypography(data) {

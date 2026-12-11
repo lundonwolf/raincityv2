@@ -2,28 +2,23 @@ import { useEffect } from 'react';
 import { Check, RotateCcw, Sparkles, Type } from 'lucide-react';
 import {
   DEFAULT_TYPOGRAPHY_SETTINGS,
+  FONT_CATEGORIES,
   FONT_OPTIONS,
   TYPOGRAPHY_ELEMENT_SLOTS,
   TYPOGRAPHY_PRESETS,
   loadAllFontOptionsForPreview,
   resolveFontOption,
-  type FontCategory,
   type FontOptionId,
   type TypographySettings,
   type TypographySlotKey,
 } from '../utils/typographySettings';
+import { FontDropdown } from './FontDropdown';
 
 interface AdminTypographyPickerProps {
   value: TypographySettings;
   businessName: string;
   onChange: (next: TypographySettings) => void;
 }
-
-const FONT_GROUPS: { category: FontCategory; label: string }[] = [
-  { category: 'digital', label: 'Digital / Display' },
-  { category: 'sans', label: 'Clean Modern Sans' },
-  { category: 'mono', label: 'Monospace & Code' },
-];
 
 function areTypographyEqual(a: TypographySettings, b: TypographySettings): boolean {
   return (
@@ -91,11 +86,12 @@ export function AdminTypographyPicker({
             </span>
             <div>
               <h3 className="text-sm font-bold text-[#121214]">
-                Element Font Picker & Digital Typography
+                Element Font Picker · {FONT_OPTIONS.length} Fonts across {FONT_CATEGORIES.length}{' '}
+                Styles
               </h3>
               <p className="text-xs text-[#52525B]">
-                Choose a font for every element class (H1–H4, paragraphs, live clock time, brand
-                wordmark, mono codes, and buttons). Changes preview live site-wide until published.
+                Open any dropdown to search, filter by style, and preview every font in its actual
+                typeface. Changes preview live site-wide until published.
               </p>
             </div>
           </div>
@@ -116,7 +112,7 @@ export function AdminTypographyPicker({
             <Sparkles className="w-3 h-3 text-accent" aria-hidden="true" />
             Quick Typography Presets
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5">
             {TYPOGRAPHY_PRESETS.map((preset) => {
               const isSelected = areTypographyEqual(value, preset.settings);
               return (
@@ -125,34 +121,34 @@ export function AdminTypographyPicker({
                   type="button"
                   onClick={() => onChange({ ...preset.settings })}
                   aria-pressed={isSelected}
-                  className={`text-left rounded-[12px] p-3 border transition-all cursor-pointer ${
+                  className={`text-left rounded-[12px] p-3 border transition-all cursor-pointer flex flex-col justify-between ${
                     isSelected
                       ? 'bg-white border-accent ring-2 ring-accent/25 shadow-sm'
                       : 'bg-white/80 border-black/10 hover:bg-white hover:border-black/25'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span
-                      className="text-xs font-bold text-[#121214] truncate"
-                      style={{ fontFamily: resolveFontOption(preset.settings.h1Font).cssFamily }}
-                    >
-                      {preset.name}
-                    </span>
-                    {isSelected && (
-                      <Check className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
-                    )}
+                  <div>
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span
+                        className="text-xs font-bold text-[#121214] truncate"
+                        style={{ fontFamily: resolveFontOption(preset.settings.h1Font).cssFamily }}
+                      >
+                        {preset.name}
+                      </span>
+                      {isSelected && (
+                        <Check className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
+                      )}
+                    </div>
+                    <p className="text-[11px] text-[#52525B] leading-snug mt-1">{preset.tagline}</p>
                   </div>
-                  <p className="text-[11px] text-[#52525B] leading-snug mt-1">{preset.tagline}</p>
-                  <div
-                    className="mt-2 pt-2 border-t border-black/8 flex items-center justify-between text-[11px] text-[#18181B]"
-                  >
+                  <div className="mt-2 pt-2 border-t border-black/8 flex items-center justify-between text-[11px] text-[#18181B]">
                     <span
                       style={{ fontFamily: resolveFontOption(preset.settings.timeFont).cssFamily }}
                       className="font-semibold tabular-nums"
                     >
                       09:42
                     </span>
-                    <span className="font-mono text-[10px] text-[#71717A]">
+                    <span className="font-mono text-[10px] text-[#71717A] truncate ml-2">
                       {resolveFontOption(preset.settings.h1Font).name}
                     </span>
                   </div>
@@ -272,39 +268,31 @@ export function AdminTypographyPicker({
       </div>
 
       {/* Bulk Shortcut for All Headings */}
-      <div className="rounded-[14px] bg-white border border-black/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-[14px] bg-white border border-black/10 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="text-xs font-bold text-[#121214]">
             Quick Sync: Set All Headings (H1–H4) Together
           </div>
           <p className="text-[11px] text-[#52525B]">
-            Apply one typeface across H1, H2, H3, and H4 at once, or fine-tune each level below.
+            Pick one font for H1, H2, H3, and H4 at once, or fine-tune each heading individually
+            below.
           </p>
         </div>
-        <select
-          aria-label="Set all headings H1 through H4"
-          value={allHeadingsSame ? value.h1Font : ''}
-          onChange={(e) => {
-            if (e.target.value) {
-              handleApplyAllHeadings(e.target.value as FontOptionId);
-            }
-          }}
-          className="min-h-[38px] px-3 rounded-[10px] bg-[#F7F7F5] border border-black/15 text-xs font-semibold text-[#121214] cursor-pointer"
-        >
-          {!allHeadingsSame && <option value="">Mixed (custom per heading)</option>}
-          {FONT_GROUPS.map((group) => (
-            <optgroup key={group.category} label={group.label}>
-              {FONT_OPTIONS.filter((f) => f.category === group.category).map((font) => (
-                <option key={font.id} value={font.id}>
-                  {font.name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
+        <div className="w-full sm:w-[280px] shrink-0">
+          <FontDropdown
+            id="font-sync-all-headings"
+            ariaLabel="Set all headings H1 through H4"
+            value={allHeadingsSame ? value.h1Font : ''}
+            placeholderLabel="Mixed (custom per heading)"
+            samplePreview="H1–H4"
+            compact
+            align="right"
+            onChange={handleApplyAllHeadings}
+          />
+        </div>
       </div>
 
-      {/* Per-Element-Class Font Selectors */}
+      {/* Per-Element-Class Live-Preview Font Selectors */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
         {TYPOGRAPHY_ELEMENT_SLOTS.map((slot) => {
           const activeFont = resolveFontOption(value[slot.key]);
@@ -329,22 +317,13 @@ export function AdminTypographyPicker({
                   </span>
                 </div>
 
-                <select
+                <FontDropdown
                   id={selectId}
+                  ariaLabel={`${slot.label} font`}
                   value={activeFont.id}
-                  onChange={(e) => handleSlotChange(slot.key, e.target.value as FontOptionId)}
-                  className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F7F7F5] border border-black/15 text-sm font-medium text-[#121214] cursor-pointer focus:border-accent focus:outline-none"
-                >
-                  {FONT_GROUPS.map((group) => (
-                    <optgroup key={group.category} label={group.label}>
-                      {FONT_OPTIONS.filter((f) => f.category === group.category).map((font) => (
-                        <option key={font.id} value={font.id}>
-                          {font.name} — {font.categoryLabel}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
+                  samplePreview={slot.dropdownSample}
+                  onChange={(fontId) => handleSlotChange(slot.key, fontId)}
+                />
               </div>
 
               {/* Per-Element Live Mini Preview */}

@@ -123,7 +123,7 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
       rules.includes("'volt-cobalt'") &&
       rules.includes("'h1Font'") &&
       rules.includes("'timeFont'") &&
-      rules.includes("'orbitron'"),
+      rules.includes('^[a-z0-9]+(-[a-z0-9]+)*$'),
   );
 
   // 17. Blog / Workshop Log posts isolate drafts strictly to verified admins, enforce strict schema, and lock id/createdAt
