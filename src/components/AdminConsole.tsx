@@ -90,6 +90,8 @@ import {
 } from '../utils/bookingConfirmation';
 import {
   formatBookingDate,
+  getBookingDateBadgeParts,
+  getTodayPacificDateKey,
   getWeekdayNameFromDateKey,
   normalizeBlackoutDates,
 } from '../utils/bookingDates';
@@ -100,7 +102,11 @@ import {
   WORKFLOW_STATUS_STEPS,
   canTransitionBookingStatus,
   isActiveBookingStatus,
+  isBookingCardExpanded,
+  isClosedBookingStatus,
   partitionBookingsForAdminList,
+  toggleExpandAllBookings,
+  toggleExpandedBookingId,
 } from '../utils/bookingStatus';
 import {
   buildEffectiveOccupiedSlotMap,
@@ -192,6 +198,8 @@ export function AdminConsole({
   const [gmailToken, setGmailToken] = useState<string | null>(null);
   const [connectingGmail, setConnectingGmail] = useState(false);
   const [archiveExpanded, setArchiveExpanded] = useState(false);
+  const [expandedBookingIds, setExpandedBookingIds] = useState<string[]>([]);
+  const todayDateKey = useMemo(() => getTodayPacificDateKey(), []);
   const [pendingConfirmEmailAction, setPendingConfirmEmailAction] = useState<{
     booking: BookingRecord;
     source: 'quick' | 'edit' | 'messages';
@@ -1705,20 +1713,51 @@ export function AdminConsole({
               </div>
             ) : (
               <div className="space-y-3">
-                {/* Bulk Selection Bar */}
+                {/* Bulk Selection & Expand/Collapse Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-[#141418] border border-white/10 px-4 py-2.5">
-                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#D4D4D8] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={
-                        filteredBookings.length > 0 &&
-                        filteredBookings.every((b) => selectedBookingIds.includes(b.id))
-                      }
-                      onChange={handleToggleSelectAllVisibleBookings}
-                      className="w-4 h-4 accent-[#E8452C] cursor-pointer"
-                    />
-                    Select All Visible ({filteredBookings.length})
-                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#D4D4D8] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={
+                          filteredBookings.length > 0 &&
+                          filteredBookings.every((b) => selectedBookingIds.includes(b.id))
+                        }
+                        onChange={handleToggleSelectAllVisibleBookings}
+                        className="w-4 h-4 accent-[#E8452C] cursor-pointer"
+                      />
+                      Select All Visible ({filteredBookings.length})
+                    </label>
+
+                    {(() => {
+                      const visibleActiveIds = partitionedBookings.activeBookings.map((b) => b.id);
+                      const toggleTargetIds =
+                        visibleActiveIds.length > 0
+                          ? visibleActiveIds
+                          : filteredBookings.map((b) => b.id);
+                      const allExpanded =
+                        toggleTargetIds.length > 0 &&
+                        toggleTargetIds.every((id) => expandedBookingIds.includes(id));
+                      return (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedBookingIds((prev) =>
+                              toggleExpandAllBookings(prev, toggleTargetIds),
+                            )
+                          }
+                          className="min-h-[32px] px-2.5 py-1 rounded-[8px] border border-white/12 bg-[#1A1A22] hover:bg-white/10 text-xs font-semibold text-[#D4D4D8] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          {allExpanded ? (
+                            <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                          ) : (
+                            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                          )}
+                          {allExpanded ? 'Collapse All' : 'Expand All'}
+                        </button>
+                      );
+                    })()}
+                  </div>
 
                   {selectedBookingIds.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2">
@@ -1778,61 +1817,236 @@ export function AdminConsole({
                   const isMessagesOpen = messagingBookingId === b.id;
                   const isEditingThis = editingBooking?.id === b.id;
                   const isSelected = selectedBookingIds.includes(b.id);
+                  const isExpanded = isBookingCardExpanded(b.id, expandedBookingIds, [
+                    editingBooking?.id,
+                    confirmingBookingId,
+                    messagingBookingId,
+                  ]);
                   const sentLabel = formatConfirmationTimestamp(b.confirmationSentAt);
-                  const scheduleLabel = formatBookingDate(b.bookingDate, b.preferredDay);
+                  const dateBadge = getBookingDateBadgeParts(
+                    b.bookingDate,
+                    b.preferredDay,
+                    todayDateKey,
+                    { isClosed: isClosedBookingStatus(b.status) },
+                  );
+                  const dateHeaderBarClass =
+                    dateBadge.relativeTag === 'TODAY'
+                      ? 'bg-[#E8452C] text-white'
+                      : dateBadge.relativeTag === 'TOMORROW'
+                        ? 'bg-amber-400 text-[#121214]'
+                        : dateBadge.relativeTag === 'PAST DUE'
+                          ? 'bg-rose-500 text-white'
+                          : dateBadge.hasExactDate
+                            ? 'bg-[#F4F4F0] text-[#121214]'
+                            : 'bg-amber-500/25 text-amber-200';
                   return (
                     <div key={b.id} id={`booking-card-${b.id}`} className="space-y-3">
                       <article
-                        className={`rounded-[18px] bg-[#131316] border p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-5 transition-colors ${
-                          isEditingThis || isSelected ? 'border-[#E8452C]/60' : 'border-white/10'
+                        data-testid={`booking-card-${b.id}`}
+                        data-expanded={isExpanded ? 'true' : 'false'}
+                        className={`rounded-[18px] bg-[#131316] border transition-colors overflow-hidden ${
+                          isEditingThis || isSelected
+                            ? 'border-[#E8452C]/65'
+                            : dateBadge.relativeTag === 'TODAY'
+                              ? 'border-[#E8452C]/45'
+                              : 'border-white/10'
                         }`}
                       >
-                        <div className="flex items-start gap-3.5 min-w-0">
-                          <input
-                            type="checkbox"
-                            aria-label={`Select booking ${b.referenceId}`}
-                            checked={isSelected}
-                            onChange={() => toggleBookingSelection(b.id)}
-                            className="w-4 h-4 mt-1 accent-[#E8452C] shrink-0 cursor-pointer"
-                          />
-                          <div className="space-y-2 min-w-0">
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs">
-                              <span className="text-[#F4F4F0] font-semibold">{b.referenceId}</span>
-                              <span
-                                className={`font-semibold ${BOOKING_STATUS_META[b.status].textColorClass}`}
+                        {/* Always-Visible Compact Summary Header with Super-Obvious Date Tile */}
+                        <div className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                          <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+                            <input
+                              type="checkbox"
+                              aria-label={`Select booking ${b.referenceId}`}
+                              checked={isSelected}
+                              onChange={() => toggleBookingSelection(b.id)}
+                              className="w-4 h-4 mt-1 sm:mt-0 accent-[#E8452C] shrink-0 cursor-pointer"
+                            />
+
+                            {/* Clickable Summary Disclosure Button */}
+                            <button
+                              type="button"
+                              aria-expanded={isExpanded}
+                              aria-controls={`booking-details-${b.id}`}
+                              onClick={() =>
+                                setExpandedBookingIds((prev) =>
+                                  toggleExpandedBookingId(prev, b.id),
+                                )
+                              }
+                              className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0 flex-1 text-left group cursor-pointer"
+                            >
+                              {/* Prominent Calendar Tear-Off Date Tile */}
+                              <div
+                                className={`w-[74px] sm:w-[82px] shrink-0 rounded-[12px] overflow-hidden border text-center shadow-sm ${
+                                  dateBadge.relativeTag === 'TODAY'
+                                    ? 'border-[#E8452C] bg-[#1C1214]'
+                                    : dateBadge.relativeTag === 'PAST DUE'
+                                      ? 'border-rose-500/60 bg-[#1B1115]'
+                                      : 'border-white/15 bg-[#1A1A22]'
+                                }`}
                               >
-                                {STATUS_LABELS[b.status].toUpperCase()}
-                              </span>
-                              {sentLabel && (
-                                <span className="text-emerald-400">
-                                  · CONFIRMATION SENT {sentLabel.toUpperCase()}
-                                </span>
-                              )}
-                              <span className="text-[#F4F4F0]">
-                                {scheduleLabel} · {b.preferredWindow}
-                              </span>
-                              {conflictBookingIds.has(b.id) && (
-                                <span className="px-2 py-0.5 rounded-[6px] bg-[#E8452C]/25 border border-[#E8452C]/60 text-[#FCA5A5] font-semibold">
-                                  DUPLICATE SLOT CONFLICT
-                                </span>
-                              )}
-                              {!b.bookingDate && (
-                                <span className="text-amber-300">· NO EXACT DATE</span>
-                              )}
-                              <span className="text-[#F4F4F0] tabular-nums">
-                                {b.estimatedLaborLabel}
-                              </span>
-                            </div>
+                                <div
+                                  className={`px-1.5 py-1 font-mono text-[10px] font-bold tracking-wider uppercase ${dateHeaderBarClass}`}
+                                >
+                                  {dateBadge.hasExactDate
+                                    ? `${dateBadge.weekdayShort} · ${dateBadge.monthShort}`
+                                    : dateBadge.monthShort}
+                                </div>
+                                <div className="py-1.5 px-1">
+                                  <div className="font-dot text-2xl sm:text-[26px] leading-none font-extrabold text-white tabular-nums">
+                                    {dateBadge.dayNumber}
+                                  </div>
+                                  <div className="font-mono text-[9px] font-semibold tracking-wider mt-1 uppercase text-[#A1A1AA]">
+                                    {dateBadge.relativeTag ? (
+                                      <span
+                                        className={
+                                          dateBadge.relativeTag === 'TODAY'
+                                            ? 'text-[#FF8573]'
+                                            : dateBadge.relativeTag === 'TOMORROW'
+                                              ? 'text-amber-300'
+                                              : 'text-rose-300'
+                                        }
+                                      >
+                                        {dateBadge.relativeTag}
+                                      </span>
+                                    ) : dateBadge.hasExactDate ? (
+                                      dateBadge.year
+                                    ) : (
+                                      dateBadge.weekdayShort
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
 
-                            <div className="text-base font-semibold text-[#F4F4F0]">
-                              {b.riderName} · {b.scooterModel}
-                            </div>
+                              {/* High-Contrast Date + Time + Rider Summary */}
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                                  <span className="text-sm sm:text-base font-bold text-white tracking-tight">
+                                    {dateBadge.fullDateLabel}
+                                  </span>
+                                  <span className="font-mono text-xs sm:text-[13px] font-semibold text-[#FDE68A] bg-amber-400/12 border border-amber-400/30 px-2 py-0.5 rounded-[6px] tabular-nums">
+                                    {b.preferredWindow}
+                                  </span>
+                                  {dateBadge.relativeTag && (
+                                    <span
+                                      className={`font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded-[6px] ${
+                                        dateBadge.relativeTag === 'TODAY'
+                                          ? 'bg-[#E8452C] text-white'
+                                          : dateBadge.relativeTag === 'TOMORROW'
+                                            ? 'bg-amber-400 text-[#121214]'
+                                            : 'bg-rose-500/25 text-rose-200 border border-rose-400/50'
+                                      }`}
+                                    >
+                                      {dateBadge.relativeTag}
+                                    </span>
+                                  )}
+                                  {conflictBookingIds.has(b.id) && (
+                                    <span className="font-mono text-[10px] px-2 py-0.5 rounded-[6px] bg-[#E8452C]/25 border border-[#E8452C]/60 text-[#FCA5A5] font-semibold">
+                                      DUPLICATE SLOT CONFLICT
+                                    </span>
+                                  )}
+                                </div>
 
-                            <div className="text-xs text-[#A1A1AA] space-y-0.5">
-                              <p>
+                                <div className="text-sm sm:text-base font-semibold text-[#E4E4E7] group-hover:text-white transition-colors truncate">
+                                  {b.riderName} · {b.scooterModel}
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-[#A1A1AA]">
+                                  <span className="text-[#F4F4F0] font-semibold">
+                                    {b.referenceId}
+                                  </span>
+                                  <span
+                                    className={`font-semibold inline-flex items-center gap-1.5 ${BOOKING_STATUS_META[b.status].textColorClass}`}
+                                  >
+                                    <span
+                                      className={`w-1.5 h-1.5 rounded-full ${BOOKING_STATUS_META[b.status].dotColorClass}`}
+                                      aria-hidden="true"
+                                    />
+                                    {STATUS_LABELS[b.status].toUpperCase()}
+                                  </span>
+                                  <span className="text-[#F4F4F0] tabular-nums">
+                                    {b.estimatedLaborLabel}
+                                  </span>
+                                  {sentLabel && (
+                                    <span className="text-emerald-400">
+                                      · CONFIRMED {sentLabel.toUpperCase()}
+                                    </span>
+                                  )}
+                                  {!isExpanded && b.serviceTitles.length > 0 && (
+                                    <span className="truncate max-w-[260px] text-[#A1A1AA]">
+                                      · {b.serviceTitles.join(', ')}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </button>
+                          </div>
+
+                          {/* Right Controls Always Accessible (Quick Status + Expand/Collapse Toggle) */}
+                          <div className="flex flex-wrap items-center gap-2 shrink-0 pl-7 lg:pl-0">
+                            <label className="sr-only" htmlFor={`status-${b.id}`}>
+                              Status for {b.referenceId}
+                            </label>
+                            <select
+                              id={`status-${b.id}`}
+                              disabled={isUpdatingThis}
+                              value={b.status}
+                              onChange={(e) =>
+                                handleQuickStatusChange(b, e.target.value as BookingStatus)
+                              }
+                              className="min-h-[38px] px-3 py-1.5 rounded-[10px] bg-[#1C1C22] border border-white/15 text-[#F4F4F0] text-xs font-semibold cursor-pointer disabled:opacity-50"
+                            >
+                              {BOOKING_STATUSES.map((st) => (
+                                <option key={st} value={st}>
+                                  Status: {STATUS_LABELS[st]}
+                                </option>
+                              ))}
+                            </select>
+
+                            <button
+                              type="button"
+                              aria-expanded={isExpanded}
+                              aria-controls={`booking-details-${b.id}`}
+                              aria-label={
+                                isExpanded
+                                  ? `Collapse booking ${b.referenceId}`
+                                  : `Expand booking ${b.referenceId}`
+                              }
+                              onClick={() =>
+                                setExpandedBookingIds((prev) =>
+                                  toggleExpandedBookingId(prev, b.id),
+                                )
+                              }
+                              className="min-h-[38px] px-3 py-1.5 rounded-[10px] border border-white/15 bg-[#191920] hover:bg-white/10 text-xs font-semibold text-[#F4F4F0] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                            >
+                              {isExpanded ? (
+                                <>
+                                  <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                                  Collapse
+                                </>
+                              ) : (
+                                <>
+                                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                                  Details
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Collapsible Booking Details & Full Action Drawer */}
+                        {isExpanded && (
+                          <div
+                            id={`booking-details-${b.id}`}
+                            className="border-t border-white/10 bg-[#0F0F13]/85 px-4 sm:px-5 py-4 space-y-4"
+                          >
+                            <div className="text-xs text-[#A1A1AA] space-y-1">
+                              <p className="text-[#E4E4E7]">
                                 {b.contactPhone} · {b.contactEmail} · {b.address}
                               </p>
-                              <p className="text-[#D4D4D8]">Services: {b.serviceTitles.join(', ')}</p>
+                              <p className="text-[#D4D4D8]">
+                                Services: {b.serviceTitles.join(', ')}
+                              </p>
                               {b.notes && <p className="text-[#A1A1AA]">Rider note: {b.notes}</p>}
                               {b.adminNotes && (
                                 <p className="text-[#4A82E8] whitespace-pre-line">
@@ -1845,7 +2059,7 @@ export function AdminConsole({
                             <div
                               role="group"
                               aria-label={`Transition status for ${b.referenceId}`}
-                              className="flex flex-wrap items-center gap-1 pt-1.5"
+                              className="flex flex-wrap items-center gap-1.5"
                             >
                               {WORKFLOW_STATUS_STEPS.map((step) => {
                                 const isCurrent = b.status === step;
@@ -1866,7 +2080,7 @@ export function AdminConsole({
                                     disabled={isUpdatingThis || isCurrent}
                                     aria-pressed={isCurrent}
                                     onClick={() => handleQuickStatusChange(b, step)}
-                                    className={`min-h-[28px] px-2.5 py-0.5 rounded-[7px] border font-mono text-[11px] font-semibold transition-colors inline-flex items-center gap-1.5 ${
+                                    className={`min-h-[30px] px-2.5 py-0.5 rounded-[7px] border font-mono text-[11px] font-semibold transition-colors inline-flex items-center gap-1.5 ${
                                       isCurrent
                                         ? `${activeClasses} cursor-default`
                                         : 'bg-[#191920] border-white/10 text-[#A1A1AA] hover:text-white hover:border-white/30 cursor-pointer disabled:opacity-50'
@@ -1889,7 +2103,7 @@ export function AdminConsole({
                                 disabled={isUpdatingThis || b.status === 'needs_reschedule'}
                                 aria-pressed={b.status === 'needs_reschedule'}
                                 onClick={() => handleQuickStatusChange(b, 'needs_reschedule')}
-                                className={`min-h-[28px] px-2.5 py-0.5 rounded-[7px] border font-mono text-[11px] font-semibold transition-colors inline-flex items-center gap-1.5 ${
+                                className={`min-h-[30px] px-2.5 py-0.5 rounded-[7px] border font-mono text-[11px] font-semibold transition-colors inline-flex items-center gap-1.5 ${
                                   b.status === 'needs_reschedule'
                                     ? 'bg-rose-500/20 text-rose-200 border-rose-400/55 cursor-default'
                                     : 'bg-[#191920] border-rose-400/25 text-rose-300/85 hover:text-rose-100 hover:border-rose-400/60 cursor-pointer disabled:opacity-50'
@@ -1899,143 +2113,130 @@ export function AdminConsole({
                                 Needs Reschedule
                               </button>
                             </div>
-                          </div>
-                        </div>
 
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          {/* Inline 1-Click Status Selector (includes Cancelled) */}
-                          <label className="sr-only" htmlFor={`status-${b.id}`}>
-                            Status for {b.referenceId}
-                          </label>
-                          <select
-                            id={`status-${b.id}`}
-                            disabled={isUpdatingThis}
-                            value={b.status}
-                            onChange={(e) =>
-                              handleQuickStatusChange(b, e.target.value as BookingStatus)
-                            }
-                            className="min-h-[38px] px-3 py-1.5 rounded-[10px] bg-[#1C1C22] border border-white/15 text-[#F4F4F0] text-xs font-semibold cursor-pointer disabled:opacity-50"
-                          >
-                            {BOOKING_STATUSES.map((st) => (
-                              <option key={st} value={st}>
-                                Status: {STATUS_LABELS[st]}
-                              </option>
-                            ))}
-                          </select>
-
-                          {/* Send Confirmation Button */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingBooking(null);
-                              setMessagingBookingId(null);
-                              setConfirmingBookingId(isConfirmOpen ? null : b.id);
-                            }}
-                            className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                              isConfirmOpen
-                                ? 'bg-white text-[#121214]'
-                                : b.status === 'pending' || !b.confirmationSentAt
-                                  ? 'bg-[#E8452C] hover:bg-[#D53A22] text-white'
-                                  : 'border border-white/15 text-[#F4F4F0] hover:bg-white/10'
-                            }`}
-                          >
-                            <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                            {isConfirmOpen
-                              ? 'Close Composer'
-                              : b.confirmationSentAt
-                                ? 'Resend Confirmation'
-                                : 'Send Confirmation'}
-                          </button>
-
-                          {/* Customer Updates & Chat Button */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingBooking(null);
-                              setConfirmingBookingId(null);
-                              setMessagingBookingId(isMessagesOpen ? null : b.id);
-                            }}
-                            className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                              isMessagesOpen
-                                ? 'bg-white text-[#121214]'
-                                : 'border border-white/15 text-[#F4F4F0] hover:bg-white/10'
-                            }`}
-                          >
-                            <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
-                            {isMessagesOpen ? 'Hide Updates' : 'Updates & Chat'}
-                          </button>
-
-                          {/* Add to Google Tasks Button */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPendingTaskBooking(b);
-                              setActiveTab('tasks');
-                            }}
-                            className="min-h-[38px] px-3.5 py-1.5 rounded-[10px] border border-white/15 text-[#F4F4F0] hover:bg-white/10 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                          >
-                            <CheckSquare className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
-                            Add to Tasks
-                          </button>
-
-                          {/* Add to Google Calendar Button */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPendingCalendarBooking(b);
-                              setActiveTab('calendar');
-                            }}
-                            className="min-h-[38px] px-3.5 py-1.5 rounded-[10px] border border-white/15 text-[#F4F4F0] hover:bg-white/10 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                          >
-                            <CalendarPlus className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
-                            Add to Calendar
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setConfirmingBookingId(null);
-                              setMessagingBookingId(null);
-                              setEditCustomerUpdate('');
-                              setEditingBooking(isEditingThis ? null : { ...b });
-                            }}
-                            className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold cursor-pointer transition-colors ${
-                              isEditingThis
-                                ? 'bg-white text-[#121214] ring-2 ring-[#E8452C]/50'
-                                : 'bg-[#F4F4F0] text-[#121214] hover:bg-white'
-                            }`}
-                          >
-                            {isEditingThis ? 'Close Editor' : 'Edit Details'}
-                          </button>
-
-                          {confirmDeleteBookingId === b.id ? (
-                            <div className="flex items-center gap-1.5">
+                            {/* Full Action Buttons Row */}
+                            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/8">
+                              {/* Send Confirmation Button */}
                               <button
                                 type="button"
-                                onClick={() => handleDeleteBooking(b.id)}
-                                className="min-h-[38px] px-3 py-1.5 rounded-[10px] bg-[#E8452C] text-white text-xs font-semibold cursor-pointer"
+                                onClick={() => {
+                                  setEditingBooking(null);
+                                  setMessagingBookingId(null);
+                                  setConfirmingBookingId(isConfirmOpen ? null : b.id);
+                                }}
+                                className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                                  isConfirmOpen
+                                    ? 'bg-white text-[#121214]'
+                                    : b.status === 'pending' || !b.confirmationSentAt
+                                      ? 'bg-[#E8452C] hover:bg-[#D53A22] text-white'
+                                      : 'border border-white/15 text-[#F4F4F0] hover:bg-white/10'
+                                }`}
                               >
-                                Confirm Delete
+                                <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                                {isConfirmOpen
+                                  ? 'Close Composer'
+                                  : b.confirmationSentAt
+                                    ? 'Resend Confirmation'
+                                    : 'Send Confirmation'}
                               </button>
+
+                              {/* Customer Updates & Chat Button */}
                               <button
                                 type="button"
-                                onClick={() => setConfirmDeleteBookingId(null)}
-                                className="min-h-[38px] px-2.5 py-1.5 rounded-[10px] border border-white/15 text-xs text-[#A1A1AA] cursor-pointer"
+                                onClick={() => {
+                                  setEditingBooking(null);
+                                  setConfirmingBookingId(null);
+                                  setMessagingBookingId(isMessagesOpen ? null : b.id);
+                                }}
+                                className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                                  isMessagesOpen
+                                    ? 'bg-white text-[#121214]'
+                                    : 'border border-white/15 text-[#F4F4F0] hover:bg-white/10'
+                                }`}
                               >
-                                Cancel
+                                <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                                {isMessagesOpen ? 'Hide Updates' : 'Updates & Chat'}
                               </button>
+
+                              {/* Add to Google Tasks Button */}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPendingTaskBooking(b);
+                                  setActiveTab('tasks');
+                                }}
+                                className="min-h-[38px] px-3.5 py-1.5 rounded-[10px] border border-white/15 text-[#F4F4F0] hover:bg-white/10 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                              >
+                                <CheckSquare
+                                  className="w-3.5 h-3.5 text-[#E8452C]"
+                                  aria-hidden="true"
+                                />
+                                Add to Tasks
+                              </button>
+
+                              {/* Add to Google Calendar Button */}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPendingCalendarBooking(b);
+                                  setActiveTab('calendar');
+                                }}
+                                className="min-h-[38px] px-3.5 py-1.5 rounded-[10px] border border-white/15 text-[#F4F4F0] hover:bg-white/10 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                              >
+                                <CalendarPlus
+                                  className="w-3.5 h-3.5 text-[#E8452C]"
+                                  aria-hidden="true"
+                                />
+                                Add to Calendar
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setConfirmingBookingId(null);
+                                  setMessagingBookingId(null);
+                                  setEditCustomerUpdate('');
+                                  setEditingBooking(isEditingThis ? null : { ...b });
+                                }}
+                                className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold cursor-pointer transition-colors ${
+                                  isEditingThis
+                                    ? 'bg-white text-[#121214] ring-2 ring-[#E8452C]/50'
+                                    : 'bg-[#F4F4F0] text-[#121214] hover:bg-white'
+                                }`}
+                              >
+                                {isEditingThis ? 'Close Editor' : 'Edit Details'}
+                              </button>
+
+                              {confirmDeleteBookingId === b.id ? (
+                                <div className="flex items-center gap-1.5 ml-auto">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteBooking(b.id)}
+                                    className="min-h-[38px] px-3 py-1.5 rounded-[10px] bg-[#E8452C] text-white text-xs font-semibold cursor-pointer"
+                                  >
+                                    Confirm Delete
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteBookingId(null)}
+                                    className="min-h-[38px] px-2.5 py-1.5 rounded-[10px] border border-white/15 text-xs text-[#A1A1AA] cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  aria-label={`Delete booking ${b.referenceId}`}
+                                  onClick={() => setConfirmDeleteBookingId(b.id)}
+                                  className="min-h-[38px] min-w-[38px] ml-auto inline-flex items-center justify-center rounded-[10px] border border-white/15 text-[#A1A1AA] hover:text-[#E8452C] hover:border-[#E8452C] cursor-pointer"
+                                >
+                                  <Trash2 className="w-4 h-4" aria-hidden="true" />
+                                </button>
+                              )}
                             </div>
-                          ) : (
-                            <button
-                              type="button"
-                              aria-label={`Delete booking ${b.referenceId}`}
-                              onClick={() => setConfirmDeleteBookingId(b.id)}
-                              className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-[10px] border border-white/15 text-[#A1A1AA] hover:text-[#E8452C] hover:border-[#E8452C] cursor-pointer"
-                            >
-                              <Trash2 className="w-4 h-4" aria-hidden="true" />
-                            </button>
-                          )}
-                        </div>
+                          </div>
+                        )}
                       </article>
 
                       {isEditingThis && editingBooking && (

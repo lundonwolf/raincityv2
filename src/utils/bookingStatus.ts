@@ -305,3 +305,34 @@ export function getBookingTransitionTargets(
 ): readonly BookingWorkflowStatus[] {
   return WORKFLOW_STATUS_STEPS.filter((status) => status !== currentStatus);
 }
+
+export function toggleExpandedBookingId(
+  expandedIds: readonly string[],
+  bookingId: string,
+): string[] {
+  return expandedIds.includes(bookingId)
+    ? expandedIds.filter((id) => id !== bookingId)
+    : [...expandedIds, bookingId];
+}
+
+export function isBookingCardExpanded(
+  bookingId: string,
+  expandedIds: readonly string[],
+  forceExpandedIds: readonly (string | null | undefined)[] = [],
+): boolean {
+  return expandedIds.includes(bookingId) || forceExpandedIds.includes(bookingId);
+}
+
+export function toggleExpandAllBookings(
+  expandedIds: readonly string[],
+  visibleIds: readonly string[],
+): string[] {
+  if (visibleIds.length === 0) return [...expandedIds];
+  const allExpanded = visibleIds.every((id) => expandedIds.includes(id));
+  if (allExpanded) {
+    const visibleSet = new Set(visibleIds);
+    return expandedIds.filter((id) => !visibleSet.has(id));
+  }
+  return Array.from(new Set([...expandedIds, ...visibleIds]));
+}
+

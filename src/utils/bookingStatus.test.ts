@@ -10,10 +10,13 @@ import {
   getNextWorkflowStatus,
   getWorkflowStepIndex,
   isActiveBookingStatus,
+  isBookingCardExpanded,
   isClosedBookingStatus,
   isValidBookingStatus,
   normalizeBookingStatusValue,
   partitionBookingsForAdminList,
+  toggleExpandAllBookings,
+  toggleExpandedBookingId,
 } from './bookingStatus';
 
 test('workflow steps define pending -> contacted -> confirmed -> ongoing -> completed in order', () => {
@@ -163,4 +166,24 @@ test('partitionBookingsForAdminList separates completed/cancelled into collapsib
     'jordan',
   );
   assert.equal(closedOnlySearchView.shouldAutoExpandArchive, true);
+});
+
+test('individual booking collapse and expand-all helpers manage card disclosure cleanly', () => {
+  let expanded: string[] = [];
+  expanded = toggleExpandedBookingId(expanded, 'b-1');
+  assert.deepEqual(expanded, ['b-1']);
+  assert.equal(isBookingCardExpanded('b-1', expanded), true);
+  assert.equal(isBookingCardExpanded('b-2', expanded), false);
+
+  // Force-expanded bookings (e.g., open editor/messages) stay expanded even if collapsed in state
+  assert.equal(isBookingCardExpanded('b-2', expanded, ['b-2']), true);
+
+  expanded = toggleExpandedBookingId(expanded, 'b-1');
+  assert.deepEqual(expanded, []);
+
+  // Expand all visible, then collapse all visible
+  const allExpanded = toggleExpandAllBookings([], ['b-1', 'b-2', 'b-3']);
+  assert.deepEqual(allExpanded, ['b-1', 'b-2', 'b-3']);
+  const allCollapsed = toggleExpandAllBookings(allExpanded, ['b-1', 'b-2', 'b-3']);
+  assert.deepEqual(allCollapsed, []);
 });

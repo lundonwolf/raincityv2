@@ -310,6 +310,65 @@ export function formatBookingDateShort(
   return preferredDay ?? 'No date';
 }
 
+export interface BookingDateBadgeParts {
+  hasExactDate: boolean;
+  weekdayShort: string;
+  monthShort: string;
+  dayNumber: string;
+  year: string;
+  fullDateLabel: string;
+  relativeTag: 'TODAY' | 'TOMORROW' | 'PAST DUE' | null;
+}
+
+export function getBookingDateBadgeParts(
+  bookingDate: string | undefined,
+  preferredDay: OperatingDay | undefined,
+  todayKey: string,
+  options?: { isClosed?: boolean },
+): BookingDateBadgeParts {
+  if (isValidDateKey(bookingDate)) {
+    const [y, m, d] = bookingDate.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+    const weekdayShort = WEEKDAY_SHORT[dt.getUTCDay()].toUpperCase();
+    const monthShort = MONTH_SHORT[m - 1].toUpperCase();
+    const dayNumber = String(d);
+    const year = String(y);
+    const fullDateLabel = `${WEEKDAY_SHORT[dt.getUTCDay()]}, ${MONTH_SHORT[m - 1]} ${d}, ${y}`;
+
+    let relativeTag: BookingDateBadgeParts['relativeTag'] = null;
+    if (isValidDateKey(todayKey)) {
+      const tomorrowKey = shiftCalendarDateKey(todayKey, 1);
+      if (bookingDate === todayKey) {
+        relativeTag = 'TODAY';
+      } else if (bookingDate === tomorrowKey) {
+        relativeTag = 'TOMORROW';
+      } else if (bookingDate < todayKey && !options?.isClosed) {
+        relativeTag = 'PAST DUE';
+      }
+    }
+
+    return {
+      hasExactDate: true,
+      weekdayShort,
+      monthShort,
+      dayNumber,
+      year,
+      fullDateLabel,
+      relativeTag,
+    };
+  }
+
+  return {
+    hasExactDate: false,
+    weekdayShort: preferredDay ? preferredDay.slice(0, 3).toUpperCase() : 'TBD',
+    monthShort: 'NO DATE',
+    dayNumber: '—',
+    year: '',
+    fullDateLabel: preferredDay ? `${preferredDay} (No exact date)` : 'No exact date set',
+    relativeTag: null,
+  };
+}
+
 export function extractDateKeyFromRaw(raw: string): string | undefined {
   const trimmed = raw.trim();
   if (!trimmed) return undefined;

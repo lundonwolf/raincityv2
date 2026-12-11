@@ -8,6 +8,7 @@ import {
   extractDateKeyFromRaw,
   formatBookingDate,
   formatOperatingDaysSummary,
+  getBookingDateBadgeParts,
   getBookingsMissingDate,
   getEarliestBookableDateKey,
   getOngoingBookings,
@@ -257,6 +258,38 @@ test('3-day booking lead window blocks today and next 2 days and advances upcomi
       ['2026-12-11', 'Friday'],
     ],
   );
+});
+
+test('getBookingDateBadgeParts highlights TODAY, TOMORROW, PAST DUE, upcoming, and unscheduled dates', () => {
+  const todayBadge = getBookingDateBadgeParts('2026-12-11', 'Friday', '2026-12-11');
+  assert.equal(todayBadge.hasExactDate, true);
+  assert.equal(todayBadge.weekdayShort, 'FRI');
+  assert.equal(todayBadge.monthShort, 'DEC');
+  assert.equal(todayBadge.dayNumber, '11');
+  assert.equal(todayBadge.relativeTag, 'TODAY');
+
+  const tomorrowBadge = getBookingDateBadgeParts('2026-12-12', 'Saturday', '2026-12-11');
+  assert.equal(tomorrowBadge.relativeTag, 'TOMORROW');
+
+  const pastDueActive = getBookingDateBadgeParts('2026-12-09', 'Wednesday', '2026-12-11', {
+    isClosed: false,
+  });
+  assert.equal(pastDueActive.relativeTag, 'PAST DUE');
+
+  const pastClosed = getBookingDateBadgeParts('2026-12-09', 'Wednesday', '2026-12-11', {
+    isClosed: true,
+  });
+  assert.equal(pastClosed.relativeTag, null);
+
+  const upcoming = getBookingDateBadgeParts('2026-12-18', 'Friday', '2026-12-11');
+  assert.equal(upcoming.relativeTag, null);
+  assert.equal(upcoming.fullDateLabel, 'Fri, Dec 18, 2026');
+
+  const unscheduled = getBookingDateBadgeParts(undefined, 'Saturday', '2026-12-11');
+  assert.equal(unscheduled.hasExactDate, false);
+  assert.equal(unscheduled.weekdayShort, 'SAT');
+  assert.equal(unscheduled.monthShort, 'NO DATE');
+  assert.equal(unscheduled.dayNumber, '—');
 });
 
 
