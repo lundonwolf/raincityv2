@@ -484,6 +484,22 @@
         "updatedAt"
       ]
     },
+    "PageViewCounter": {
+      "title": "PageViewCounter",
+      "description": "PII-free visitor and page view counter for blog posts and code pages (Error Code Database, P-Settings Guide, Blog Index).",
+      "type": "object",
+      "properties": {
+        "pageKey": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["blog_post", "code_page", "blog_index"] },
+        "targetKey": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "views": { "type": "number" },
+        "uniqueVisitors": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastViewedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pageKey", "kind", "targetKey", "label", "views", "uniqueVisitors", "createdAt", "lastViewedAt"]
+    },
     "AdminUser": {
       "title": "AdminUser",
       "description": "Trusted admin role directory document keyed by Firebase Auth UID.",
@@ -556,6 +572,10 @@
     "/errorCodes/{codeId}": {
       "schema": { "$ref": "#/entities/ErrorCodeEntry" },
       "description": "Published electric scooter error codes publicly readable; drafts and all create/update/delete writes strictly restricted to verified admins."
+    },
+    "/pageViews/{pageKey}": {
+      "schema": { "$ref": "#/entities/PageViewCounter" },
+      "description": "PII-free page view and unique visitor counters for blog posts and code pages. Publicly readable and strictly increment-by-one writable; deletes restricted to verified admins."
     },
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },

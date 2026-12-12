@@ -8,6 +8,7 @@ import {
   Clock,
   Copy,
   Cpu,
+  Eye,
   FlaskConical,
   RotateCcw,
   Search,
@@ -32,6 +33,7 @@ import {
   type ErrorCodeSubsystem,
   type ErrorCodeVerificationStatus,
 } from '../utils/errorCodeDb';
+import { formatViewCountLabel, formatVisitorCountLabel } from '../utils/pageViews';
 import { BlogArticleBody } from './BlogArticleBody';
 
 interface ErrorCodeDatabaseProps {
@@ -39,6 +41,7 @@ interface ErrorCodeDatabaseProps {
   posts: BlogPostRecord[];
   settings: SiteSettings;
   initialQuery?: string;
+  pageViewStats?: { views: number; uniqueVisitors: number } | null;
   onNavigate: (route: AppRoute) => void;
 }
 
@@ -47,6 +50,7 @@ export function ErrorCodeDatabase({
   posts,
   settings,
   initialQuery = '',
+  pageViewStats = null,
   onNavigate,
 }: ErrorCodeDatabaseProps) {
   const [selectedBrand, setSelectedBrand] = useState<string>('all');
@@ -258,8 +262,24 @@ export function ErrorCodeDatabase({
           </button>
         </div>
 
-        <div className="font-mono text-xs text-[#94A3B8] tabular-nums">
-          {brandStats.length} brands · {verifiedCount} verified · {unverifiedCount} community-reported
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-[#94A3B8] tabular-nums">
+          <span>
+            {brandStats.length} brands · {verifiedCount} verified · {unverifiedCount} community-reported
+          </span>
+          {pageViewStats && pageViewStats.views > 0 && (
+            <span
+              data-testid="error-codes-view-count"
+              className="inline-flex items-center gap-1.5 text-[#CBD5E1]"
+            >
+              <Eye className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
+              {formatViewCountLabel(pageViewStats.views)}
+              {pageViewStats.uniqueVisitors > 0 && (
+                <span className="text-[#94A3B8]">
+                  · {formatVisitorCountLabel(pageViewStats.uniqueVisitors)}
+                </span>
+              )}
+            </span>
+          )}
         </div>
       </div>
 

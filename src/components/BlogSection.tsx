@@ -6,6 +6,7 @@ import {
   Check,
   Cpu,
   ExternalLink,
+  Eye,
   Search,
   Share2,
   Sliders,
@@ -13,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import type { SiteSettings } from '../data/scooterData';
+import { fetchPageViews, recordPageView } from '../services/firestoreService';
 import type { AppRoute } from '../types/routes';
 import { resolveBlogCoverImage } from '../utils/blogCoverAssets';
 import {
@@ -24,6 +26,17 @@ import {
   type BlogPostRecord,
 } from '../utils/blogUtils';
 import type { ErrorCodeRecord } from '../utils/errorCodeDb';
+import {
+  CODE_PAGE_TARGETS,
+  applyOptimisticPageView,
+  buildPageViewKey,
+  claimSessionPageView,
+  claimUniqueVisitorPageView,
+  formatViewCountLabel,
+  formatVisitorCountLabel,
+  mergePageViewMaps,
+  type PageViewRecord,
+} from '../utils/pageViews';
 import { P_SETTINGS_CATALOG } from '../utils/pSettingsDb';
 import { BlogArticleBody } from './BlogArticleBody';
 import { ErrorCodeDatabase } from './ErrorCodeDatabase';
@@ -88,6 +101,19 @@ export function BlogSection({
   const [selectedCategory, setSelectedCategory] = useState<BlogCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedSlug, setCopiedSlug] = useState('');
+  const [pageViewsByKey, setPageViewsByKey] = useState<Record<string, PageViewRecord>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchPageViews().then((records) => {
+      if (!cancelled) {
+        setPageViewsByKey((prev) => mergePageViewMaps(prev, records));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (activeSlug === 'error-codes') {
@@ -113,6 +139,63 @@ export function BlogSection({
     if (!activeSlug || isDatabaseRoute) return null;
     return publishedPosts.find((p) => p.slug === activeSlug || p.id === activeSlug) ?? null;
   }, [publishedPosts, activeSlug, isDatabaseRoute]);
+
+  // Track unique & session-deduplicated page views for blog posts, Error Codes, P-Settings, and Blog index
+  useEffect(() => {
+    let target:
+      | { kind: 'blog_post' | 'code_page' | 'blog_index'; targetKey: string; label: string }
+      | null = null;
+
+    if (activePost) {
+      target = {
+        kind: 'blog_post',
+        targetKey: activePost.slug,
+        label: activePost.title,
+      };
+    } else if (!activeSlug || isDatabaseRoute) {
+      if (activeMode === 'codes') {
+        target = {
+          kind: CODE_PAGE_TARGETS.errorCodes.kind,
+          targetKey: CODE_PAGE_TARGETS.errorCodes.targetKey,
+          label: CODE_PAGE_TARGETS.errorCodes.label,
+        };
+      } else if (activeMode === 'p-settings') {
+        target = {
+          kind: CODE_PAGE_TARGETS.pSettings.kind,
+          targetKey: CODE_PAGE_TARGETS.pSettings.targetKey,
+          label: CODE_PAGE_TARGETS.pSettings.label,
+        };
+      } else {
+        target = {
+          kind: CODE_PAGE_TARGETS.blogIndex.kind,
+          targetKey: CODE_PAGE_TARGETS.blogIndex.targetKey,
+          label: CODE_PAGE_TARGETS.blogIndex.label,
+        };
+      }
+    }
+
+    if (!target) return;
+    const pageKey = buildPageViewKey(target.kind, target.targetKey);
+    if (!claimSessionPageView(pageKey)) return;
+
+    const isUniqueVisitor = claimUniqueVisitorPageView(pageKey);
+    setPageViewsByKey((prev) =>
+      applyOptimisticPageView(prev, {
+        pageKey,
+        kind: target.kind,
+        targetKey: target.targetKey,
+        label: target.label,
+        incrementUnique: isUniqueVisitor,
+      }),
+    );
+
+    void recordPageView({
+      kind: target.kind,
+      targetKey: target.targetKey,
+      label: target.label,
+      isUniqueVisitor,
+    });
+  }, [activePost, activeSlug, isDatabaseRoute, activeMode]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<BlogCategory | 'all', number> = {
@@ -258,6 +341,27 @@ export function BlogSection({
               <span className="tabular-nums">{activePost.readTimeMinutes} min read</span>
               <span aria-hidden="true">·</span>
               <span>{activePost.authorName}</span>
+              {(() => {
+                const postViews = pageViewsByKey[buildPageViewKey('blog_post', activePost.slug)];
+                if (!postViews || postViews.views <= 0) return null;
+                return (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span
+                      data-testid="blog-post-view-count"
+                      className="inline-flex items-center gap-1.5 text-[#CBD5E1] tabular-nums"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
+                      {formatViewCountLabel(postViews.views)}
+                      {postViews.uniqueVisitors > 0 && (
+                        <span className="text-[#94A3B8]">
+                          ({formatVisitorCountLabel(postViews.uniqueVisitors)})
+                        </span>
+                      )}
+                    </span>
+                  </>
+                );
+              })()}
             </div>
 
             <h1
@@ -617,13 +721,18 @@ export function BlogSection({
             posts={publishedPosts}
             settings={settings}
             initialQuery={initialCodeLookup}
+            pageViewStats={pageViewsByKey[CODE_PAGE_TARGETS.errorCodes.pageKey] ?? null}
             onNavigate={onNavigate}
           />
         ) : null}
 
         {/* Mode 2: Model-Specific P-Settings Database */}
         {activeMode === 'p-settings' ? (
-          <PSettingsDatabase settings={settings} onNavigate={onNavigate} />
+          <PSettingsDatabase
+            settings={settings}
+            pageViewStats={pageViewsByKey[CODE_PAGE_TARGETS.pSettings.pageKey] ?? null}
+            onNavigate={onNavigate}
+          />
         ) : null}
 
         {/* Mode 3: Workshop Articles */}
@@ -683,6 +792,19 @@ export function BlogSection({
                       </time>
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums">{featuredPost.readTimeMinutes} min read</span>
+                      {(() => {
+                        const stats = pageViewsByKey[buildPageViewKey('blog_post', featuredPost.slug)];
+                        if (!stats || stats.views <= 0) return null;
+                        return (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-1 tabular-nums text-[#CBD5E1]">
+                              <Eye className="w-3 h-3 text-accent-soft" aria-hidden="true" />
+                              {formatViewCountLabel(stats.views)}
+                            </span>
+                          </>
+                        );
+                      })()}
                     </div>
 
                     <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F8FAFC] group-hover:text-white leading-tight text-balance">
@@ -746,6 +868,19 @@ export function BlogSection({
                           <time dateTime={post.publishedAt}>{formatBlogDate(post.publishedAt)}</time>
                           <span aria-hidden="true">·</span>
                           <span className="tabular-nums">{post.readTimeMinutes} min</span>
+                          {(() => {
+                            const stats = pageViewsByKey[buildPageViewKey('blog_post', post.slug)];
+                            if (!stats || stats.views <= 0) return null;
+                            return (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="inline-flex items-center gap-1 tabular-nums text-[#CBD5E1]">
+                                  <Eye className="w-3 h-3 text-accent-soft" aria-hidden="true" />
+                                  {formatViewCountLabel(stats.views)}
+                                </span>
+                              </>
+                            );
+                          })()}
                         </div>
 
                         <h2 className="text-lg font-semibold text-[#F8FAFC] group-hover:text-white leading-snug text-balance">

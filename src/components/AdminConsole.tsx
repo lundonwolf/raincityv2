@@ -70,12 +70,14 @@ import {
   subscribeAdminBookings,
   subscribeAdminCustomers,
   subscribeAdminErrorCodes,
+  subscribeAdminPageViews,
   subscribeBookingSlots,
   syncExistingBookingSlots,
   updateAdminBooking,
   updateAdminBookingStatus,
 } from '../services/firestoreService';
 import type { ErrorCodeRecord } from '../utils/errorCodeDb';
+import type { PageViewRecord } from '../utils/pageViews';
 import {
   GmailApiError,
   sendBookingConfirmationViaGmail,
@@ -195,6 +197,7 @@ export function AdminConsole({
   const [customers, setCustomers] = useState<CustomerProfileRecord[]>([]);
   const [adminBlogPosts, setAdminBlogPosts] = useState<BlogPostRecord[]>([]);
   const [adminErrorCodes, setAdminErrorCodes] = useState<ErrorCodeRecord[]>([]);
+  const [adminPageViews, setAdminPageViews] = useState<PageViewRecord[]>([]);
   const [dataError, setDataError] = useState('');
   const [feedback, setFeedback] = useState('');
 
@@ -290,6 +293,8 @@ export function AdminConsole({
       setOccupiedSlotLocks([]);
       setCustomers([]);
       setAdminBlogPosts([]);
+      setAdminErrorCodes([]);
+      setAdminPageViews([]);
       return;
     }
 
@@ -311,6 +316,10 @@ export function AdminConsole({
       (list) => setAdminErrorCodes(list),
       (err) => setDataError(err.message),
     );
+    const unsubPageViews = subscribeAdminPageViews(
+      (list) => setAdminPageViews(list),
+      (err) => setDataError(err.message),
+    );
 
     return () => {
       unsubBookings();
@@ -318,6 +327,7 @@ export function AdminConsole({
       unsubCustomers();
       unsubBlogPosts();
       unsubErrorCodes();
+      unsubPageViews();
     };
   }, [authReady, isAdmin]);
 
@@ -3206,6 +3216,8 @@ export function AdminConsole({
           <AdminAnalyticsPanel
             bookings={bookings}
             services={services}
+            blogPosts={adminBlogPosts}
+            pageViews={adminPageViews}
             onSwitchToBookings={() => setActiveTab('bookings')}
           />
         )}
@@ -4369,6 +4381,7 @@ export function AdminConsole({
           <AdminBlogPanel
             posts={adminBlogPosts}
             errorCodes={adminErrorCodes}
+            pageViews={adminPageViews}
             businessName={settings.businessName}
             onFeedback={showToast}
             onError={setDataError}

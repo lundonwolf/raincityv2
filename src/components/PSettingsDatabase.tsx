@@ -5,6 +5,7 @@ import {
   ArrowUp,
   Check,
   Copy,
+  Eye,
   KeyRound,
   RotateCcw,
   Search,
@@ -24,12 +25,19 @@ import {
   type PSettingModelProfile,
 } from '../utils/pSettingsDb';
 
+import { formatViewCountLabel, formatVisitorCountLabel } from '../utils/pageViews';
+
 interface PSettingsDatabaseProps {
   settings: SiteSettings;
+  pageViewStats?: { views: number; uniqueVisitors: number } | null;
   onNavigate: (route: AppRoute) => void;
 }
 
-export function PSettingsDatabase({ settings, onNavigate }: PSettingsDatabaseProps) {
+export function PSettingsDatabase({
+  settings,
+  pageViewStats = null,
+  onNavigate,
+}: PSettingsDatabaseProps) {
   const [selectedBrand, setSelectedBrand] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [inModelFilter, setInModelFilter] = useState<string>('');
@@ -140,10 +148,24 @@ export function PSettingsDatabase({ settings, onNavigate }: PSettingsDatabasePro
             )}
           </div>
 
-          <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 shrink-0">
             <span className="font-mono text-xs text-[#94A3B8] tabular-nums whitespace-nowrap">
               {P_SETTINGS_CATALOG.length} model platforms · {totalPCodeCount} P-settings
             </span>
+            {pageViewStats && pageViewStats.views > 0 && (
+              <span
+                data-testid="p-settings-view-count"
+                className="inline-flex items-center gap-1.5 font-mono text-xs text-[#CBD5E1] tabular-nums whitespace-nowrap"
+              >
+                <Eye className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
+                {formatViewCountLabel(pageViewStats.views)}
+                {pageViewStats.uniqueVisitors > 0 && (
+                  <span className="text-[#94A3B8]">
+                    · {formatVisitorCountLabel(pageViewStats.uniqueVisitors)}
+                  </span>
+                )}
+              </span>
+            )}
             {hasFilters && (
               <button
                 type="button"

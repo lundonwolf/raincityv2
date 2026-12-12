@@ -21,6 +21,7 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.match(rules, /request\.auth\.token\.email_verified == true/);
 
   // 3. Bootstrapped admin emails present
+  assert.match(rules, /ian@raincityscooter\.com/i);
   assert.match(rules, /iglenn@raincityscooter\.com/i);
   assert.match(rules, /lundonwolf@gmail\.com/i);
 
@@ -164,6 +165,13 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.match(rules, /match \/errorCodes\/\{codeId\}[\s\S]*allow create: if isVerifiedUser\(\) && isValidId\(codeId\)[\s\S]*isValidErrorCodeEntry\(incoming\(\)\)[\s\S]*incoming\(\)\.createdAt == request\.time[\s\S]*isAdmin\(\);/);
   assert.match(rules, /match \/errorCodes\/\{codeId\}[\s\S]*allow update: if isVerifiedUser\(\) && isValidId\(codeId\)[\s\S]*isValidErrorCodeEntry\(incoming\(\)\)[\s\S]*incoming\(\)\.id == existing\(\)\.id[\s\S]*incoming\(\)\.createdAt == existing\(\)\.createdAt[\s\S]*affectedKeys\(\)\.hasOnly\([\s\S]*isAdmin\(\);/);
   assert.match(rules, /match \/errorCodes\/\{codeId\}[\s\S]*allow delete: if isVerifiedUser\(\) && isValidId\(codeId\) && isAdmin\(\);/);
+
+  // 20. Page View Counters enforce PII-free strict schema, views == 1 on create, +1 only public updates, and admin-only deletes
+  assert.ok(rules.includes('function isValidPageView('));
+  assert.match(rules, /match \/pageViews\/\{pageKey\}[\s\S]*allow get: if isValidId\(pageKey\);/);
+  assert.match(rules, /match \/pageViews\/\{pageKey\}[\s\S]*allow create: if isValidId\(pageKey\)[\s\S]*isValidPageView\(incoming\(\)\)[\s\S]*incoming\(\)\.views == 1[\s\S]*incoming\(\)\.createdAt == request\.time;/);
+  assert.match(rules, /match \/pageViews\/\{pageKey\}[\s\S]*allow update: if isValidId\(pageKey\)[\s\S]*isValidPageView\(incoming\(\)\)[\s\S]*incoming\(\)\.views == existing\(\)\.views \+ 1[\s\S]*\|\| isAdmin\(\)/);
+  assert.match(rules, /match \/pageViews\/\{pageKey\}[\s\S]*allow delete: if isVerifiedUser\(\) && isValidId\(pageKey\) && isAdmin\(\);/);
 
   // Ensure no validator or booking update rule approaches Firestore's 1,000-expression runtime ceiling
   for (const m of rules.matchAll(/function (isValid[A-Za-z0-9_]+)\([\s\S]*?^\s{4}\}/gm)) {

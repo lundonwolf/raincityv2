@@ -302,18 +302,19 @@ export function AdminErrorCodesPanel({
       return null;
     }
     try {
-      const idToken = await auth.currentUser?.getIdToken();
+      const idToken = await auth.currentUser?.getIdToken(true);
       if (!idToken) {
         onError('Your admin session expired. Sign in again to upload photos.');
         return null;
       }
+      const buffer = await file.arrayBuffer();
       const response = await fetch('/api/admin/upload-hero-image', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${idToken}`,
-          'Content-Type': file.type,
+          'X-Firebase-Id-Token': idToken,
+          'Content-Type': file.type || 'application/octet-stream',
         },
-        body: file,
+        body: buffer,
       });
       const data = (await response.json()) as { url?: string; error?: string };
       if (!response.ok || !data.url) {

@@ -46,6 +46,14 @@ import {
 } from '../utils/blogUtils';
 import type { ErrorCodeRecord } from '../utils/errorCodeDb';
 import { validateClientImageFile } from '../utils/heroImage';
+import {
+  buildPageViewKey,
+  formatViewCountLabel,
+  formatVisitorCountLabel,
+  indexPageViewsByKey,
+  summarizeContentTraffic,
+  type PageViewRecord,
+} from '../utils/pageViews';
 import { AdminErrorCodesPanel } from './AdminErrorCodesPanel';
 import { BlogArticleBody } from './BlogArticleBody';
 import { BlogEditorToolbar } from './BlogEditorToolbar';
@@ -53,6 +61,7 @@ import { BlogEditorToolbar } from './BlogEditorToolbar';
 interface AdminBlogPanelProps {
   posts: BlogPostRecord[];
   errorCodes: ErrorCodeRecord[];
+  pageViews?: PageViewRecord[];
   businessName: string;
   onFeedback: (message: string) => void;
   onError: (message: string) => void;
@@ -132,11 +141,17 @@ function createEditorFromPost(post: BlogPostRecord): EditorState {
 export function AdminBlogPanel({
   posts,
   errorCodes,
+  pageViews = [],
   businessName,
   onFeedback,
   onError,
   onNavigate,
 }: AdminBlogPanelProps) {
+  const pageViewsByKey = useMemo(() => indexPageViewsByKey(pageViews), [pageViews]);
+  const trafficSummary = useMemo(
+    () => summarizeContentTraffic(pageViews, posts),
+    [pageViews, posts],
+  );
   const [subTab, setSubTab] = useState<'posts' | 'error-codes'>('posts');
   const [statusFilter, setStatusFilter] = useState<BlogPostStatus | 'all'>('all');
   const [categoryFilter, setCategoryFilter] = useState<BlogCategory | 'all'>('all');
@@ -267,7 +282,7 @@ export function AdminBlogPanel({
 
     setUploadError('');
     try {
-      const idToken = await auth.currentUser?.getIdToken();
+      const idToken = await auth.currentUser?.getIdToken(true);
       if (!idToken) {
         throw new Error('Admin session expired. Please sign in again.');
       }
@@ -275,7 +290,7 @@ export function AdminBlogPanel({
       const response = await fetch('/api/admin/upload-hero-image', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${idToken}`,
+          'X-Firebase-Id-Token': idToken,
           'Content-Type': file.type || 'application/octet-stream',
         },
         body: buffer,
@@ -448,40 +463,55 @@ export function AdminBlogPanel({
 
   return (
     <div className="space-y-6">
-      {/* Sub-tab Switcher: Blog Articles vs Error Code Database */}
-      <div
-        role="tablist"
-        aria-label="Workshop blog and error code management"
-        className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-[#131316] border border-white/10"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'posts'}
-          onClick={() => setSubTab('posts')}
-          className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap tabular-nums cursor-pointer transition-colors ${
-            subTab === 'posts'
-              ? 'bg-[#F4F4F0] text-[#121214]'
-              : 'text-[#A1A1AA] hover:text-white'
-          }`}
+      {/* Sub-tab Switcher + Live Traffic Summary */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Workshop blog and error code management"
+          className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-[#131316] border border-white/10 self-start"
         >
-          <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-          Blog Posts ({posts.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'error-codes'}
-          onClick={() => setSubTab('error-codes')}
-          className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap tabular-nums cursor-pointer transition-colors ${
-            subTab === 'error-codes'
-              ? 'bg-[#F4F4F0] text-[#121214]'
-              : 'text-[#A1A1AA] hover:text-white'
-          }`}
-        >
-          <Cpu className="w-3.5 h-3.5" aria-hidden="true" />
-          Error Code Database ({errorCodes.length})
-        </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'posts'}
+            onClick={() => setSubTab('posts')}
+            className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap tabular-nums cursor-pointer transition-colors ${
+              subTab === 'posts'
+                ? 'bg-[#F4F4F0] text-[#121214]'
+                : 'text-[#A1A1AA] hover:text-white'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+            Blog Posts ({posts.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'error-codes'}
+            onClick={() => setSubTab('error-codes')}
+            className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap tabular-nums cursor-pointer transition-colors ${
+              subTab === 'error-codes'
+                ? 'bg-[#F4F4F0] text-[#121214]'
+                : 'text-[#A1A1AA] hover:text-white'
+            }`}
+          >
+            <Cpu className="w-3.5 h-3.5" aria-hidden="true" />
+            Error Code Database ({errorCodes.length})
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-[#131316] border border-white/10 px-4 py-2.5 font-mono text-[11px] text-[#A1A1AA] tabular-nums">
+          <span className="inline-flex items-center gap-1.5 text-[#F4F4F0]">
+            <Eye className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+            Blog: {formatViewCountLabel(trafficSummary.blogPostViews)}
+          </span>
+          <span>
+            Error Codes: {formatViewCountLabel(trafficSummary.codePages[0]?.views ?? 0)}
+          </span>
+          <span>
+            P-Settings: {formatViewCountLabel(trafficSummary.codePages[1]?.views ?? 0)}
+          </span>
+        </div>
       </div>
 
       {subTab === 'error-codes' ? (
@@ -1308,6 +1338,23 @@ export function AdminBlogPanel({
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>{formatBlogDate(post.publishedAt)}</span>
+                      {(() => {
+                        const stats = pageViewsByKey[buildPageViewKey('blog_post', post.slug)];
+                        return (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-1 text-[#D4D4D8] tabular-nums">
+                              <Eye className="w-3 h-3 text-[#E8452C]" aria-hidden="true" />
+                              {formatViewCountLabel(stats?.views ?? 0)}
+                              {(stats?.uniqueVisitors ?? 0) > 0 && (
+                                <span className="text-[#71717A]">
+                                  ({formatVisitorCountLabel(stats?.uniqueVisitors ?? 0)})
+                                </span>
+                              )}
+                            </span>
+                          </>
+                        );
+                      })()}
                       {post.featured && (
                         <>
                           <span aria-hidden="true">·</span>

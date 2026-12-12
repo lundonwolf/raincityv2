@@ -12,6 +12,10 @@ import {
   parseChatRequestBody,
   streamScooterChat,
 } from './server/geminiAssistant';
+import {
+  verifyFirebaseAdminRequest,
+  type AdminVerificationResult,
+} from './server/firebaseTokenAuth';
 import { resolveSafeOrigin, SlidingWindowRateLimiter } from './server/securityGuards';
 import { getLiveSeoRuntime, invalidateSeoRuntimeCache } from './server/seoRuntime';
 import { formatGeminiErrorMessage } from './src/utils/assistantUtils';
@@ -33,6 +37,7 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 const ADMIN_ALLOWLIST = new Set([
+  'ian@raincityscooter.com',
   'iglenn@raincityscooter.com',
   'lundonwolf@gmail.com',
 ]);
@@ -42,6 +47,7 @@ const SAFE_UPLOAD_FILENAME_REGEX = /^hero-[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/;
 interface FirebaseAppletConfig {
   apiKey?: string;
   projectId?: string;
+  firestoreDatabaseId?: string;
 }
 
 const chatRateLimiter = new SlidingWindowRateLimiter({
@@ -54,99 +60,25 @@ const adminApiRateLimiter = new SlidingWindowRateLimiter({
   windowMs: 60_000,
 });
 
-function readFirebaseApiKey(): string {
+function readFirebaseAppletConfig(): FirebaseAppletConfig {
   try {
     const configPath = path.resolve(__dirname, 'firebase-applet-config.json');
     const raw = fs.readFileSync(configPath, 'utf8');
     const parsed = JSON.parse(raw) as FirebaseAppletConfig;
-    return typeof parsed.apiKey === 'string' ? parsed.apiKey.trim() : '';
+    return parsed && typeof parsed === 'object' ? parsed : {};
   } catch {
-    return '';
+    return {};
   }
 }
 
-interface VerifiedFirebaseUser {
-  uid: string;
-  email: string;
-  emailVerified: boolean;
-}
-
-async function verifyAdminIdToken(authHeader: string | undefined): Promise<VerifiedFirebaseUser | null> {
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return null;
-  }
-  const idToken = authHeader.slice('Bearer '.length).trim();
-  if (idToken.length < 20 || idToken.length > 4096) {
-    return null;
-  }
-
-  const apiKey = readFirebaseApiKey();
-  if (!apiKey) {
-    return null;
-  }
-
-  try {
-    const response = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken }),
-      },
-    );
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const payload = (await response.json()) as {
-      users?: Array<{
-        localId?: string;
-        email?: string;
-        emailVerified?: boolean;
-      }>;
-    };
-
-    const user = payload.users?.[0];
-    if (!user?.localId || !user.email || user.emailVerified !== true) {
-      return null;
-    }
-
-    if (!ADMIN_ALLOWLIST.has(user.email.toLowerCase())) {
-      // Also honor additional verified admins listed in Firestore /admins/{uid}
-      const configPath = path.resolve(__dirname, 'firebase-applet-config.json');
-      let hasAdminDoc = false;
-      try {
-        const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8')) as {
-          projectId?: string;
-          firestoreDatabaseId?: string;
-        };
-        const projectId = cfg.projectId?.trim();
-        const databaseId = cfg.firestoreDatabaseId?.trim() || '(default)';
-        if (projectId) {
-          const adminDocUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/admins/${encodeURIComponent(user.localId)}`;
-          const adminCheckRes = await fetch(adminDocUrl, {
-            headers: { Authorization: `Bearer ${idToken}` },
-          });
-          hasAdminDoc = adminCheckRes.ok;
-        }
-      } catch {
-        hasAdminDoc = false;
-      }
-
-      if (!hasAdminDoc) {
-        return null;
-      }
-    }
-
-    return {
-      uid: user.localId,
-      email: user.email,
-      emailVerified: true,
-    };
-  } catch {
-    return null;
-  }
+async function verifyAdminRequest(req: Request): Promise<AdminVerificationResult> {
+  const cfg = readFirebaseAppletConfig();
+  return verifyFirebaseAdminRequest(req.headers, {
+    projectId: typeof cfg.projectId === 'string' ? cfg.projectId : '',
+    apiKey: typeof cfg.apiKey === 'string' ? cfg.apiKey : '',
+    databaseId: typeof cfg.firestoreDatabaseId === 'string' ? cfg.firestoreDatabaseId : '(default)',
+    adminAllowlist: ADMIN_ALLOWLIST,
+  });
 }
 
 function getRequestClientIp(req: Request): string {
@@ -230,7 +162,7 @@ async function startServer() {
   app.post(
     '/api/admin/upload-hero-image',
     express.raw({
-      type: ['image/jpeg', 'image/png', 'image/webp', 'application/octet-stream'],
+      type: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/octet-stream'],
       limit: MAX_HERO_UPLOAD_BYTES,
     }),
     async (req: Request, res: Response) => {
@@ -241,11 +173,12 @@ async function startServer() {
         return;
       }
 
-      const adminUser = await verifyAdminIdToken(req.headers.authorization);
-      if (!adminUser) {
-        res.status(401).json({
+      const authResult = await verifyAdminRequest(req);
+      if (!authResult.ok) {
+        res.status(authResult.status).json({
           ok: false,
-          error: 'Verified admin authentication is required to upload photos.',
+          code: authResult.code,
+          error: authResult.error,
         });
         return;
       }
@@ -371,9 +304,13 @@ async function startServer() {
       return;
     }
 
-    const adminUser = await verifyAdminIdToken(req.headers.authorization);
-    if (!adminUser) {
-      res.status(401).json({ ok: false, error: 'Verified admin authentication required.' });
+    const authResult = await verifyAdminRequest(req);
+    if (!authResult.ok) {
+      res.status(authResult.status).json({
+        ok: false,
+        code: authResult.code,
+        error: authResult.error,
+      });
       return;
     }
     invalidateSeoRuntimeCache();

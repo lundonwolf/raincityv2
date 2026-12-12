@@ -10,7 +10,7 @@
    - Exact key allowlist (`hasAll` + `hasOnly`) with zero shadow fields.
    - Server timestamps enforced: `createdAt == request.time && updatedAt == request.time`.
    - Every string and array has explicit `.size()` bounds.
-4. **Verified Admin Gate**: Admin privileges require `request.auth != null` AND `request.auth.token.email_verified == true` AND either a bootstrapped owner email (`iglenn@raincityscooter.com`, `lundonwolf@gmail.com`) or an existing `/admins/{uid}` document. Server-side admin API routes independently verify the Firebase ID token and admin email on the backend.
+4. **Verified Admin Gate**: Admin privileges require `request.auth != null` AND `request.auth.token.email_verified == true` AND either a bootstrapped owner email (`ian@raincityscooter.com`, `iglenn@raincityscooter.com`, `lundonwolf@gmail.com`) or an existing `/admins/{uid}` document. Server-side admin API routes independently verify the Firebase ID token and admin email on the backend.
 5. **Immutable Booking Fields**: On booking updates, `referenceId` and `createdAt` can never change; `updatedAt == request.time`.
 6. **Customer Accounts (`/userAccounts/{uid}`)**: Strictly isolated to `uid == request.auth.uid` (verified email) or verified admins, with schema validation and server timestamps.
 7. **Booking Updates & Messaging (`/bookings/{bookingId}/messages/{messageId}`)**: Messages are append-only (`update`/`delete` denied). Verified customers may only read messages matching their own email/UID and may only create `senderRole == 'customer'` and `messageType == 'chat'` messages on bookings they own (verified against parent booking). Only verified admins may post `admin` replies, `status_update`, or `confirmation_email` events.
@@ -21,6 +21,7 @@
    - Admin booking creates, imports, and reschedules are bound by the exact same atomic uniqueness rule — no override or bypass exists.
    - `/bookingSlots/{slotId}` stores zero PII (`slotId`, `bookingDate`, `preferredWindow`, `bookingId`, `createdAt`), is immutable (`allow update: if false`), and can ONLY be deleted when the owning booking is atomically deleted, cancelled, completed, or moved to a different timeslot.
 10. **Error Code Database (`/errorCodes/{codeId}`)**: Published error code entries (`status == 'published'`) are publicly readable; drafts (`status == 'draft'`) and all `create`, `update`, and `delete` operations are strictly restricted to verified admins (`isAdmin()`), with strict key allowlists (`hasAll`/`hasOnly`), immutable `id` and `createdAt`, bounded arrays/strings, and server timestamps.
+11. **Page View Counters (`/pageViews/{pageKey}`)**: PII-free counters for blog posts and code pages. Public creates must start at `views == 1` and `uniqueVisitors in [0, 1]` with `createdAt == request.time`; public updates are strictly limited to `+1` on `views` and `+0/+1` on `uniqueVisitors` with immutable `pageKey`/`kind`/`targetKey`/`createdAt` and `lastViewedAt == request.time`. Deletes are strictly admin-only.
 
 ## 2. The "Dirty Dozen" Attack Payloads
 1. Unauthenticated `get` on `/bookings/b1` -> DENIED (PII isolation).
@@ -41,3 +42,4 @@
 16. Public booking `create` omitting `bookingDate` or omitting the paired `/bookingSlots/{slotId}` lock write -> DENIED (Atomicity Guarantee).
 17. Standalone `create` on `/bookingSlots/{slotId}` without a matching active booking, or `update` on `/bookingSlots/{slotId}`, or `delete` while the owning booking remains active in that slot -> DENIED (Lock Integrity).
 18. Public or non-admin `get`/`list` of draft `/errorCodes/{codeId}` or non-admin write/delete on `/errorCodes/{codeId}` -> DENIED (Draft Isolation & Admin RBAC).
+19. Public `create` on `/pageViews/post-test` with `views: 9999` or public `update` jumping `views` by `+100` or deleting `/pageViews/page-error-codes` -> DENIED (Counter Tampering Guard).

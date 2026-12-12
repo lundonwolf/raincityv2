@@ -10,6 +10,7 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const BOOTSTRAPPED_ADMIN_EMAILS = [
+  'ian@raincityscooter.com',
   'iglenn@raincityscooter.com',
   'lundonwolf@gmail.com',
 ];

@@ -31,6 +31,7 @@ service cloud.firestore {
       return isVerifiedUser()
         && request.auth.token.email is string
         && request.auth.token.email.lower() in [
+          'ian@raincityscooter.com',
           'iglenn@raincityscooter.com',
           'lundonwolf@gmail.com'
         ];
@@ -587,6 +588,25 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
+    function isValidPageView(data) {
+      return data.keys().hasAll([
+          'pageKey', 'kind', 'targetKey', 'label',
+          'views', 'uniqueVisitors', 'createdAt', 'lastViewedAt'
+        ])
+        && data.keys().hasOnly([
+          'pageKey', 'kind', 'targetKey', 'label',
+          'views', 'uniqueVisitors', 'createdAt', 'lastViewedAt'
+        ])
+        && isValidId(data.pageKey)
+        && data.kind in ['blog_post', 'code_page', 'blog_index']
+        && isValidId(data.targetKey) && data.targetKey.size() <= 100
+        && isNonEmptyString(data.label, 1, 140)
+        && data.views is int && data.views >= 0 && data.views <= 100000000
+        && data.uniqueVisitors is int && data.uniqueVisitors >= 0 && data.uniqueVisitors <= data.views
+        && data.createdAt is timestamp
+        && data.lastViewedAt == request.time;
+    }
+
     // 4. Collection Rules (Auth -> Static Validation -> Relational Check)
     match /siteSettings/main {
       allow get: if true;
@@ -902,6 +922,37 @@ service cloud.firestore {
         ])
         && isAdmin();
       allow delete: if isVerifiedUser() && isValidId(codeId) && isAdmin();
+    }
+
+    match /pageViews/{pageKey} {
+      allow get: if isValidId(pageKey);
+      allow list: if true;
+      allow create: if isValidId(pageKey)
+        && isValidPageView(incoming())
+        && incoming().pageKey == pageKey
+        && incoming().views == 1
+        && (incoming().uniqueVisitors == 0 || incoming().uniqueVisitors == 1)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(pageKey)
+        && isValidPageView(incoming())
+        && incoming().pageKey == existing().pageKey
+        && incoming().kind == existing().kind
+        && incoming().targetKey == existing().targetKey
+        && incoming().createdAt == existing().createdAt
+        && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'views', 'uniqueVisitors', 'label', 'lastViewedAt'
+            ])
+            && incoming().views == existing().views + 1
+            && (
+              incoming().uniqueVisitors == existing().uniqueVisitors
+              || incoming().uniqueVisitors == existing().uniqueVisitors + 1
+            )
+          )
+          || isAdmin()
+        );
+      allow delete: if isVerifiedUser() && isValidId(pageKey) && isAdmin();
     }
 
     match /admins/{uid} {

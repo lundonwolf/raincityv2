@@ -5,6 +5,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
   limit,
   onSnapshot,
   orderBy,
@@ -58,6 +59,13 @@ import {
   normalizeBookingEmail,
 } from '../utils/bookingSync';
 import { isValidFirestoreDocId } from '../utils/bookingMessageHelpers';
+import {
+  buildPageViewKey,
+  sanitizePageViewLabel,
+  sanitizePageViewTargetKey,
+  type PageViewKind,
+  type PageViewRecord,
+} from '../utils/pageViews';
 import { isValidSnippetPlacement } from '../utils/codeSnippets';
 import {
   DEFAULT_ROBOTS_TXT,
@@ -1604,7 +1612,7 @@ export async function refreshServerSeoCache(idToken: string | undefined): Promis
     await fetch('/api/seo-cache/refresh', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${idToken}`,
+        'X-Firebase-Id-Token': idToken,
       },
     });
   } catch {
@@ -1997,6 +2005,115 @@ export async function seedStarterErrorCodesToFirestore(): Promise<number> {
     }
   }
   return createdCount;
+}
+
+function mapPageViewDoc(docSnap: QueryDocumentSnapshot): PageViewRecord {
+  const d = docSnap.data();
+  const rawKind = d.kind;
+  const kind: PageViewKind =
+    rawKind === 'blog_post' || rawKind === 'code_page' || rawKind === 'blog_index'
+      ? rawKind
+      : 'blog_post';
+  const views = typeof d.views === 'number' && Number.isFinite(d.views) ? Math.max(0, Math.floor(d.views)) : 0;
+  const uniqueVisitors =
+    typeof d.uniqueVisitors === 'number' && Number.isFinite(d.uniqueVisitors)
+      ? Math.max(0, Math.min(views, Math.floor(d.uniqueVisitors)))
+      : 0;
+  return {
+    pageKey: typeof d.pageKey === 'string' && d.pageKey ? d.pageKey : docSnap.id,
+    kind,
+    targetKey: typeof d.targetKey === 'string' && d.targetKey ? d.targetKey : docSnap.id,
+    label: typeof d.label === 'string' && d.label ? d.label : docSnap.id,
+    views,
+    uniqueVisitors,
+    createdAtIso: toIsoString(d.createdAt),
+    lastViewedAtIso: toIsoString(d.lastViewedAt),
+  };
+}
+
+export async function fetchPageViews(): Promise<PageViewRecord[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'pageViews'), limit(250)));
+    return snap.docs.map(mapPageViewDoc);
+  } catch (error) {
+    console.warn('Could not load page view counts:', error instanceof Error ? error.message : String(error));
+    return [];
+  }
+}
+
+export function subscribeAdminPageViews(
+  onData: (records: PageViewRecord[]) => void,
+  onError?: (err: Error) => void,
+): Unsubscribe {
+  const q = query(collection(db, 'pageViews'), limit(250));
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(snap.docs.map(mapPageViewDoc));
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'pageViews');
+      } catch (wrapped) {
+        onError?.(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    },
+  );
+}
+
+export async function recordPageView(input: {
+  kind: PageViewKind;
+  targetKey: string;
+  label: string;
+  isUniqueVisitor: boolean;
+}): Promise<boolean> {
+  const safeTargetKey = sanitizePageViewTargetKey(input.targetKey) || 'home';
+  const pageKey = buildPageViewKey(input.kind, safeTargetKey);
+  if (!isValidFirestoreDocId(pageKey)) return false;
+
+  const safeLabel = sanitizePageViewLabel(input.label, safeTargetKey);
+  const ref = doc(db, 'pageViews', pageKey);
+
+  const updatePayload: Record<string, unknown> = {
+    views: increment(1),
+    label: safeLabel,
+    lastViewedAt: serverTimestamp(),
+  };
+  if (input.isUniqueVisitor) {
+    updatePayload.uniqueVisitors = increment(1);
+  }
+
+  try {
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, updatePayload);
+      return true;
+    }
+
+    try {
+      await setDoc(ref, {
+        pageKey,
+        kind: input.kind,
+        targetKey: safeTargetKey,
+        label: safeLabel,
+        views: 1,
+        uniqueVisitors: input.isUniqueVisitor ? 1 : 0,
+        createdAt: serverTimestamp(),
+        lastViewedAt: serverTimestamp(),
+      });
+      return true;
+    } catch {
+      // Race with concurrent first-time visitor: retry atomic increment once
+      try {
+        await updateDoc(ref, updatePayload);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  } catch {
+    return false;
+  }
 }
 
 

@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { BarChart3 } from 'lucide-react';
+import { BarChart3, BookOpen, Cpu, Eye, Sliders } from 'lucide-react';
 import type { BookingRecord, BookingStatus, ScooterService } from '../data/scooterData';
 import {
   buildBookingTrendSeries,
@@ -26,6 +26,14 @@ import {
   type StatusBreakdownPoint,
   type TimeRangeKey,
 } from '../utils/adminAnalytics';
+import type { BlogPostRecord } from '../utils/blogUtils';
+import {
+  formatCompactCount,
+  formatViewCountLabel,
+  formatVisitorCountLabel,
+  summarizeContentTraffic,
+  type PageViewRecord,
+} from '../utils/pageViews';
 
 const STATUS_SWATCH_CLASS: Record<BookingStatus, string> = {
   pending: 'bg-[#E8452C]',
@@ -40,6 +48,8 @@ const STATUS_SWATCH_CLASS: Record<BookingStatus, string> = {
 interface AdminAnalyticsPanelProps {
   bookings: BookingRecord[];
   services: ScooterService[];
+  blogPosts?: BlogPostRecord[];
+  pageViews?: PageViewRecord[];
   onSwitchToBookings: () => void;
 }
 
@@ -162,6 +172,8 @@ function StatusTooltip({ active, payload }: CustomTooltipProps<StatusBreakdownPo
 export function AdminAnalyticsPanel({
   bookings,
   services,
+  blogPosts = [],
+  pageViews = [],
   onSwitchToBookings,
 }: AdminAnalyticsPanelProps) {
   const [range, setRange] = useState<TimeRangeKey>('30d');
@@ -187,34 +199,180 @@ export function AdminAnalyticsPanel({
     () => summarizeBookingAnalytics(bookings, services, range),
     [bookings, services, range],
   );
+  const contentTraffic = useMemo(
+    () => summarizeContentTraffic(pageViews, blogPosts),
+    [pageViews, blogPosts],
+  );
 
   const visibleServices = serviceDemand.slice(0, 8);
   const activeRangeOption =
     TIME_RANGE_OPTIONS.find((opt) => opt.id === range) ?? TIME_RANGE_OPTIONS[2];
 
-  if (bookings.length === 0) {
-    return (
-      <div className="rounded-[20px] bg-[#131316] border border-white/10 p-10 text-center space-y-4">
-        <div className="w-11 h-11 rounded-[12px] bg-[#1A1A1F] border border-white/10 flex items-center justify-center mx-auto">
-          <BarChart3 className="w-5 h-5 text-[#E8452C]" aria-hidden="true" />
-        </div>
-        <div className="space-y-1.5 max-w-md mx-auto">
-          <h2 className="text-base font-semibold text-[#F4F4F0]">
-            No Booking Analytics Yet
+  const contentTrafficSection = (
+    <section
+      aria-label="Blog posts and code page traffic"
+      data-testid="admin-content-traffic"
+      className="rounded-[20px] bg-[#131316] border border-white/10 p-5 sm:p-6 space-y-5"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-semibold text-[#F4F4F0]">
+            Blog Posts &amp; Code Page Views
           </h2>
-          <p className="text-xs text-[#A1A1AA] leading-relaxed">
-            Booking trends, requested service rankings, operating day demand, and status
-            breakdowns populate automatically from live Firestore bookings.
+          <p className="text-xs text-[#A1A1AA] mt-0.5">
+            Live session-deduplicated page views and unique visitors tracked across Error Codes,
+            P-Settings, and Workshop Blog articles.
           </p>
         </div>
-        <div>
-          <button
-            type="button"
-            onClick={onSwitchToBookings}
-            className="min-h-[40px] px-4 py-2 rounded-[10px] bg-[#F4F4F0] hover:bg-white text-[#121214] text-xs font-semibold cursor-pointer"
-          >
-            Back to Bookings Queue
-          </button>
+        <span className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
+          {formatViewCountLabel(contentTraffic.totalViews)} ·{' '}
+          {formatVisitorCountLabel(contentTraffic.totalUniqueVisitors)}
+        </span>
+      </div>
+
+      {/* Content Traffic KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="rounded-[14px] bg-[#1A1A20] border border-white/10 p-4">
+          <div className="font-mono text-[11px] text-[#A1A1AA] inline-flex items-center gap-1.5">
+            <Eye className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+            TOTAL CONTENT VIEWS
+          </div>
+          <div className="font-dot text-2xl sm:text-3xl font-extrabold text-white tabular-nums mt-1">
+            {formatCompactCount(contentTraffic.totalViews)}
+          </div>
+          <div className="font-mono text-[11px] text-[#A1A1AA] mt-0.5 tabular-nums">
+            {formatVisitorCountLabel(contentTraffic.totalUniqueVisitors)}
+          </div>
+        </div>
+
+        <div className="rounded-[14px] bg-[#1A1A20] border border-white/10 p-4">
+          <div className="font-mono text-[11px] text-[#A1A1AA] inline-flex items-center gap-1.5">
+            <Cpu className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+            ERROR CODE DATABASE
+          </div>
+          <div className="font-dot text-2xl sm:text-3xl font-extrabold text-white tabular-nums mt-1">
+            {formatCompactCount(contentTraffic.codePages[0]?.views ?? 0)}
+          </div>
+          <div className="font-mono text-[11px] text-[#A1A1AA] mt-0.5 tabular-nums">
+            {formatVisitorCountLabel(contentTraffic.codePages[0]?.uniqueVisitors ?? 0)}
+          </div>
+        </div>
+
+        <div className="rounded-[14px] bg-[#1A1A20] border border-white/10 p-4">
+          <div className="font-mono text-[11px] text-[#A1A1AA] inline-flex items-center gap-1.5">
+            <Sliders className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+            P-SETTINGS GUIDE
+          </div>
+          <div className="font-dot text-2xl sm:text-3xl font-extrabold text-white tabular-nums mt-1">
+            {formatCompactCount(contentTraffic.codePages[1]?.views ?? 0)}
+          </div>
+          <div className="font-mono text-[11px] text-[#A1A1AA] mt-0.5 tabular-nums">
+            {formatVisitorCountLabel(contentTraffic.codePages[1]?.uniqueVisitors ?? 0)}
+          </div>
+        </div>
+
+        <div className="rounded-[14px] bg-[#1A1A20] border border-white/10 p-4">
+          <div className="font-mono text-[11px] text-[#A1A1AA] inline-flex items-center gap-1.5">
+            <BookOpen className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+            BLOG POST VIEWS
+          </div>
+          <div className="font-dot text-2xl sm:text-3xl font-extrabold text-white tabular-nums mt-1">
+            {formatCompactCount(contentTraffic.blogPostViews)}
+          </div>
+          <div className="font-mono text-[11px] text-[#A1A1AA] mt-0.5 tabular-nums">
+            +{formatCompactCount(contentTraffic.blogIndexViews)} blog index views
+          </div>
+        </div>
+      </div>
+
+      {/* Ranked Blog Posts Table */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-[#F4F4F0]">
+            Blog Post Traffic Breakdown ({contentTraffic.blogPosts.length})
+          </h3>
+          {contentTraffic.topPost && (
+            <span className="font-mono text-[11px] text-[#A1A1AA] truncate max-w-[60%]">
+              Top post: {contentTraffic.topPost.title}
+            </span>
+          )}
+        </div>
+
+        {contentTraffic.blogPosts.length === 0 ? (
+          <p className="text-xs text-[#71717A] py-4">
+            No blog posts tracked yet. Views appear here automatically as riders open articles.
+          </p>
+        ) : (
+          <div className="rounded-[14px] bg-[#0D0D11] border border-white/10 divide-y divide-white/8 max-h-[340px] overflow-y-auto">
+            {contentTraffic.blogPosts.map((row, idx) => {
+              const maxViews = Math.max(1, contentTraffic.blogPosts[0]?.views ?? 1);
+              const barPct = row.views > 0 ? Math.max(4, Math.round((row.views / maxViews) * 100)) : 0;
+              return (
+                <div
+                  key={row.slug}
+                  className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                >
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono text-[11px] text-[#71717A] tabular-nums w-5 shrink-0">
+                        #{idx + 1}
+                      </span>
+                      <span className="text-xs sm:text-sm font-medium text-[#F4F4F0] truncate">
+                        {row.title}
+                      </span>
+                    </div>
+                    <div className="pl-7">
+                      <div className="h-1.5 rounded-full bg-white/8 overflow-hidden max-w-md">
+                        <div
+                          className="h-full rounded-full bg-[#E8452C]"
+                          style={{ width: `${barPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4 pl-7 sm:pl-0 shrink-0 font-mono text-xs tabular-nums">
+                    <span className="text-white font-semibold">
+                      {formatViewCountLabel(row.views)}
+                    </span>
+                    <span className="text-[#A1A1AA]">
+                      {formatVisitorCountLabel(row.uniqueVisitors)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+
+  if (bookings.length === 0) {
+    return (
+      <div className="space-y-6">
+        {contentTrafficSection}
+        <div className="rounded-[20px] bg-[#131316] border border-white/10 p-10 text-center space-y-4">
+          <div className="w-11 h-11 rounded-[12px] bg-[#1A1A1F] border border-white/10 flex items-center justify-center mx-auto">
+            <BarChart3 className="w-5 h-5 text-[#E8452C]" aria-hidden="true" />
+          </div>
+          <div className="space-y-1.5 max-w-md mx-auto">
+            <h2 className="text-base font-semibold text-[#F4F4F0]">
+              No Booking Analytics Yet
+            </h2>
+            <p className="text-xs text-[#A1A1AA] leading-relaxed">
+              Booking trends, requested service rankings, operating day demand, and status
+              breakdowns populate automatically from live Firestore bookings.
+            </p>
+          </div>
+          <div>
+            <button
+              type="button"
+              onClick={onSwitchToBookings}
+              className="min-h-[40px] px-4 py-2 rounded-[10px] bg-[#F4F4F0] hover:bg-white text-[#121214] text-xs font-semibold cursor-pointer"
+            >
+              Back to Bookings Queue
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -222,6 +380,7 @@ export function AdminAnalyticsPanel({
 
   return (
     <div className="space-y-6">
+      {contentTrafficSection}
       {/* Range Control Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

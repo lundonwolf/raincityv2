@@ -284,7 +284,7 @@ export function AdminSiteEditor({
     setUploadingHeroImage(true);
     setHeroImageFeedback(null);
     try {
-      const idToken = await auth.currentUser?.getIdToken();
+      const idToken = await auth.currentUser?.getIdToken(true);
       if (!idToken) {
         throw new Error('Sign in with your verified admin account to upload photos.');
       }
@@ -293,7 +293,7 @@ export function AdminSiteEditor({
       const response = await fetch('/api/admin/upload-hero-image', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${idToken}`,
+          'X-Firebase-Id-Token': idToken,
           'Content-Type': file.type || 'application/octet-stream',
         },
         body: buffer,
