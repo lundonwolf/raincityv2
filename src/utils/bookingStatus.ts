@@ -336,3 +336,173 @@ export function toggleExpandAllBookings(
   return Array.from(new Set([...expandedIds, ...visibleIds]));
 }
 
+export type BookingsSubTab = 'active' | 'archive';
+
+export type ActiveBookingBlockKey = 'upcoming' | 'ongoing' | 'needs_reschedule';
+export type ArchiveBookingBlockKey = 'completed' | 'cancelled';
+export type BookingBlockKey = ActiveBookingBlockKey | ArchiveBookingBlockKey;
+
+export const ACTIVE_BOOKING_BLOCK_KEYS: readonly ActiveBookingBlockKey[] = [
+  'upcoming',
+  'ongoing',
+  'needs_reschedule',
+] as const;
+
+export const ARCHIVE_BOOKING_BLOCK_KEYS: readonly ArchiveBookingBlockKey[] = [
+  'completed',
+  'cancelled',
+] as const;
+
+export const ACTIVE_TAB_STATUS_FILTERS: readonly BookingStatus[] = [
+  'pending',
+  'contacted',
+  'confirmed',
+  'ongoing',
+  'needs_reschedule',
+] as const;
+
+export const ARCHIVE_TAB_STATUS_FILTERS: readonly BookingStatus[] = [
+  'completed',
+  'cancelled',
+] as const;
+
+export function getBookingSubTabForStatus(status: BookingStatus): BookingsSubTab {
+  return isClosedBookingStatus(status) ? 'archive' : 'active';
+}
+
+export function getBookingBlockKeyForStatus(status: BookingStatus): BookingBlockKey {
+  if (status === 'ongoing') return 'ongoing';
+  if (status === 'needs_reschedule') return 'needs_reschedule';
+  if (status === 'completed') return 'completed';
+  if (status === 'cancelled') return 'cancelled';
+  return 'upcoming';
+}
+
+export function getStatusFiltersForSubTab(subTab: BookingsSubTab): readonly BookingStatus[] {
+  return subTab === 'archive' ? ARCHIVE_TAB_STATUS_FILTERS : ACTIVE_TAB_STATUS_FILTERS;
+}
+
+export function reconcileStatusFilterForSubTab(
+  currentFilter: BookingStatus | 'all',
+  nextSubTab: BookingsSubTab,
+): BookingStatus | 'all' {
+  if (currentFilter === 'all') return 'all';
+  const allowed = getStatusFiltersForSubTab(nextSubTab);
+  return allowed.includes(currentFilter) ? currentFilter : 'all';
+}
+
+export interface GroupedAdminBookings<T extends { status: BookingStatus }> {
+  upcoming: T[];
+  ongoing: T[];
+  needsReschedule: T[];
+  completed: T[];
+  cancelled: T[];
+  activeTotal: number;
+  archiveTotal: number;
+  upcomingBreakdown: {
+    pending: number;
+    contacted: number;
+    confirmed: number;
+  };
+}
+
+export function sortBookingsByScheduleDate<
+  T extends { bookingDate?: string; createdAtIso?: string },
+>(bookings: readonly T[], direction: 'asc' | 'desc'): T[] {
+  return [...bookings].sort((a, b) => {
+    const aDate = (a.bookingDate ?? '').trim();
+    const bDate = (b.bookingDate ?? '').trim();
+
+    if (aDate && bDate && aDate !== bDate) {
+      return direction === 'asc' ? aDate.localeCompare(bDate) : bDate.localeCompare(aDate);
+    }
+    if (aDate && !bDate) return -1;
+    if (!aDate && bDate) return 1;
+
+    const aCreated = a.createdAtIso ?? '';
+    const bCreated = b.createdAtIso ?? '';
+    return bCreated.localeCompare(aCreated);
+  });
+}
+
+export function groupBookingsIntoDispatchBlocks<
+  T extends { status: BookingStatus; bookingDate?: string; createdAtIso?: string },
+>(bookings: readonly T[]): GroupedAdminBookings<T> {
+  const upcomingRaw: T[] = [];
+  const ongoingRaw: T[] = [];
+  const needsRescheduleRaw: T[] = [];
+  const completedRaw: T[] = [];
+  const cancelledRaw: T[] = [];
+
+  const upcomingBreakdown = {
+    pending: 0,
+    contacted: 0,
+    confirmed: 0,
+  };
+
+  for (const booking of bookings) {
+    const block = getBookingBlockKeyForStatus(booking.status);
+    if (block === 'upcoming') {
+      upcomingRaw.push(booking);
+      if (booking.status === 'pending') upcomingBreakdown.pending += 1;
+      else if (booking.status === 'contacted') upcomingBreakdown.contacted += 1;
+      else if (booking.status === 'confirmed') upcomingBreakdown.confirmed += 1;
+    } else if (block === 'ongoing') {
+      ongoingRaw.push(booking);
+    } else if (block === 'needs_reschedule') {
+      needsRescheduleRaw.push(booking);
+    } else if (block === 'completed') {
+      completedRaw.push(booking);
+    } else {
+      cancelledRaw.push(booking);
+    }
+  }
+
+  const upcoming = sortBookingsByScheduleDate(upcomingRaw, 'asc');
+  const ongoing = sortBookingsByScheduleDate(ongoingRaw, 'asc');
+  const needsReschedule = sortBookingsByScheduleDate(needsRescheduleRaw, 'desc');
+  const completed = sortBookingsByScheduleDate(completedRaw, 'desc');
+  const cancelled = sortBookingsByScheduleDate(cancelledRaw, 'desc');
+
+  return {
+    upcoming,
+    ongoing,
+    needsReschedule,
+    completed,
+    cancelled,
+    activeTotal: upcoming.length + ongoing.length + needsReschedule.length,
+    archiveTotal: completed.length + cancelled.length,
+    upcomingBreakdown,
+  };
+}
+
+export function toggleCollapsedBlockKey(
+  collapsedKeys: readonly BookingBlockKey[],
+  key: BookingBlockKey,
+): BookingBlockKey[] {
+  return collapsedKeys.includes(key)
+    ? collapsedKeys.filter((k) => k !== key)
+    : [...collapsedKeys, key];
+}
+
+export function isBookingBlockExpanded(
+  key: BookingBlockKey,
+  collapsedKeys: readonly BookingBlockKey[],
+  forceExpandedKeys: readonly (BookingBlockKey | null | undefined)[] = [],
+): boolean {
+  if (forceExpandedKeys.includes(key)) return true;
+  return !collapsedKeys.includes(key);
+}
+
+export function toggleCollapseAllBlocks(
+  collapsedKeys: readonly BookingBlockKey[],
+  visibleKeys: readonly BookingBlockKey[],
+): BookingBlockKey[] {
+  if (visibleKeys.length === 0) return [...collapsedKeys];
+  const allCollapsed = visibleKeys.every((k) => collapsedKeys.includes(k));
+  if (allCollapsed) {
+    const visibleSet = new Set(visibleKeys);
+    return collapsedKeys.filter((k) => !visibleSet.has(k));
+  }
+  return Array.from(new Set([...collapsedKeys, ...visibleKeys]));
+}

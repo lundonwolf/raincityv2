@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   Trash2,
   UserPlus,
+  Wrench,
 } from 'lucide-react';
 import {
   ALL_WEEKDAYS,
@@ -96,17 +97,28 @@ import {
   normalizeBlackoutDates,
 } from '../utils/bookingDates';
 import {
+  ACTIVE_BOOKING_BLOCK_KEYS,
   ALL_BOOKING_STATUSES,
+  ARCHIVE_BOOKING_BLOCK_KEYS,
   BOOKING_STATUS_LABELS,
   BOOKING_STATUS_META,
   WORKFLOW_STATUS_STEPS,
   canTransitionBookingStatus,
+  getBookingBlockKeyForStatus,
+  getBookingSubTabForStatus,
+  getStatusFiltersForSubTab,
+  groupBookingsIntoDispatchBlocks,
   isActiveBookingStatus,
+  isBookingBlockExpanded,
   isBookingCardExpanded,
   isClosedBookingStatus,
-  partitionBookingsForAdminList,
+  reconcileStatusFilterForSubTab,
+  toggleCollapseAllBlocks,
+  toggleCollapsedBlockKey,
   toggleExpandAllBookings,
   toggleExpandedBookingId,
+  type BookingBlockKey,
+  type BookingsSubTab,
 } from '../utils/bookingStatus';
 import {
   buildEffectiveOccupiedSlotMap,
@@ -186,7 +198,8 @@ export function AdminConsole({
   const [dataError, setDataError] = useState('');
   const [feedback, setFeedback] = useState('');
 
-  // Bookings filter, status, confirmation, messaging & editor state
+  // Bookings sub-tab, filter, status, confirmation, messaging & editor state
+  const [bookingsSubTab, setBookingsSubTab] = useState<BookingsSubTab>('active');
   const [statusFilter, setStatusFilter] = useState<BookingStatus | 'all'>('all');
   const [bookingSearch, setBookingSearch] = useState('');
   const [editingBooking, setEditingBooking] = useState<BookingRecord | null>(null);
@@ -197,7 +210,7 @@ export function AdminConsole({
   const [savingConfirmation, setSavingConfirmation] = useState(false);
   const [gmailToken, setGmailToken] = useState<string | null>(null);
   const [connectingGmail, setConnectingGmail] = useState(false);
-  const [archiveExpanded, setArchiveExpanded] = useState(false);
+  const [collapsedBookingBlocks, setCollapsedBookingBlocks] = useState<BookingBlockKey[]>([]);
   const [expandedBookingIds, setExpandedBookingIds] = useState<string[]>([]);
   const todayDateKey = useMemo(() => getTodayPacificDateKey(), []);
   const [pendingConfirmEmailAction, setPendingConfirmEmailAction] = useState<{
@@ -399,25 +412,64 @@ export function AdminConsole({
     );
   }, [editingBooking, effectiveOccupiedSlots]);
 
-  const filteredBookings = useMemo(() => {
+  const allGroupedBookings = useMemo(
+    () => groupBookingsIntoDispatchBlocks(bookings),
+    [bookings],
+  );
+
+  const searchMatchedBookings = useMemo(() => {
     const q = bookingSearch.trim().toLowerCase();
-    return bookings.filter((b) => {
-      if (statusFilter !== 'all' && b.status !== statusFilter) return false;
-      if (!q) return true;
-      return (
+    if (!q) return bookings;
+    return bookings.filter(
+      (b) =>
         b.referenceId.toLowerCase().includes(q) ||
         b.riderName.toLowerCase().includes(q) ||
         b.contactEmail.toLowerCase().includes(q) ||
         b.scooterModel.toLowerCase().includes(q) ||
-        b.address.toLowerCase().includes(q)
-      );
-    });
-  }, [bookings, statusFilter, bookingSearch]);
+        b.address.toLowerCase().includes(q),
+    );
+  }, [bookings, bookingSearch]);
 
-  const partitionedBookings = useMemo(
-    () => partitionBookingsForAdminList(filteredBookings, statusFilter, bookingSearch),
-    [filteredBookings, statusFilter, bookingSearch],
+  const searchGroupedBookings = useMemo(
+    () => groupBookingsIntoDispatchBlocks(searchMatchedBookings),
+    [searchMatchedBookings],
   );
+
+  const filteredBookings = useMemo(() => {
+    return searchMatchedBookings.filter((b) => {
+      if (getBookingSubTabForStatus(b.status) !== bookingsSubTab) return false;
+      if (statusFilter !== 'all' && b.status !== statusFilter) return false;
+      return true;
+    });
+  }, [searchMatchedBookings, bookingsSubTab, statusFilter]);
+
+  const groupedVisibleBookings = useMemo(
+    () => groupBookingsIntoDispatchBlocks(filteredBookings),
+    [filteredBookings],
+  );
+
+  const handleSwitchBookingsSubTab = (nextSubTab: BookingsSubTab) => {
+    setBookingsSubTab(nextSubTab);
+    setStatusFilter((prev) => reconcileStatusFilterForSubTab(prev, nextSubTab));
+  };
+
+  const revealBookingInBookingsTab = (booking: BookingRecord) => {
+    const targetSubTab = getBookingSubTabForStatus(booking.status);
+    const targetBlock = getBookingBlockKeyForStatus(booking.status);
+    setBookingsSubTab(targetSubTab);
+    setStatusFilter('all');
+    setBookingSearch('');
+    setCollapsedBookingBlocks((prev) => prev.filter((k) => k !== targetBlock));
+    scrollToBookingCard(booking.id);
+  };
+
+  const scrollToBookingBlock = (blockKey: BookingBlockKey) => {
+    setCollapsedBookingBlocks((prev) => prev.filter((k) => k !== blockKey));
+    window.setTimeout(() => {
+      const el = document.getElementById(`booking-block-${blockKey}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  };
 
   const aggregatedCustomers = useMemo<AggregatedCustomer[]>(() => {
     const merged = deriveCustomersFromBookings(bookings, customers);
@@ -1506,38 +1558,64 @@ export function AdminConsole({
         {/* TAB 1: BOOKINGS MANAGER */}
         {activeTab === 'bookings' && (
           <div className="space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(['all', ...BOOKING_STATUSES] as const).map((status) => {
-                  const count =
-                    status === 'all'
-                      ? bookings.length
-                      : bookings.filter((b) => b.status === status).length;
-                  return (
-                    <button
-                      key={status}
-                      type="button"
-                      onClick={() => setStatusFilter(status)}
-                      className={`min-h-[36px] px-3 py-1 rounded-[10px] text-xs font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
-                        statusFilter === status
-                          ? 'bg-[#E8452C] text-white'
-                          : 'bg-[#141418] text-[#A1A1AA] border border-white/10 hover:text-white'
-                      }`}
-                    >
-                      <span>{status === 'all' ? 'All' : STATUS_LABELS[status]}</span>
-                      <span
-                        className={`font-mono text-[10px] tabular-nums ${
-                          statusFilter === status ? 'text-white/85' : 'text-[#71717A]'
-                        }`}
-                      >
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
+            {/* Primary Bookings Sub-Tabs: Active Dispatch vs Completed & Cancelled */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div
+                role="tablist"
+                aria-label="Booking queues"
+                className="inline-flex items-center gap-1.5 p-1.5 rounded-[14px] bg-[#141418] border border-white/12 self-start max-w-full overflow-x-auto"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={bookingsSubTab === 'active'}
+                  data-testid="bookings-subtab-active"
+                  onClick={() => handleSwitchBookingsSubTab('active')}
+                  className={`min-h-[40px] px-4 py-2 rounded-[10px] text-xs font-semibold whitespace-nowrap inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                    bookingsSubTab === 'active'
+                      ? 'bg-[#E8452C] text-white shadow-sm'
+                      : 'text-[#A1A1AA] hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Active Dispatch</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-[6px] font-mono text-[10px] tabular-nums ${
+                      bookingsSubTab === 'active'
+                        ? 'bg-black/25 text-white'
+                        : 'bg-white/8 text-[#D4D4D8]'
+                    }`}
+                  >
+                    {allGroupedBookings.activeTotal}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={bookingsSubTab === 'archive'}
+                  data-testid="bookings-subtab-archive"
+                  onClick={() => handleSwitchBookingsSubTab('archive')}
+                  className={`min-h-[40px] px-4 py-2 rounded-[10px] text-xs font-semibold whitespace-nowrap inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                    bookingsSubTab === 'archive'
+                      ? 'bg-[#F4F4F0] text-[#121214] shadow-sm'
+                      : 'text-[#A1A1AA] hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <Archive className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Completed &amp; Cancelled</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-[6px] font-mono text-[10px] tabular-nums ${
+                      bookingsSubTab === 'archive'
+                        ? 'bg-black/10 text-[#121214]'
+                        : 'bg-white/8 text-[#D4D4D8]'
+                    }`}
+                  >
+                    {allGroupedBookings.archiveTotal}
+                  </span>
+                </button>
               </div>
 
-              <div className="relative w-full md:w-72">
+              <div className="relative w-full lg:w-80">
                 <Search
                   className="w-4 h-4 text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2"
                   aria-hidden="true"
@@ -1547,10 +1625,174 @@ export function AdminConsole({
                   aria-label="Search bookings"
                   value={bookingSearch}
                   onChange={(e) => setBookingSearch(e.target.value)}
-                  placeholder="Search ref, rider, scooter..."
-                  className="w-full min-h-[40px] pl-9 pr-3 rounded-[10px] bg-[#141418] border border-white/12 text-xs text-[#F4F4F0] placeholder:text-[#71717A]"
+                  placeholder="Search ref, rider, scooter, address..."
+                  className="w-full min-h-[42px] pl-9 pr-3 rounded-[10px] bg-[#141418] border border-white/12 text-xs text-[#F4F4F0] placeholder:text-[#71717A]"
                 />
               </div>
+            </div>
+
+            {/* Interactive Block Overview Strip */}
+            {bookingsSubTab === 'active' ? (
+              <div
+                aria-label="Active dispatch block overview"
+                className="grid grid-cols-1 sm:grid-cols-3 gap-3"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter('all');
+                    scrollToBookingBlock('upcoming');
+                  }}
+                  className="rounded-[16px] bg-[#131318] border border-emerald-400/20 hover:border-emerald-400/45 p-4 text-left transition-colors cursor-pointer group"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wide text-emerald-300 uppercase">
+                      <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+                      Upcoming Jobs
+                    </span>
+                    <span className="font-dot text-2xl font-extrabold text-white tabular-nums">
+                      {searchGroupedBookings.upcoming.length}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 font-mono text-[11px] text-[#A1A1AA] group-hover:text-[#D4D4D8]">
+                    {searchGroupedBookings.upcomingBreakdown.pending} Pending ·{' '}
+                    {searchGroupedBookings.upcomingBreakdown.contacted} Contacted ·{' '}
+                    {searchGroupedBookings.upcomingBreakdown.confirmed} Confirmed
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter('all');
+                    scrollToBookingBlock('ongoing');
+                  }}
+                  className="rounded-[16px] bg-[#131318] border border-amber-400/25 hover:border-amber-400/50 p-4 text-left transition-colors cursor-pointer group"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wide text-amber-300 uppercase">
+                      <Wrench className="w-3.5 h-3.5" aria-hidden="true" />
+                      Current / Ongoing
+                    </span>
+                    <span className="font-dot text-2xl font-extrabold text-white tabular-nums">
+                      {searchGroupedBookings.ongoing.length}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 font-mono text-[11px] text-[#A1A1AA] group-hover:text-[#D4D4D8]">
+                    Active repairs in progress or awaiting parts
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter('all');
+                    scrollToBookingBlock('needs_reschedule');
+                  }}
+                  className="rounded-[16px] bg-[#131318] border border-rose-400/25 hover:border-rose-400/50 p-4 text-left transition-colors cursor-pointer group"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wide text-rose-300 uppercase">
+                      <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
+                      Needs Rescheduling
+                    </span>
+                    <span className="font-dot text-2xl font-extrabold text-white tabular-nums">
+                      {searchGroupedBookings.needsReschedule.length}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 font-mono text-[11px] text-[#A1A1AA] group-hover:text-[#D4D4D8]">
+                    Missed slots waiting on a new time or cancellation
+                  </p>
+                </button>
+              </div>
+            ) : (
+              <div
+                aria-label="Completed and cancelled overview"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter('all');
+                    scrollToBookingBlock('completed');
+                  }}
+                  className="rounded-[16px] bg-[#131318] border border-emerald-500/20 hover:border-emerald-400/45 p-4 text-left transition-colors cursor-pointer group"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wide text-emerald-300 uppercase">
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      Completed Jobs
+                    </span>
+                    <span className="font-dot text-2xl font-extrabold text-white tabular-nums">
+                      {searchGroupedBookings.completed.length}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 font-mono text-[11px] text-[#A1A1AA] group-hover:text-[#D4D4D8]">
+                    Finished repairs closed under workmanship warranty
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter('all');
+                    scrollToBookingBlock('cancelled');
+                  }}
+                  className="rounded-[16px] bg-[#131318] border border-white/12 hover:border-white/25 p-4 text-left transition-colors cursor-pointer group"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wide text-[#A1A1AA] uppercase">
+                      <Archive className="w-3.5 h-3.5" aria-hidden="true" />
+                      Cancelled Jobs
+                    </span>
+                    <span className="font-dot text-2xl font-extrabold text-white tabular-nums">
+                      {searchGroupedBookings.cancelled.length}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 font-mono text-[11px] text-[#A1A1AA] group-hover:text-[#D4D4D8]">
+                    Cancelled appointments with released time slots
+                  </p>
+                </button>
+              </div>
+            )}
+
+            {/* Scoped Status Filter Pills for the current sub-tab */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(['all', ...getStatusFiltersForSubTab(bookingsSubTab)] as const).map((status) => {
+                const count =
+                  status === 'all'
+                    ? bookingsSubTab === 'active'
+                      ? searchGroupedBookings.activeTotal
+                      : searchGroupedBookings.archiveTotal
+                    : searchMatchedBookings.filter((b) => b.status === status).length;
+                return (
+                  <button
+                    key={status}
+                    type="button"
+                    onClick={() => setStatusFilter(status)}
+                    className={`min-h-[34px] px-3 py-1 rounded-[10px] text-xs font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
+                      statusFilter === status
+                        ? 'bg-[#E8452C] text-white'
+                        : 'bg-[#141418] text-[#A1A1AA] border border-white/10 hover:text-white'
+                    }`}
+                  >
+                    <span>
+                      {status === 'all'
+                        ? bookingsSubTab === 'active'
+                          ? 'All Active'
+                          : 'All Closed'
+                        : STATUS_LABELS[status]}
+                    </span>
+                    <span
+                      className={`font-mono text-[10px] tabular-nums ${
+                        statusFilter === status ? 'text-white/85' : 'text-[#71717A]'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             {!gmailToken && (
@@ -1628,13 +1870,11 @@ export function AdminConsole({
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setStatusFilter('all');
-                                  setBookingSearch('');
                                   setConfirmingBookingId(null);
                                   setMessagingBookingId(null);
                                   setEditCustomerUpdate('');
                                   setEditingBooking({ ...cb });
-                                  scrollToBookingCard(cb.id);
+                                  revealBookingInBookingsTab(cb);
                                 }}
                                 className="min-h-[32px] px-3 py-1 rounded-[8px] bg-[#F4F4F0] text-[#121214] hover:bg-white font-semibold cursor-pointer"
                               >
@@ -1686,8 +1926,7 @@ export function AdminConsole({
                   <button
                     type="button"
                     onClick={() => {
-                      setStatusFilter('all');
-                      setBookingSearch('');
+                      revealBookingInBookingsTab(editingBooking);
                     }}
                     className="min-h-[40px] px-4 py-2 rounded-[10px] border border-black/15 text-xs font-semibold cursor-pointer"
                   >
@@ -1705,18 +1944,43 @@ export function AdminConsole({
             )}
 
             {filteredBookings.length === 0 ? (
-              <div className="rounded-[20px] bg-[#131316] border border-white/10 p-10 text-center space-y-2">
-                <p className="text-sm font-medium text-[#F4F4F0]">No bookings match this view.</p>
-                <p className="text-xs text-[#A1A1AA]">
-                  New requests submitted on the Book Repair page appear here in real time.
+              <div className="rounded-[20px] bg-[#131316] border border-white/10 p-10 text-center space-y-3">
+                <p className="text-sm font-medium text-[#F4F4F0]">
+                  {bookingsSubTab === 'active'
+                    ? 'No active bookings match this view.'
+                    : 'No completed or cancelled bookings match this view.'}
                 </p>
+                <p className="text-xs text-[#A1A1AA]">
+                  {bookingsSubTab === 'active'
+                    ? 'Upcoming, ongoing, and needs-reschedule appointments appear here in real time.'
+                    : 'Finished and cancelled jobs move here automatically once closed.'}
+                </p>
+                {bookingSearch.trim().length > 0 &&
+                  (bookingsSubTab === 'active'
+                    ? searchGroupedBookings.archiveTotal > 0
+                    : searchGroupedBookings.activeTotal > 0) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleSwitchBookingsSubTab(
+                          bookingsSubTab === 'active' ? 'archive' : 'active',
+                        )
+                      }
+                      className="min-h-[38px] px-4 py-2 rounded-[10px] bg-[#F4F4F0] text-[#121214] hover:bg-white text-xs font-semibold cursor-pointer"
+                    >
+                      View{' '}
+                      {bookingsSubTab === 'active'
+                        ? `${searchGroupedBookings.archiveTotal} match${searchGroupedBookings.archiveTotal === 1 ? '' : 'es'} in Completed & Cancelled`
+                        : `${searchGroupedBookings.activeTotal} match${searchGroupedBookings.activeTotal === 1 ? '' : 'es'} in Active Dispatch`}
+                    </button>
+                  )}
               </div>
             ) : (
-              <div className="space-y-3">
-                {/* Bulk Selection & Expand/Collapse Bar */}
+              <div className="space-y-4">
+                {/* Bulk Selection & Expand/Collapse Toolbar */}
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-[#141418] border border-white/10 px-4 py-2.5">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#D4D4D8] cursor-pointer">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#D4D4D8] cursor-pointer pr-1">
                       <input
                         type="checkbox"
                         checked={
@@ -1730,31 +1994,54 @@ export function AdminConsole({
                     </label>
 
                     {(() => {
-                      const visibleActiveIds = partitionedBookings.activeBookings.map((b) => b.id);
-                      const toggleTargetIds =
-                        visibleActiveIds.length > 0
-                          ? visibleActiveIds
-                          : filteredBookings.map((b) => b.id);
-                      const allExpanded =
-                        toggleTargetIds.length > 0 &&
-                        toggleTargetIds.every((id) => expandedBookingIds.includes(id));
+                      const currentTabBlockKeys: readonly BookingBlockKey[] =
+                        bookingsSubTab === 'active'
+                          ? ACTIVE_BOOKING_BLOCK_KEYS
+                          : ARCHIVE_BOOKING_BLOCK_KEYS;
+                      const allBlocksCollapsed = currentTabBlockKeys.every((k) =>
+                        collapsedBookingBlocks.includes(k),
+                      );
+                      const visibleIds = filteredBookings.map((b) => b.id);
+                      const allCardsExpanded =
+                        visibleIds.length > 0 &&
+                        visibleIds.every((id) => expandedBookingIds.includes(id));
+
                       return (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedBookingIds((prev) =>
-                              toggleExpandAllBookings(prev, toggleTargetIds),
-                            )
-                          }
-                          className="min-h-[32px] px-2.5 py-1 rounded-[8px] border border-white/12 bg-[#1A1A22] hover:bg-white/10 text-xs font-semibold text-[#D4D4D8] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                        >
-                          {allExpanded ? (
-                            <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-                          ) : (
-                            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                          )}
-                          {allExpanded ? 'Collapse All' : 'Expand All'}
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCollapsedBookingBlocks((prev) =>
+                                toggleCollapseAllBlocks(prev, currentTabBlockKeys),
+                              )
+                            }
+                            className="min-h-[32px] px-2.5 py-1 rounded-[8px] border border-white/12 bg-[#1A1A22] hover:bg-white/10 text-xs font-semibold text-[#D4D4D8] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            {allBlocksCollapsed ? (
+                              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                            )}
+                            {allBlocksCollapsed ? 'Expand All Blocks' : 'Collapse All Blocks'}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedBookingIds((prev) =>
+                                toggleExpandAllBookings(prev, visibleIds),
+                              )
+                            }
+                            className="min-h-[32px] px-2.5 py-1 rounded-[8px] border border-white/12 bg-[#1A1A22] hover:bg-white/10 text-xs font-semibold text-[#D4D4D8] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            {allCardsExpanded ? (
+                              <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                            ) : (
+                              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                            )}
+                            {allCardsExpanded ? 'Collapse All Cards' : 'Expand All Cards'}
+                          </button>
+                        </>
                       );
                     })()}
                   </div>
@@ -1808,8 +2095,21 @@ export function AdminConsole({
                 </div>
 
                 {(() => {
-                  const isArchiveOpen =
-                    archiveExpanded || partitionedBookings.shouldAutoExpandArchive;
+                  const forcedExpandedBlocks: BookingBlockKey[] = [];
+                  for (const activeId of [
+                    editingBooking?.id,
+                    confirmingBookingId,
+                    messagingBookingId,
+                  ]) {
+                    if (!activeId) continue;
+                    const match = filteredBookings.find((item) => item.id === activeId);
+                    if (match) {
+                      forcedExpandedBlocks.push(getBookingBlockKeyForStatus(match.status));
+                    }
+                  }
+                  if (statusFilter !== 'all') {
+                    forcedExpandedBlocks.push(getBookingBlockKeyForStatus(statusFilter));
+                  }
 
                   const renderBookingCard = (b: BookingRecord) => {
                   const isUpdatingThis = updatingStatusId === b.id;
@@ -2611,70 +2911,238 @@ export function AdminConsole({
                   );
                   };
 
-                  return (
-                    <>
-                      {partitionedBookings.activeBookings.length > 0 ? (
-                        <div className="space-y-3">
-                          {partitionedBookings.activeBookings.map(renderBookingCard)}
-                        </div>
-                      ) : (
-                        partitionedBookings.closedBookings.length > 0 &&
-                        statusFilter === 'all' && (
-                          <div className="rounded-[18px] bg-[#131316] border border-white/10 p-6 text-center space-y-1">
-                            <p className="text-sm font-medium text-[#F4F4F0]">
-                              No active or open bookings right now.
-                            </p>
-                            <p className="text-xs text-[#A1A1AA]">
-                              Expand the Completed &amp; Cancelled archive below to review past
-                              appointments.
-                            </p>
-                          </div>
-                        )
-                      )}
+                  const renderCollapsibleBlock = ({
+                    blockKey,
+                    title,
+                    subtitle,
+                    emptyText,
+                    items,
+                    borderClass,
+                    headerBgClass,
+                    iconBadgeClass,
+                    countBadgeClass,
+                    icon,
+                  }: {
+                    blockKey: BookingBlockKey;
+                    title: string;
+                    subtitle: string;
+                    emptyText: string;
+                    items: BookingRecord[];
+                    borderClass: string;
+                    headerBgClass: string;
+                    iconBadgeClass: string;
+                    countBadgeClass: string;
+                    icon: React.ReactNode;
+                  }) => {
+                    const isBlockOpen = isBookingBlockExpanded(
+                      blockKey,
+                      collapsedBookingBlocks,
+                      forcedExpandedBlocks,
+                    );
+                    const blockPanelId = `booking-block-panel-${blockKey}`;
+                    const blockBookingIds = items.map((item) => item.id);
+                    const allBlockCardsExpanded =
+                      blockBookingIds.length > 0 &&
+                      blockBookingIds.every((id) => expandedBookingIds.includes(id));
 
-                      {partitionedBookings.closedBookings.length > 0 && (
-                        <section
-                          aria-label="Completed and cancelled bookings archive"
-                          data-testid="closed-bookings-archive"
-                          className="rounded-[18px] bg-[#101014] border border-white/10 overflow-hidden"
+                    return (
+                      <section
+                        key={blockKey}
+                        id={`booking-block-${blockKey}`}
+                        aria-label={title}
+                        data-testid={`booking-block-${blockKey}`}
+                        className={`rounded-[20px] bg-[#101014] border overflow-hidden scroll-mt-6 ${borderClass}`}
+                      >
+                        <div
+                          className={`flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3.5 ${headerBgClass}`}
                         >
                           <button
                             type="button"
-                            aria-expanded={isArchiveOpen}
-                            onClick={() => setArchiveExpanded((prev) => !prev)}
-                            className="w-full min-h-[52px] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-white/[0.03] transition-colors cursor-pointer"
+                            aria-expanded={isBlockOpen}
+                            aria-controls={blockPanelId}
+                            onClick={() =>
+                              setCollapsedBookingBlocks((prev) =>
+                                toggleCollapsedBlockKey(prev, blockKey),
+                              )
+                            }
+                            className="flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer group"
                           >
-                            <div className="flex items-center gap-2.5">
-                              {isArchiveOpen ? (
-                                <ChevronDown className="w-4 h-4 text-[#A1A1AA]" aria-hidden="true" />
+                            <span className="shrink-0 text-[#A1A1AA] group-hover:text-white transition-colors">
+                              {isBlockOpen ? (
+                                <ChevronDown className="w-4 h-4" aria-hidden="true" />
                               ) : (
-                                <ChevronRight className="w-4 h-4 text-[#A1A1AA]" aria-hidden="true" />
+                                <ChevronRight className="w-4 h-4" aria-hidden="true" />
                               )}
-                              <Archive className="w-4 h-4 text-[#A1A1AA]" aria-hidden="true" />
-                              <span className="text-sm font-semibold text-[#F4F4F0]">
-                                Completed &amp; Cancelled Archive (
-                                {partitionedBookings.closedBookings.length})
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-3 font-mono text-[11px] text-[#A1A1AA]">
-                              <span>
-                                {partitionedBookings.completedCount} Completed ·{' '}
-                                {partitionedBookings.cancelledCount} Cancelled
-                              </span>
-                              <span className="text-[#F4F4F0] font-semibold">
-                                {isArchiveOpen ? 'Hide' : 'Show'}
-                              </span>
+                            </span>
+                            <span
+                              className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 ${iconBadgeClass}`}
+                            >
+                              {icon}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h2 className="text-sm sm:text-base font-semibold text-[#F4F4F0] tracking-tight">
+                                  {title}
+                                </h2>
+                                <span
+                                  className={`px-2 py-0.5 rounded-[7px] font-mono text-[11px] font-bold tabular-nums ${countBadgeClass}`}
+                                >
+                                  {items.length}
+                                </span>
+                              </div>
+                              <p className="font-mono text-[11px] text-[#A1A1AA] truncate">
+                                {subtitle}
+                              </p>
                             </div>
                           </button>
 
-                          {isArchiveOpen && (
-                            <div className="border-t border-white/10 p-4 space-y-3 bg-[#0C0C0F]/60">
-                              {partitionedBookings.closedBookings.map(renderBookingCard)}
-                            </div>
-                          )}
-                        </section>
-                      )}
-                    </>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {isBlockOpen && items.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedBookingIds((prev) =>
+                                    toggleExpandAllBookings(prev, blockBookingIds),
+                                  )
+                                }
+                                className="min-h-[30px] px-2.5 py-1 rounded-[8px] border border-white/12 bg-black/25 hover:bg-white/10 text-[11px] font-semibold text-[#D4D4D8] hover:text-white transition-colors cursor-pointer"
+                              >
+                                {allBlockCardsExpanded ? 'Collapse Cards' : 'Expand Cards'}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              aria-expanded={isBlockOpen}
+                              aria-controls={blockPanelId}
+                              onClick={() =>
+                                setCollapsedBookingBlocks((prev) =>
+                                  toggleCollapsedBlockKey(prev, blockKey),
+                                )
+                              }
+                              className="min-h-[30px] px-2.5 py-1 rounded-[8px] border border-white/12 bg-black/25 hover:bg-white/10 font-mono text-[11px] font-semibold text-[#F4F4F0] transition-colors cursor-pointer"
+                            >
+                              {isBlockOpen ? 'Hide' : 'Show'}
+                            </button>
+                          </div>
+                        </div>
+
+                        {isBlockOpen && (
+                          <div
+                            id={blockPanelId}
+                            className="border-t border-white/10 p-3.5 sm:p-4 space-y-3 bg-[#0C0C0F]/65"
+                          >
+                            {items.length > 0 ? (
+                              items.map(renderBookingCard)
+                            ) : (
+                              <p className="py-4 text-center text-xs text-[#71717A]">{emptyText}</p>
+                            )}
+                          </div>
+                        )}
+                      </section>
+                    );
+                  };
+
+                  if (bookingsSubTab === 'active') {
+                    const showUpcoming =
+                      statusFilter === 'all' ||
+                      statusFilter === 'pending' ||
+                      statusFilter === 'contacted' ||
+                      statusFilter === 'confirmed';
+                    const showOngoing = statusFilter === 'all' || statusFilter === 'ongoing';
+                    const showReschedule =
+                      statusFilter === 'all' || statusFilter === 'needs_reschedule';
+
+                    return (
+                      <div className="space-y-5">
+                        {showUpcoming &&
+                          renderCollapsibleBlock({
+                            blockKey: 'upcoming',
+                            title: 'Upcoming Jobs',
+                            subtitle: `${groupedVisibleBookings.upcomingBreakdown.pending} Pending · ${groupedVisibleBookings.upcomingBreakdown.contacted} Contacted · ${groupedVisibleBookings.upcomingBreakdown.confirmed} Confirmed · Soonest date first`,
+                            emptyText: 'No upcoming jobs scheduled right now.',
+                            items: groupedVisibleBookings.upcoming,
+                            borderClass: 'border-emerald-400/25',
+                            headerBgClass: 'bg-emerald-500/[0.06]',
+                            iconBadgeClass:
+                              'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30',
+                            countBadgeClass:
+                              'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30',
+                            icon: <Calendar className="w-4 h-4" aria-hidden="true" />,
+                          })}
+
+                        {showOngoing &&
+                          renderCollapsibleBlock({
+                            blockKey: 'ongoing',
+                            title: 'Current / Ongoing Jobs',
+                            subtitle: 'Active repairs in progress, awaiting parts, or multi-visit follow-ups',
+                            emptyText: 'No current or ongoing jobs right now.',
+                            items: groupedVisibleBookings.ongoing,
+                            borderClass: 'border-amber-400/30',
+                            headerBgClass: 'bg-amber-500/[0.07]',
+                            iconBadgeClass:
+                              'bg-amber-500/15 text-amber-300 border border-amber-400/35',
+                            countBadgeClass:
+                              'bg-amber-500/20 text-amber-200 border border-amber-400/35',
+                            icon: <Wrench className="w-4 h-4" aria-hidden="true" />,
+                          })}
+
+                        {showReschedule &&
+                          renderCollapsibleBlock({
+                            blockKey: 'needs_reschedule',
+                            title: 'Needs Rescheduling',
+                            subtitle: 'Missed appointments waiting for a new time slot or cancellation',
+                            emptyText: 'No appointments need rescheduling right now.',
+                            items: groupedVisibleBookings.needsReschedule,
+                            borderClass: 'border-rose-400/30',
+                            headerBgClass: 'bg-rose-500/[0.07]',
+                            iconBadgeClass:
+                              'bg-rose-500/15 text-rose-300 border border-rose-400/35',
+                            countBadgeClass:
+                              'bg-rose-500/20 text-rose-200 border border-rose-400/35',
+                            icon: <CalendarClock className="w-4 h-4" aria-hidden="true" />,
+                          })}
+                      </div>
+                    );
+                  }
+
+                  const showCompleted = statusFilter === 'all' || statusFilter === 'completed';
+                  const showCancelled = statusFilter === 'all' || statusFilter === 'cancelled';
+
+                  return (
+                    <div
+                      data-testid="closed-bookings-archive"
+                      className="space-y-5"
+                    >
+                      {showCompleted &&
+                        renderCollapsibleBlock({
+                          blockKey: 'completed',
+                          title: 'Completed Jobs',
+                          subtitle: 'Finished repairs closed under workmanship warranty · Most recent first',
+                          emptyText: 'No completed jobs yet.',
+                          items: groupedVisibleBookings.completed,
+                          borderClass: 'border-emerald-500/20',
+                          headerBgClass: 'bg-emerald-500/[0.04]',
+                          iconBadgeClass:
+                            'bg-emerald-500/15 text-emerald-300 border border-emerald-400/25',
+                          countBadgeClass:
+                            'bg-emerald-500/15 text-emerald-200 border border-emerald-400/25',
+                          icon: <Check className="w-4 h-4" aria-hidden="true" />,
+                        })}
+
+                      {showCancelled &&
+                        renderCollapsibleBlock({
+                          blockKey: 'cancelled',
+                          title: 'Cancelled Jobs',
+                          subtitle: 'Cancelled requests with released calendar slots · Most recent first',
+                          emptyText: 'No cancelled jobs.',
+                          items: groupedVisibleBookings.cancelled,
+                          borderClass: 'border-white/12',
+                          headerBgClass: 'bg-white/[0.02]',
+                          iconBadgeClass: 'bg-white/8 text-[#A1A1AA] border border-white/15',
+                          countBadgeClass: 'bg-white/10 text-[#D4D4D8] border border-white/15',
+                          icon: <Archive className="w-4 h-4" aria-hidden="true" />,
+                        })}
+                    </div>
                   );
                 })()}
               </div>
@@ -2699,31 +3167,25 @@ export function AdminConsole({
             }}
             onQuickStatusChange={handleQuickStatusChange}
             onEditBooking={(b) => {
-              setStatusFilter('all');
-              setBookingSearch('');
               setConfirmingBookingId(null);
               setMessagingBookingId(null);
               setEditingBooking({ ...b });
               setActiveTab('bookings');
-              scrollToBookingCard(b.id);
+              revealBookingInBookingsTab(b);
             }}
             onOpenConfirm={(b) => {
-              setStatusFilter('all');
-              setBookingSearch('');
               setEditingBooking(null);
               setMessagingBookingId(null);
               setConfirmingBookingId(b.id);
               setActiveTab('bookings');
-              scrollToBookingCard(b.id);
+              revealBookingInBookingsTab(b);
             }}
             onOpenMessages={(b) => {
-              setStatusFilter('all');
-              setBookingSearch('');
               setEditingBooking(null);
               setConfirmingBookingId(null);
               setMessagingBookingId(b.id);
               setActiveTab('bookings');
-              scrollToBookingCard(b.id);
+              revealBookingInBookingsTab(b);
             }}
             onDeleteBooking={handleDeleteBooking}
           />

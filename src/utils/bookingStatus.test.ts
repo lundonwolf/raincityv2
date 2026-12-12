@@ -1,20 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ACTIVE_BOOKING_BLOCK_KEYS,
   ALL_BOOKING_STATUSES,
+  ARCHIVE_BOOKING_BLOCK_KEYS,
   BOOKING_STATUS_LABELS,
   CLOSED_BOOKING_STATUSES,
   WORKFLOW_STATUS_STEPS,
   canTransitionBookingStatus,
+  getBookingBlockKeyForStatus,
+  getBookingSubTabForStatus,
   getBookingTransitionTargets,
   getNextWorkflowStatus,
+  getStatusFiltersForSubTab,
   getWorkflowStepIndex,
+  groupBookingsIntoDispatchBlocks,
   isActiveBookingStatus,
+  isBookingBlockExpanded,
   isBookingCardExpanded,
   isClosedBookingStatus,
   isValidBookingStatus,
   normalizeBookingStatusValue,
   partitionBookingsForAdminList,
+  reconcileStatusFilterForSubTab,
+  toggleCollapseAllBlocks,
+  toggleCollapsedBlockKey,
   toggleExpandAllBookings,
   toggleExpandedBookingId,
 } from './bookingStatus';
@@ -187,3 +197,99 @@ test('individual booking collapse and expand-all helpers manage card disclosure 
   const allCollapsed = toggleExpandAllBookings(allExpanded, ['b-1', 'b-2', 'b-3']);
   assert.deepEqual(allCollapsed, []);
 });
+
+test('groupBookingsIntoDispatchBlocks groups bookings into upcoming, ongoing, needs_reschedule, completed, and cancelled blocks with schedule sorting', () => {
+  const sample = [
+    { id: 'u-late', status: 'confirmed' as const, bookingDate: '2026-12-20', createdAtIso: '2026-12-01T10:00:00Z' },
+    { id: 'u-unscheduled', status: 'pending' as const, bookingDate: '', createdAtIso: '2026-12-10T10:00:00Z' },
+    { id: 'u-soon', status: 'contacted' as const, bookingDate: '2026-12-12', createdAtIso: '2026-12-02T10:00:00Z' },
+    { id: 'o-2', status: 'ongoing' as const, bookingDate: '2026-12-15', createdAtIso: '2026-12-05T10:00:00Z' },
+    { id: 'o-1', status: 'ongoing' as const, bookingDate: '2026-12-11', createdAtIso: '2026-12-04T10:00:00Z' },
+    { id: 'r-old', status: 'needs_reschedule' as const, bookingDate: '2026-12-01', createdAtIso: '2026-11-28T10:00:00Z' },
+    { id: 'r-new', status: 'needs_reschedule' as const, bookingDate: '2026-12-09', createdAtIso: '2026-12-06T10:00:00Z' },
+    { id: 'c-old', status: 'completed' as const, bookingDate: '2026-11-15', createdAtIso: '2026-11-10T10:00:00Z' },
+    { id: 'c-new', status: 'completed' as const, bookingDate: '2026-12-08', createdAtIso: '2026-12-01T10:00:00Z' },
+    { id: 'x-1', status: 'cancelled' as const, bookingDate: '2026-12-07', createdAtIso: '2026-12-02T10:00:00Z' },
+  ];
+
+  const grouped = groupBookingsIntoDispatchBlocks(sample);
+
+  assert.deepEqual(
+    grouped.upcoming.map((b) => b.id),
+    ['u-soon', 'u-late', 'u-unscheduled'],
+  );
+  assert.deepEqual(
+    grouped.ongoing.map((b) => b.id),
+    ['o-1', 'o-2'],
+  );
+  assert.deepEqual(
+    grouped.needsReschedule.map((b) => b.id),
+    ['r-new', 'r-old'],
+  );
+  assert.deepEqual(
+    grouped.completed.map((b) => b.id),
+    ['c-new', 'c-old'],
+  );
+  assert.deepEqual(
+    grouped.cancelled.map((b) => b.id),
+    ['x-1'],
+  );
+  assert.equal(grouped.activeTotal, 7);
+  assert.equal(grouped.archiveTotal, 3);
+  assert.deepEqual(grouped.upcomingBreakdown, {
+    pending: 1,
+    contacted: 1,
+    confirmed: 1,
+  });
+});
+
+test('sub-tab routing, filter reconciliation, and collapsible block toggles work across active and archive tabs', () => {
+  assert.equal(getBookingSubTabForStatus('pending'), 'active');
+  assert.equal(getBookingSubTabForStatus('contacted'), 'active');
+  assert.equal(getBookingSubTabForStatus('confirmed'), 'active');
+  assert.equal(getBookingSubTabForStatus('ongoing'), 'active');
+  assert.equal(getBookingSubTabForStatus('needs_reschedule'), 'active');
+  assert.equal(getBookingSubTabForStatus('completed'), 'archive');
+  assert.equal(getBookingSubTabForStatus('cancelled'), 'archive');
+
+  assert.equal(getBookingBlockKeyForStatus('pending'), 'upcoming');
+  assert.equal(getBookingBlockKeyForStatus('contacted'), 'upcoming');
+  assert.equal(getBookingBlockKeyForStatus('confirmed'), 'upcoming');
+  assert.equal(getBookingBlockKeyForStatus('ongoing'), 'ongoing');
+  assert.equal(getBookingBlockKeyForStatus('needs_reschedule'), 'needs_reschedule');
+  assert.equal(getBookingBlockKeyForStatus('completed'), 'completed');
+  assert.equal(getBookingBlockKeyForStatus('cancelled'), 'cancelled');
+
+  assert.deepEqual(getStatusFiltersForSubTab('active'), [
+    'pending',
+    'contacted',
+    'confirmed',
+    'ongoing',
+    'needs_reschedule',
+  ]);
+  assert.deepEqual(getStatusFiltersForSubTab('archive'), ['completed', 'cancelled']);
+
+  assert.equal(reconcileStatusFilterForSubTab('ongoing', 'archive'), 'all');
+  assert.equal(reconcileStatusFilterForSubTab('completed', 'archive'), 'completed');
+  assert.equal(reconcileStatusFilterForSubTab('cancelled', 'active'), 'all');
+  assert.equal(reconcileStatusFilterForSubTab('needs_reschedule', 'active'), 'needs_reschedule');
+
+  let collapsed = toggleCollapsedBlockKey([], 'upcoming');
+  assert.deepEqual(collapsed, ['upcoming']);
+  assert.equal(isBookingBlockExpanded('upcoming', collapsed), false);
+  assert.equal(isBookingBlockExpanded('ongoing', collapsed), true);
+  // Forced-open block (e.g. active editor inside that block) stays expanded
+  assert.equal(isBookingBlockExpanded('upcoming', collapsed, ['upcoming']), true);
+
+  // Collapse all active blocks, then expand all active blocks
+  collapsed = toggleCollapseAllBlocks(collapsed, ACTIVE_BOOKING_BLOCK_KEYS);
+  assert.deepEqual(collapsed, ['upcoming', 'ongoing', 'needs_reschedule']);
+  collapsed = toggleCollapseAllBlocks(collapsed, ACTIVE_BOOKING_BLOCK_KEYS);
+  assert.deepEqual(collapsed, []);
+
+  // Archive block collapse-all operates cleanly too
+  const archiveCollapsed = toggleCollapseAllBlocks([], ARCHIVE_BOOKING_BLOCK_KEYS);
+  assert.deepEqual(archiveCollapsed, ['completed', 'cancelled']);
+  assert.deepEqual(toggleCollapseAllBlocks(archiveCollapsed, ARCHIVE_BOOKING_BLOCK_KEYS), []);
+});
+
