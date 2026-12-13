@@ -58,9 +58,11 @@ import {
   resolveHeroImageSrc,
 } from '../utils/heroImageAssets';
 import {
-  THEME_PALETTES,
+  DEFAULT_THEME_CUSTOMIZATION,
   applyThemePaletteToDocument,
+  normalizeThemeCustomization,
   resolveThemePalette,
+  type ThemeCustomization,
   type ThemePaletteId,
 } from '../utils/themePalettes';
 import {
@@ -69,12 +71,14 @@ import {
   normalizeTypographySettings,
   type TypographySettings,
 } from '../utils/typographySettings';
+import { AdminThemeStudio } from './AdminThemeStudio';
 import { AdminTypographyPicker } from './AdminTypographyPicker';
 import { SafeImage } from './SafeImage';
 import { ServerAssetPicker } from './ServerAssetPicker';
 
 export type SiteEditorSection =
   | 'global'
+  | 'theme'
   | 'typography'
   | 'availability'
   | 'home'
@@ -99,7 +103,8 @@ const SECTION_TABS: {
   previewRoute?: AppRoute;
   previewLabel?: string;
 }[] = [
-  { id: 'global', label: 'Brand & Palette', previewRoute: '/', previewLabel: 'Open Site' },
+  { id: 'global', label: 'Brand & Contact', previewRoute: '/', previewLabel: 'Open Site' },
+  { id: 'theme', label: 'Theme & Colors (14)', previewRoute: '/', previewLabel: 'Preview Theme' },
   {
     id: 'typography',
     label: 'Fonts & Typography',
@@ -191,12 +196,16 @@ export function AdminSiteEditor({
   }, [initialSection]);
 
   const savedPaletteRef = useRef<ThemePaletteId>(settings.colorPalette);
+  const savedThemeCustomRef = useRef<ThemeCustomization>(
+    normalizeThemeCustomization(settings.themeCustomization),
+  );
   const savedTypographyRef = useRef<TypographySettings>(
     normalizeTypographySettings(settings.typography),
   );
 
   useEffect(() => {
     savedPaletteRef.current = settings.colorPalette;
+    savedThemeCustomRef.current = normalizeThemeCustomization(settings.themeCustomization);
     savedTypographyRef.current = normalizeTypographySettings(settings.typography);
     setDraft(settings);
     setStandupText(settings.standupHourlyItems.join('\n'));
@@ -207,25 +216,26 @@ export function AdminSiteEditor({
     setWarrantyExcludedText(settings.warrantyExcludedItems.join('\n'));
   }, [settings]);
 
-  // Live-preview the selected cockpit palette & element typography across the document while editing
+  // Live-preview the selected cockpit palette, custom theme controls & element typography across the document while editing
   useEffect(() => {
-    applyThemePaletteToDocument(draft.colorPalette);
-  }, [draft.colorPalette]);
+    applyThemePaletteToDocument(draft.colorPalette, draft.themeCustomization);
+  }, [draft.colorPalette, draft.themeCustomization]);
 
   useEffect(() => {
     applyTypographyToDocument(draft.typography);
   }, [draft.typography]);
 
-  // Restore saved palette & typography if the admin leaves the editor without publishing
+  // Restore saved palette, theme controls & typography if the admin leaves the editor without publishing
   useEffect(() => {
     return () => {
-      applyThemePaletteToDocument(savedPaletteRef.current);
+      applyThemePaletteToDocument(savedPaletteRef.current, savedThemeCustomRef.current);
       applyTypographyToDocument(savedTypographyRef.current);
     };
   }, []);
 
   const buildPayload = (): SiteSettings => ({
     ...draft,
+    themeCustomization: normalizeThemeCustomization(draft.themeCustomization),
     typography: normalizeTypographySettings(draft.typography),
     operatingDays: normalizeOperatingDays(draft.operatingDays),
     bookingTimeSlots: draft.bookingTimeSlots
@@ -450,6 +460,15 @@ export function AdminSiteEditor({
         announcement: DEFAULT_SITE_SETTINGS.announcement,
         footerNote: DEFAULT_SITE_SETTINGS.footerNote,
         colorPalette: DEFAULT_SITE_SETTINGS.colorPalette,
+        themeCustomization: { ...DEFAULT_THEME_CUSTOMIZATION },
+      }));
+      return;
+    }
+    if (section === 'theme') {
+      setDraft((prev) => ({
+        ...prev,
+        colorPalette: DEFAULT_SITE_SETTINGS.colorPalette,
+        themeCustomization: { ...DEFAULT_THEME_CUSTOMIZATION },
       }));
       return;
     }
@@ -623,101 +642,48 @@ export function AdminSiteEditor({
         })}
       </div>
 
-      {/* SECTION 1: BRAND, COLOR PALETTE & CONTACT */}
+      {/* SECTION 1: BRAND & CONTACT */}
       {section === 'global' && (
         <div className="space-y-6">
-          {/* Cockpit Color Palette Selector */}
-          <div
-            data-testid="admin-color-palette-picker"
-            className="rounded-[16px] bg-white border border-black/10 p-5 space-y-4"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="space-y-1">
+          {/* Quick Theme & Palette Status Strip */}
+          <div className="rounded-[16px] bg-white border border-black/10 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div
+                className="w-11 h-11 rounded-[12px] border border-black/15 flex items-center justify-center shrink-0"
+                style={{
+                  background: `linear-gradient(135deg, ${resolveThemePalette(draft.colorPalette).bezelTop} 0%, ${resolveThemePalette(draft.colorPalette).canvas} 100%)`,
+                }}
+              >
+                <span
+                  className="w-4 h-4 rounded-full border border-white/40"
+                  style={{
+                    backgroundColor:
+                      draft.themeCustomization?.accentOverride ||
+                      resolveThemePalette(draft.colorPalette).accent,
+                  }}
+                />
+              </div>
+              <div>
                 <div className="font-mono text-[11px] font-semibold text-[#52525B] flex items-center gap-1.5">
                   <Palette className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-                  COCKPIT COLOR PALETTE
+                  ACTIVE COCKPIT THEME
                 </div>
-                <p className="text-xs text-[#52525B] max-w-2xl leading-relaxed">
-                  Choose the live color scheme for the scooter cockpit bezel, VA-LCD glow, throttle
-                  ring, and action buttons. Clicking a palette previews it immediately—click
-                  &ldquo;Publish All Site Changes&rdquo; to save it for all visitors.
-                </p>
-              </div>
-              <div className="font-mono text-[11px] font-semibold text-[#121214] uppercase tracking-wider">
-                Active: {resolveThemePalette(draft.colorPalette).name}
+                <div className="text-sm font-semibold text-[#121214]">
+                  {resolveThemePalette(draft.colorPalette).name}
+                  {draft.themeCustomization?.accentOverride
+                    ? ` · Custom Accent ${draft.themeCustomization.accentOverride}`
+                    : ''}
+                </div>
               </div>
             </div>
-
-            <div
-              role="group"
-              aria-label="Cockpit color palette options"
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+            <button
+              type="button"
+              onClick={() => setSection('theme')}
+              className="min-h-[38px] px-4 py-2 rounded-[10px] bg-[#121214] hover:bg-[#27272A] text-[#F4F4F0] text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
             >
-              {THEME_PALETTES.map((palette) => {
-                const isSelected = draft.colorPalette === palette.id;
-                return (
-                  <button
-                    key={palette.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    data-testid={`palette-option-${palette.id}`}
-                    onClick={() =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        colorPalette: palette.id,
-                      }))
-                    }
-                    className={`text-left rounded-[14px] p-3.5 border transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                      isSelected
-                        ? 'border-[#121214] bg-[#F8FAFC] ring-2 ring-accent/35 shadow-sm'
-                        : 'border-black/12 bg-white hover:border-black/30 hover:bg-[#FAFAFA]'
-                    }`}
-                  >
-                    {/* Live Mini Cockpit Swatch Bar */}
-                    <div
-                      className="h-9 rounded-[9px] p-1.5 flex items-center justify-between gap-2 mb-3 border border-black/15"
-                      style={{
-                        background: `linear-gradient(135deg, ${palette.bezelTop} 0%, ${palette.canvas} 100%)`,
-                      }}
-                    >
-                      <div className="flex items-center gap-1.5">
-                        {palette.swatches.map((hex, swatchIdx) => (
-                          <span
-                            key={`${palette.id}-swatch-${swatchIdx}`}
-                            className="w-4 h-4 rounded-full border border-white/25 shrink-0"
-                            style={{ backgroundColor: hex }}
-                            aria-hidden="true"
-                          />
-                        ))}
-                      </div>
-                      <span
-                        className="h-2 w-8 rounded-full shrink-0"
-                        style={{
-                          backgroundColor: palette.accent,
-                          boxShadow: `0 0 10px rgba(${palette.accentRgb}, 0.65)`,
-                        }}
-                        aria-hidden="true"
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-[#121214]">
-                        {palette.name}
-                      </span>
-                      {isSelected && (
-                        <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase text-accent shrink-0">
-                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                          Selected
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-[#52525B] leading-snug mt-1">
-                      {palette.subtitle}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
+              <Palette className="w-3.5 h-3.5" aria-hidden="true" />
+              Open Theme &amp; Color Studio (14 Palettes)
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -855,6 +821,26 @@ export function AdminSiteEditor({
             </div>
           </div>
         </div>
+      )}
+
+      {/* SECTION 1A: THEME & COLOR STUDIO */}
+      {section === 'theme' && (
+        <AdminThemeStudio
+          colorPalette={draft.colorPalette}
+          themeCustomization={normalizeThemeCustomization(draft.themeCustomization)}
+          onChangePalette={(nextPalette) =>
+            setDraft((prev) => ({
+              ...prev,
+              colorPalette: nextPalette,
+            }))
+          }
+          onChangeCustomization={(nextCustom) =>
+            setDraft((prev) => ({
+              ...prev,
+              themeCustomization: nextCustom,
+            }))
+          }
+        />
       )}
 
       {/* SECTION 1B: ELEMENT FONTS & TYPOGRAPHY */}

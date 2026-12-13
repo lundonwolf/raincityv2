@@ -110,6 +110,16 @@ import {
   type ErrorCodeDraftInput,
   type ErrorCodeRecord,
 } from '../utils/errorCodeDb';
+import {
+  STARTER_P_SETTINGS,
+  isPSettingRiskLevel,
+  mergePSettingsCatalog,
+  sortPSettingProfiles,
+  validatePSettingDraft,
+  type PSettingDraftInput,
+  type PSettingItem,
+  type PSettingRecord,
+} from '../utils/pSettingsDb';
 
 function toIsoString(val: unknown): string {
   if (val instanceof Timestamp) {
@@ -2011,6 +2021,221 @@ export async function seedStarterErrorCodesToFirestore(): Promise<number> {
       createdCount += 1;
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, `errorCodes/${entry.id}`);
+    }
+  }
+  return createdCount;
+}
+
+function mapPSettingDoc(docSnap: QueryDocumentSnapshot): PSettingRecord {
+  const d = docSnap.data();
+  const procRaw =
+    d.activationProcedure && typeof d.activationProcedure === 'object'
+      ? (d.activationProcedure as Record<string, unknown>)
+      : {};
+  const settingsRaw = Array.isArray(d.settings) ? d.settings : [];
+  const settings: PSettingItem[] = settingsRaw
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item) => {
+      const entry: PSettingItem = {
+        code: typeof item.code === 'string' ? item.code : 'P00',
+        name: typeof item.name === 'string' ? item.name : 'Setting',
+        range: typeof item.range === 'string' ? item.range : '',
+        defaultValue: typeof item.defaultValue === 'string' ? item.defaultValue : '',
+        meaning: typeof item.meaning === 'string' ? item.meaning : '',
+        risk: isPSettingRiskLevel(item.risk) ? item.risk : 'caution',
+      };
+      if (typeof item.note === 'string' && item.note.trim()) {
+        entry.note = item.note;
+      }
+      return entry;
+    });
+
+  const pinCode =
+    typeof procRaw.pinCode === 'string' && procRaw.pinCode.trim() ? procRaw.pinCode.trim() : undefined;
+
+  return {
+    id: typeof d.id === 'string' && d.id ? d.id : docSnap.id,
+    brand: typeof d.brand === 'string' ? d.brand : 'Generic',
+    modelFamily: typeof d.modelFamily === 'string' ? d.modelFamily : 'Scooter Profile',
+    displayType: typeof d.displayType === 'string' ? d.displayType : 'LCD Display',
+    models: Array.isArray(d.models) ? d.models.map(String) : [],
+    summary: typeof d.summary === 'string' ? d.summary : '',
+    updatedAtLabel: typeof d.updatedAtLabel === 'string' ? d.updatedAtLabel : '',
+    activationProcedure: {
+      keyCombo: typeof procRaw.keyCombo === 'string' ? procRaw.keyCombo : '',
+      ...(pinCode ? { pinCode } : {}),
+      entrySteps: Array.isArray(procRaw.entrySteps) ? procRaw.entrySteps.map(String) : [],
+      navigationSteps: Array.isArray(procRaw.navigationSteps)
+        ? procRaw.navigationSteps.map(String)
+        : [],
+      saveExitSteps: Array.isArray(procRaw.saveExitSteps) ? procRaw.saveExitSteps.map(String) : [],
+      safetyWarning: typeof procRaw.safetyWarning === 'string' ? procRaw.safetyWarning : '',
+    },
+    settings,
+    status: d.status === 'draft' ? 'draft' : 'published',
+    createdAtIso: toIsoString(d.createdAt),
+    updatedAtIso: toIsoString(d.updatedAt),
+  };
+}
+
+function serializePSettingPayload(profile: PSettingRecord): Record<string, unknown> {
+  const proc: Record<string, unknown> = {
+    keyCombo: profile.activationProcedure.keyCombo,
+    entrySteps: profile.activationProcedure.entrySteps,
+    navigationSteps: profile.activationProcedure.navigationSteps,
+    saveExitSteps: profile.activationProcedure.saveExitSteps,
+    safetyWarning: profile.activationProcedure.safetyWarning,
+  };
+  if (profile.activationProcedure.pinCode) {
+    proc.pinCode = profile.activationProcedure.pinCode;
+  }
+
+  return {
+    brand: profile.brand,
+    modelFamily: profile.modelFamily,
+    displayType: profile.displayType,
+    models: profile.models,
+    summary: profile.summary,
+    updatedAtLabel: profile.updatedAtLabel,
+    activationProcedure: proc,
+    settings: profile.settings.map((item) => {
+      const obj: Record<string, unknown> = {
+        code: item.code,
+        name: item.name,
+        range: item.range,
+        defaultValue: item.defaultValue,
+        meaning: item.meaning,
+        risk: item.risk,
+      };
+      if (item.note) {
+        obj.note = item.note;
+      }
+      return obj;
+    }),
+    status: profile.status,
+  };
+}
+
+export function subscribePublishedPSettings(
+  onData: (profiles: PSettingRecord[], fromFirestore: boolean) => void,
+): Unsubscribe {
+  const q = query(
+    collection(db, 'pSettings'),
+    where('status', '==', 'published'),
+    limit(200),
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      if (snapshot.empty) {
+        if (snapshot.metadata.fromCache) {
+          return;
+        }
+        onData(sortPSettingProfiles(STARTER_P_SETTINGS), false);
+        return;
+      }
+      const firestoreList = snapshot.docs.map(mapPSettingDoc);
+      const merged = mergePSettingsCatalog(firestoreList, STARTER_P_SETTINGS, {
+        publishedOnly: true,
+      });
+      onData(merged, true);
+    },
+    (error) => {
+      console.warn('Published pSettings listener fallback:', error.message);
+      onData(sortPSettingProfiles(STARTER_P_SETTINGS), false);
+    },
+  );
+}
+
+export function subscribeAdminPSettings(
+  onData: (profiles: PSettingRecord[]) => void,
+  onError?: (err: Error) => void,
+): Unsubscribe {
+  const q = query(collection(db, 'pSettings'), limit(200));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list = sortPSettingProfiles(snapshot.docs.map(mapPSettingDoc));
+      onData(list);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'pSettings');
+      } catch (wrapped) {
+        onError?.(wrapped instanceof Error ? wrapped : new Error(error.message));
+      }
+    },
+  );
+}
+
+export async function savePSettingProfile(draft: PSettingDraftInput): Promise<PSettingRecord> {
+  const validation = validatePSettingDraft(draft);
+  if (!validation.valid || !validation.normalized) {
+    const firstError = Object.values(validation.errors)[0] || 'Please fix the highlighted fields.';
+    throw new Error(firstError);
+  }
+
+  const normalized = validation.normalized;
+  const path = `pSettings/${normalized.id}`;
+  const ref = doc(db, 'pSettings', normalized.id);
+  const body = serializePSettingPayload(normalized);
+
+  try {
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, {
+        ...body,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        id: normalized.id,
+        ...body,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+
+  return normalized;
+}
+
+export async function deletePSettingProfile(profileId: string): Promise<void> {
+  const path = `pSettings/${profileId}`;
+  try {
+    await deleteDoc(doc(db, 'pSettings', profileId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function seedStarterPSettingsToFirestore(): Promise<number> {
+  const existingIds = new Set<string>();
+  try {
+    const existingSnap = await getDocs(query(collection(db, 'pSettings'), limit(200)));
+    existingSnap.forEach((docSnap) => {
+      existingIds.add(docSnap.id);
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'pSettings');
+  }
+
+  let createdCount = 0;
+  for (const profile of STARTER_P_SETTINGS) {
+    if (existingIds.has(profile.id)) continue;
+    const ref = doc(db, 'pSettings', profile.id);
+    try {
+      await setDoc(ref, {
+        id: profile.id,
+        ...serializePSettingPayload(profile),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      createdCount += 1;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, `pSettings/${profile.id}`);
     }
   }
   return createdCount;

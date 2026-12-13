@@ -1,5 +1,7 @@
 import {
+  DEFAULT_THEME_CUSTOMIZATION,
   DEFAULT_THEME_PALETTE_ID,
+  type ThemeCustomization,
   type ThemePaletteId,
 } from '../utils/themePalettes.ts';
 import {
@@ -93,6 +95,7 @@ export interface SiteSettings {
   // Footer & Appearance
   footerNote: string;
   colorPalette: ThemePaletteId;
+  themeCustomization: ThemeCustomization;
   typography: TypographySettings;
 }
 
@@ -357,6 +360,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   aiCustomInstructions: '',
   footerNote: '',
   colorPalette: DEFAULT_THEME_PALETTE_ID,
+  themeCustomization: { ...DEFAULT_THEME_CUSTOMIZATION },
   typography: { ...DEFAULT_TYPOGRAPHY_SETTINGS },
 };
 

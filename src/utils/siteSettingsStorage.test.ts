@@ -10,8 +10,17 @@ import {
 
 test('partitionSiteSettingsForFirestore covers every SiteSettings key exactly once with no overlap', () => {
   const partitioned = partitionSiteSettingsForFirestore(DEFAULT_SITE_SETTINGS);
+  const THEME_FLAT_KEYS = new Set([
+    'themeAccentOverride',
+    'themeEcoOverride',
+    'themeSurfaceContrast',
+    'themeCornerRadius',
+    'themeGlowIntensity',
+  ]);
+  const mainLogicalKeys = Object.keys(partitioned.main).filter((k) => !THEME_FLAT_KEYS.has(k));
   const allPartitionKeys = [
-    ...Object.keys(partitioned.main),
+    ...mainLogicalKeys,
+    'themeCustomization',
     ...Object.keys(partitioned.availability),
     ...Object.keys(partitioned.homePricing),
     ...Object.keys(partitioned.reviewsPolicies),
@@ -25,6 +34,9 @@ test('partitionSiteSettingsForFirestore covers every SiteSettings key exactly on
   assert.deepEqual([...uniqueKeys].sort(), expectedKeys);
   assert.equal(partitioned.typography.timeFont, 'doto');
   assert.equal(partitioned.typography.h1Font, 'oxanium');
+  assert.equal(partitioned.main.themeSurfaceContrast, 'balanced');
+  assert.equal(partitioned.main.themeCornerRadius, 'balanced');
+  assert.equal(partitioned.main.themeGlowIntensity, 'subtle');
 });
 
 test('partitionSiteSettingsForFirestore enforces required minLengths and preserves numeric 0', () => {

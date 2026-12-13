@@ -74,8 +74,13 @@ export default defineConfig(({mode}) => {
                 priority: 10,
               },
               {
-                name: 'app-admin-cms',
-                test: /src[\\/]components[\\/](AdminSiteEditor|AdminBlogPanel|AdminErrorCodesPanel|AdminCodeSnippets|AdminTypographyPicker|BlogEditorToolbar|ServerAssetPicker)/,
+                name: 'app-admin-site',
+                test: /src[\\/]components[\\/](AdminSiteEditor|AdminThemeStudio|AdminTypographyPicker|AdminCodeSnippets|ServerAssetPicker)/,
+                priority: 9,
+              },
+              {
+                name: 'app-admin-blog',
+                test: /src[\\/]components[\\/](AdminBlogPanel|AdminErrorCodesPanel|AdminPSettingsPanel|BlogEditorToolbar)/,
                 priority: 9,
               },
               {

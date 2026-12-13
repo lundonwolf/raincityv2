@@ -70,6 +70,7 @@ import {
   subscribeAdminBookings,
   subscribeAdminCustomers,
   subscribeAdminErrorCodes,
+  subscribeAdminPSettings,
   subscribeAdminPageViews,
   subscribeBookingSlots,
   syncExistingBookingSlots,
@@ -77,6 +78,7 @@ import {
   updateAdminBookingStatus,
 } from '../services/firestoreService';
 import type { ErrorCodeRecord } from '../utils/errorCodeDb';
+import type { PSettingRecord } from '../utils/pSettingsDb';
 import type { PageViewRecord } from '../utils/pageViews';
 import {
   GmailApiError,
@@ -197,6 +199,7 @@ export function AdminConsole({
   const [customers, setCustomers] = useState<CustomerProfileRecord[]>([]);
   const [adminBlogPosts, setAdminBlogPosts] = useState<BlogPostRecord[]>([]);
   const [adminErrorCodes, setAdminErrorCodes] = useState<ErrorCodeRecord[]>([]);
+  const [adminPSettings, setAdminPSettings] = useState<PSettingRecord[]>([]);
   const [adminPageViews, setAdminPageViews] = useState<PageViewRecord[]>([]);
   const [dataError, setDataError] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -316,6 +319,10 @@ export function AdminConsole({
       (list) => setAdminErrorCodes(list),
       (err) => setDataError(err.message),
     );
+    const unsubPSettings = subscribeAdminPSettings(
+      (list) => setAdminPSettings(list),
+      (err) => setDataError(err.message),
+    );
     const unsubPageViews = subscribeAdminPageViews(
       (list) => setAdminPageViews(list),
       (err) => setDataError(err.message),
@@ -327,6 +334,7 @@ export function AdminConsole({
       unsubCustomers();
       unsubBlogPosts();
       unsubErrorCodes();
+      unsubPSettings();
       unsubPageViews();
     };
   }, [authReady, isAdmin]);
@@ -1471,7 +1479,7 @@ export function AdminConsole({
                   { id: 'analytics', label: 'Analytics' },
                   { id: 'customers', label: `Customers (${aggregatedCustomers.length})` },
                   { id: 'blog', label: `Blog & Codes (${adminBlogPosts.length + adminErrorCodes.length})` },
-                  { id: 'site', label: 'Site, Palette & Pricing' },
+                  { id: 'site', label: 'Site, Theme & Pricing' },
                   { id: 'snippets', label: `Snippets & SEO (${codeSnippets.length})` },
                   { id: 'import', label: 'Import Data' },
                 ] as { id: AdminTab; label: string }[]
@@ -4376,11 +4384,12 @@ export function AdminConsole({
           />
         )}
 
-        {/* TAB 6: WORKSHOP BLOG, ERROR CODES & MANUALS */}
+        {/* TAB 6: WORKSHOP BLOG, ERROR CODES & P-SETTINGS */}
         {activeTab === 'blog' && (
           <AdminBlogPanel
             posts={adminBlogPosts}
             errorCodes={adminErrorCodes}
+            pSettings={adminPSettings}
             pageViews={adminPageViews}
             businessName={settings.businessName}
             onFeedback={showToast}

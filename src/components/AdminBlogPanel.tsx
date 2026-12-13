@@ -14,6 +14,7 @@ import {
   Plus,
   Save,
   Search,
+  Sliders,
   Star,
   Trash2,
   Upload,
@@ -47,6 +48,11 @@ import {
 } from '../utils/blogUtils';
 import type { ErrorCodeRecord } from '../utils/errorCodeDb';
 import {
+  STARTER_P_SETTINGS,
+  mergePSettingsCatalog,
+  type PSettingRecord,
+} from '../utils/pSettingsDb';
+import {
   buildPageViewKey,
   formatViewCountLabel,
   formatVisitorCountLabel,
@@ -55,6 +61,7 @@ import {
   type PageViewRecord,
 } from '../utils/pageViews';
 import { AdminErrorCodesPanel } from './AdminErrorCodesPanel';
+import { AdminPSettingsPanel } from './AdminPSettingsPanel';
 import { BlogArticleBody } from './BlogArticleBody';
 import { BlogEditorToolbar } from './BlogEditorToolbar';
 import { ServerAssetPicker } from './ServerAssetPicker';
@@ -62,6 +69,7 @@ import { ServerAssetPicker } from './ServerAssetPicker';
 interface AdminBlogPanelProps {
   posts: BlogPostRecord[];
   errorCodes: ErrorCodeRecord[];
+  pSettings?: PSettingRecord[];
   pageViews?: PageViewRecord[];
   businessName: string;
   onFeedback: (message: string) => void;
@@ -142,6 +150,7 @@ function createEditorFromPost(post: BlogPostRecord): EditorState {
 export function AdminBlogPanel({
   posts,
   errorCodes,
+  pSettings = [],
   pageViews = [],
   businessName,
   onFeedback,
@@ -153,7 +162,11 @@ export function AdminBlogPanel({
     () => summarizeContentTraffic(pageViews, posts),
     [pageViews, posts],
   );
-  const [subTab, setSubTab] = useState<'posts' | 'error-codes'>('posts');
+  const totalPSettingPlatforms = useMemo(
+    () => mergePSettingsCatalog(pSettings, STARTER_P_SETTINGS, { publishedOnly: false }).length,
+    [pSettings],
+  );
+  const [subTab, setSubTab] = useState<'posts' | 'error-codes' | 'p-settings'>('posts');
   const [statusFilter, setStatusFilter] = useState<BlogPostStatus | 'all'>('all');
   const [categoryFilter, setCategoryFilter] = useState<BlogCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -477,6 +490,21 @@ export function AdminBlogPanel({
             <Cpu className="w-3.5 h-3.5" aria-hidden="true" />
             Error Code Database ({errorCodes.length})
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'p-settings'}
+            data-testid="admin-tab-psettings"
+            onClick={() => setSubTab('p-settings')}
+            className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap tabular-nums cursor-pointer transition-colors ${
+              subTab === 'p-settings'
+                ? 'bg-[#F4F4F0] text-[#121214]'
+                : 'text-[#A1A1AA] hover:text-white'
+            }`}
+          >
+            <Sliders className="w-3.5 h-3.5" aria-hidden="true" />
+            P-Settings / P-Codes ({totalPSettingPlatforms})
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-[#131316] border border-white/10 px-4 py-2.5 font-mono text-[11px] text-[#A1A1AA] tabular-nums">
@@ -497,6 +525,13 @@ export function AdminBlogPanel({
         <AdminErrorCodesPanel
           codes={errorCodes}
           posts={posts}
+          onFeedback={onFeedback}
+          onError={onError}
+          onNavigate={onNavigate}
+        />
+      ) : subTab === 'p-settings' ? (
+        <AdminPSettingsPanel
+          profiles={pSettings}
           onFeedback={onFeedback}
           onError={onError}
           onNavigate={onNavigate}

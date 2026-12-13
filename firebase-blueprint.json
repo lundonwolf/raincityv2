@@ -24,9 +24,22 @@
             "emerald-eco",
             "amber-turbo",
             "titanium-ice",
-            "stealth-violet"
+            "stealth-violet",
+            "sunset-copper",
+            "arctic-teal",
+            "lime-volt",
+            "rose-laser",
+            "gold-motorsport",
+            "pacific-slate",
+            "midnight-indigo",
+            "obsidian-mono"
           ]
         },
+        "themeAccentOverride": { "type": "string", "pattern": "^(#[0-9A-F]{6})?$" },
+        "themeEcoOverride": { "type": "string", "pattern": "^(#[0-9A-F]{6})?$" },
+        "themeSurfaceContrast": { "type": "string", "enum": ["deep", "balanced", "crisp"] },
+        "themeCornerRadius": { "type": "string", "enum": ["sharp", "balanced", "rounded"] },
+        "themeGlowIntensity": { "type": "string", "enum": ["off", "subtle", "vivid"] },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
@@ -484,6 +497,39 @@
         "updatedAt"
       ]
     },
+    "PSettingProfile": {
+      "title": "PSettingProfile",
+      "description": "Model-specific electric scooter P-Settings (P-Codes) activation procedure and parameter table.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brand": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "modelFamily": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "displayType": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "models": { "type": "array" },
+        "summary": { "type": "string", "minLength": 8, "maxLength": 400 },
+        "updatedAtLabel": { "type": "string", "maxLength": 40 },
+        "activationProcedure": { "type": "object" },
+        "settings": { "type": "array" },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "brand",
+        "modelFamily",
+        "displayType",
+        "models",
+        "summary",
+        "updatedAtLabel",
+        "activationProcedure",
+        "settings",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "PageViewCounter": {
       "title": "PageViewCounter",
       "description": "PII-free visitor and page view counter for blog posts and code pages (Error Code Database, P-Settings Guide, Blog Index).",
@@ -572,6 +618,10 @@
     "/errorCodes/{codeId}": {
       "schema": { "$ref": "#/entities/ErrorCodeEntry" },
       "description": "Published electric scooter error codes publicly readable; drafts and all create/update/delete writes strictly restricted to verified admins."
+    },
+    "/pSettings/{profileId}": {
+      "schema": { "$ref": "#/entities/PSettingProfile" },
+      "description": "Published electric scooter P-Settings (P-Codes) platform profiles publicly readable; drafts and all create/update/delete writes strictly restricted to verified admins."
     },
     "/pageViews/{pageKey}": {
       "schema": { "$ref": "#/entities/PageViewCounter" },

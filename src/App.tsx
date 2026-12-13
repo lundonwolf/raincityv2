@@ -27,6 +27,7 @@ import {
   subscribeCodeSnippets,
   subscribePublishedBlogPosts,
   subscribePublishedErrorCodes,
+  subscribePublishedPSettings,
   subscribeSeoVerificationSettings,
   subscribeServices,
   subscribeSiteSettings,
@@ -39,6 +40,7 @@ import {
 } from './types/routes';
 import { STARTER_BLOG_POSTS, type BlogPostRecord } from './utils/blogUtils';
 import { STARTER_ERROR_CODES, type ErrorCodeRecord } from './utils/errorCodeDb';
+import { STARTER_P_SETTINGS, type PSettingRecord } from './utils/pSettingsDb';
 import {
   calculateRepairEstimate,
   reconcileSelectedServiceIds,
@@ -83,6 +85,7 @@ export default function App() {
   const [services, setServices] = useState<ScooterService[]>(initialBootstrap.services);
   const [blogPosts, setBlogPosts] = useState<BlogPostRecord[]>(STARTER_BLOG_POSTS);
   const [errorCodes, setErrorCodes] = useState<ErrorCodeRecord[]>(STARTER_ERROR_CODES);
+  const [pSettings, setPSettings] = useState<PSettingRecord[]>([...STARTER_P_SETTINGS]);
   const [hasLiveFirestoreSync, setHasLiveFirestoreSync] = useState(false);
   const [codeSnippets, setCodeSnippets] = useState<CodeSnippetRecord[]>(DEFAULT_CODE_SNIPPETS);
   const [codeSnippetsFromFirestore, setCodeSnippetsFromFirestore] = useState(false);
@@ -183,6 +186,9 @@ export default function App() {
     const unsubErrorCodes = subscribePublishedErrorCodes((nextCodes) => {
       setErrorCodes(nextCodes);
     });
+    const unsubPSettings = subscribePublishedPSettings((nextProfiles) => {
+      setPSettings(nextProfiles);
+    });
     const unsubSnippets = subscribeCodeSnippets((nextSnippets, fromFirestore) => {
       setCodeSnippets(nextSnippets);
       setCodeSnippetsFromFirestore(fromFirestore);
@@ -193,6 +199,7 @@ export default function App() {
       unsubServices();
       unsubBlogPosts();
       unsubErrorCodes();
+      unsubPSettings();
       unsubSnippets();
     };
   }, []);
@@ -203,10 +210,10 @@ export default function App() {
     writeClientSiteCache(settings, services);
   }, [hasLiveFirestoreSync, settings, services]);
 
-  // Apply the active admin-configured cockpit color palette & element typography to :root CSS custom properties
+  // Apply the active admin-configured cockpit color palette, theme controls & element typography to :root CSS custom properties
   useEffect(() => {
-    applyThemePaletteToDocument(settings.colorPalette);
-  }, [settings.colorPalette]);
+    applyThemePaletteToDocument(settings.colorPalette, settings.themeCustomization);
+  }, [settings.colorPalette, settings.themeCustomization]);
 
   useEffect(() => {
     applyTypographyToDocument(settings.typography);
@@ -402,6 +409,7 @@ export default function App() {
           <BlogSection
             posts={blogPosts}
             errorCodes={errorCodes}
+            pSettings={pSettings}
             activeSlug={parseBlogSlugFromPath(currentRoute)}
             settings={settings}
             onNavigate={navigate}

@@ -44,7 +44,7 @@ import {
   mergePageViewMaps,
   type PageViewRecord,
 } from '../utils/pageViews';
-import { P_SETTINGS_CATALOG } from '../utils/pSettingsDb';
+import { STARTER_P_SETTINGS, type PSettingRecord } from '../utils/pSettingsDb';
 import { BlogArticleBody } from './BlogArticleBody';
 import { ErrorCodeDatabase } from './ErrorCodeDatabase';
 import { PSettingsDatabase } from './PSettingsDatabase';
@@ -52,6 +52,7 @@ import { PSettingsDatabase } from './PSettingsDatabase';
 interface BlogSectionProps {
   posts: BlogPostRecord[];
   errorCodes: ErrorCodeRecord[];
+  pSettings?: PSettingRecord[];
   activeSlug: string | null;
   settings: SiteSettings;
   onNavigate: (route: AppRoute) => void;
@@ -94,6 +95,7 @@ function CoverPhoto({
 export function BlogSection({
   posts,
   errorCodes,
+  pSettings,
   activeSlug,
   settings,
   onNavigate,
@@ -169,6 +171,11 @@ export function BlogSection({
     () => errorCodes.filter((c) => c.status === 'published'),
     [errorCodes],
   );
+
+  const publishedPSettings = useMemo(() => {
+    const source = pSettings && pSettings.length > 0 ? pSettings : STARTER_P_SETTINGS;
+    return source.filter((p) => p.status === 'published');
+  }, [pSettings]);
 
   const activePost = useMemo(() => {
     if (!activeSlug || isDatabaseRoute) return null;
@@ -673,7 +680,7 @@ export function BlogSection({
                 }`}
               >
                 <Sliders className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>P-Settings ({P_SETTINGS_CATALOG.length})</span>
+                <span>P-Settings ({publishedPSettings.length})</span>
               </button>
             </div>
           </div>
@@ -767,6 +774,7 @@ export function BlogSection({
         {/* Mode 2: Model-Specific P-Settings Database */}
         {activeMode === 'p-settings' ? (
           <PSettingsDatabase
+            profiles={publishedPSettings}
             settings={settings}
             pageViewStats={pageViewsByKey[CODE_PAGE_TARGETS.pSettings.pageKey] ?? null}
             onNavigate={onNavigate}

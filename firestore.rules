@@ -175,6 +175,10 @@ service cloud.firestore {
       );
     }
 
+    function isValidOptionalHexColor(val) {
+      return val is string && (val == '' || val.matches('^#[0-9A-F]{6}$'));
+    }
+
     // 3. Entity Validation Blueprints (partitioned siteSettings stay well below the 1,000-expression limit)
     function isValidSiteSettingsMain(data) {
       return data.keys().hasAll([
@@ -185,7 +189,9 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
           'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
-          'googlePlaceId', 'footerNote', 'colorPalette', 'updatedAt'
+          'googlePlaceId', 'footerNote', 'colorPalette',
+          'themeAccentOverride', 'themeEcoOverride', 'themeSurfaceContrast',
+          'themeCornerRadius', 'themeGlowIntensity', 'updatedAt'
         ])
         && isNonEmptyString(data.businessName, 2, 80)
         && isNonEmptyString(data.tagline, 4, 180)
@@ -200,7 +206,17 @@ service cloud.firestore {
         && data.googlePlaceId.size() <= 128
         && data.googlePlaceId.matches('^[a-zA-Z0-9_\\-]*$')
         && isOptionalString(data.footerNote, 240)
-        && data.colorPalette in ['crimson-carbon', 'volt-cobalt', 'emerald-eco', 'amber-turbo', 'titanium-ice', 'stealth-violet']
+        && data.colorPalette in [
+          'crimson-carbon', 'volt-cobalt', 'emerald-eco', 'amber-turbo',
+          'titanium-ice', 'stealth-violet', 'sunset-copper', 'arctic-teal',
+          'lime-volt', 'rose-laser', 'gold-motorsport', 'pacific-slate',
+          'midnight-indigo', 'obsidian-mono'
+        ]
+        && (!('themeAccentOverride' in data) || isValidOptionalHexColor(data.themeAccentOverride))
+        && (!('themeEcoOverride' in data) || isValidOptionalHexColor(data.themeEcoOverride))
+        && (!('themeSurfaceContrast' in data) || data.themeSurfaceContrast in ['deep', 'balanced', 'crisp'])
+        && (!('themeCornerRadius' in data) || data.themeCornerRadius in ['sharp', 'balanced', 'rounded'])
+        && (!('themeGlowIntensity' in data) || data.themeGlowIntensity in ['off', 'subtle', 'vivid'])
         && data.updatedAt == request.time;
     }
 
@@ -580,6 +596,50 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidPSettingProfile(data) {
+      return data.keys().hasAll([
+          'id', 'brand', 'modelFamily', 'displayType', 'models', 'summary',
+          'updatedAtLabel', 'activationProcedure', 'settings', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'brand', 'modelFamily', 'displayType', 'models', 'summary',
+          'updatedAtLabel', 'activationProcedure', 'settings', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id.size() >= 2 && data.id.size() <= 80
+        && isNonEmptyString(data.brand, 2, 60)
+        && isNonEmptyString(data.modelFamily, 2, 100)
+        && isNonEmptyString(data.displayType, 2, 100)
+        && isOptionalStringList(data.models, 24, 60)
+        && isNonEmptyString(data.summary, 8, 400)
+        && isOptionalString(data.updatedAtLabel, 40)
+        && data.activationProcedure is map
+        && data.activationProcedure.keys().hasAll([
+          'keyCombo', 'entrySteps', 'navigationSteps', 'saveExitSteps', 'safetyWarning'
+        ])
+        && data.activationProcedure.keys().hasOnly([
+          'keyCombo', 'pinCode', 'entrySteps', 'navigationSteps', 'saveExitSteps', 'safetyWarning'
+        ])
+        && isNonEmptyString(data.activationProcedure.keyCombo, 2, 140)
+        && (!('pinCode' in data.activationProcedure) || isOptionalString(data.activationProcedure.pinCode, 40))
+        && data.activationProcedure.entrySteps is list
+        && data.activationProcedure.entrySteps.size() >= 1
+        && data.activationProcedure.entrySteps.size() <= 12
+        && data.activationProcedure.navigationSteps is list
+        && data.activationProcedure.navigationSteps.size() <= 12
+        && data.activationProcedure.saveExitSteps is list
+        && data.activationProcedure.saveExitSteps.size() <= 12
+        && isOptionalString(data.activationProcedure.safetyWarning, 400)
+        && data.settings is list
+        && data.settings.size() >= 1
+        && data.settings.size() <= 40
+        && data.status in ['published', 'draft']
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     function isValidAdminUser(data) {
       return data.keys().hasAll(['email', 'role', 'createdAt'])
         && data.keys().hasOnly(['email', 'role', 'createdAt'])
@@ -617,12 +677,16 @@ service cloud.firestore {
         && incoming().diff(existing()).changedKeys().hasOnly([
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
           'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
-          'googlePlaceId', 'footerNote', 'colorPalette', 'updatedAt'
+          'googlePlaceId', 'footerNote', 'colorPalette',
+          'themeAccentOverride', 'themeEcoOverride', 'themeSurfaceContrast',
+          'themeCornerRadius', 'themeGlowIntensity', 'updatedAt'
         ])
         && incoming().diff(existing()).addedKeys().hasOnly([
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
           'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
-          'googlePlaceId', 'footerNote', 'colorPalette', 'updatedAt'
+          'googlePlaceId', 'footerNote', 'colorPalette',
+          'themeAccentOverride', 'themeEcoOverride', 'themeSurfaceContrast',
+          'themeCornerRadius', 'themeGlowIntensity', 'updatedAt'
         ]);
       allow delete: if false;
     }
@@ -922,6 +986,31 @@ service cloud.firestore {
         ])
         && isAdmin();
       allow delete: if isVerifiedUser() && isValidId(codeId) && isAdmin();
+    }
+
+    match /pSettings/{profileId} {
+      // Published P-Settings profiles are publicly readable; drafts and all writes are strictly verified admin-only
+      allow get: if isValidId(profileId) && (
+        (resource != null && existing().status == 'published')
+        || isAdmin()
+      );
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(profileId)
+        && isValidPSettingProfile(incoming())
+        && incoming().id == profileId
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedUser() && isValidId(profileId)
+        && isValidPSettingProfile(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brand', 'modelFamily', 'displayType', 'models', 'summary',
+          'updatedAtLabel', 'activationProcedure', 'settings', 'status',
+          'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(profileId) && isAdmin();
     }
 
     match /pageViews/{pageKey} {

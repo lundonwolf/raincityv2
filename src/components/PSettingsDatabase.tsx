@@ -28,34 +28,37 @@ import {
 import { formatViewCountLabel, formatVisitorCountLabel } from '../utils/pageViews';
 
 interface PSettingsDatabaseProps {
+  profiles?: readonly PSettingModelProfile[];
   settings: SiteSettings;
   pageViewStats?: { views: number; uniqueVisitors: number } | null;
   onNavigate: (route: AppRoute) => void;
 }
 
 export function PSettingsDatabase({
+  profiles,
   settings,
   pageViewStats = null,
   onNavigate,
 }: PSettingsDatabaseProps) {
+  const catalog = profiles && profiles.length > 0 ? profiles : P_SETTINGS_CATALOG;
   const [selectedBrand, setSelectedBrand] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [inModelFilter, setInModelFilter] = useState<string>('');
-  const [selectedProfileId, setSelectedProfileId] = useState<string>(P_SETTINGS_CATALOG[0]?.id ?? '');
+  const [selectedProfileId, setSelectedProfileId] = useState<string>(catalog[0]?.id ?? '');
   const [copiedId, setCopiedId] = useState<string>('');
   const directoryRef = useRef<HTMLDivElement | null>(null);
   const inspectorRef = useRef<HTMLDivElement | null>(null);
 
-  const brandStats = useMemo(() => getPSettingsBrandStats(P_SETTINGS_CATALOG), []);
-  const totalPCodeCount = useMemo(() => getTotalPSettingCodeCount(P_SETTINGS_CATALOG), []);
+  const brandStats = useMemo(() => getPSettingsBrandStats(catalog), [catalog]);
+  const totalPCodeCount = useMemo(() => getTotalPSettingCodeCount(catalog), [catalog]);
 
   const filteredProfiles = useMemo(
     () =>
-      filterPSettingsProfiles(P_SETTINGS_CATALOG, {
+      filterPSettingsProfiles(catalog, {
         brand: selectedBrand,
         query: searchQuery,
       }),
-    [selectedBrand, searchQuery],
+    [catalog, selectedBrand, searchQuery],
   );
 
   const activeProfile = useMemo(() => {
@@ -150,7 +153,7 @@ export function PSettingsDatabase({
 
           <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 shrink-0">
             <span className="font-mono text-xs text-[#94A3B8] tabular-nums whitespace-nowrap">
-              {P_SETTINGS_CATALOG.length} model platforms · {totalPCodeCount} P-settings
+              {catalog.length} model platforms · {totalPCodeCount} P-settings
             </span>
             {pageViewStats && pageViewStats.views > 0 && (
               <span
@@ -196,7 +199,7 @@ export function PSettingsDatabase({
                   : 'bg-[#070B12] border border-[#E2EEFF]/12 text-[#94A3B8] hover:text-[#EEF4FF] hover:border-[#E2EEFF]/25'
               }`}
             >
-              All Models ({P_SETTINGS_CATALOG.length})
+              All Models ({catalog.length})
             </button>
             {brandStats.map((stat) => (
               <button

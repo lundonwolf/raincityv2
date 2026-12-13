@@ -8,7 +8,14 @@ import {
   normalizeOperatingDays,
 } from './bookingDates.ts';
 import { MAX_HERO_IMAGE_ALT_LEN, sanitizeHeroImageUrl } from './heroImage.ts';
-import { resolveThemePaletteId, type ThemePaletteId } from './themePalettes.ts';
+import {
+  normalizeThemeCustomization,
+  resolveThemePaletteId,
+  type ThemeCornerRadius,
+  type ThemeGlowIntensity,
+  type ThemePaletteId,
+  type ThemeSurfaceContrast,
+} from './themePalettes.ts';
 import {
   normalizeTypographySettings,
   type TypographySettings,
@@ -37,6 +44,11 @@ export interface SiteSettingsMainPayload {
   googlePlaceId: string;
   footerNote: string;
   colorPalette: ThemePaletteId;
+  themeAccentOverride: string;
+  themeEcoOverride: string;
+  themeSurfaceContrast: ThemeSurfaceContrast;
+  themeCornerRadius: ThemeCornerRadius;
+  themeGlowIntensity: ThemeGlowIntensity;
 }
 
 export interface SiteSettingsAvailabilityPayload {
@@ -223,6 +235,11 @@ export function partitionSiteSettingsForFirestore(
       googlePlaceId: cleanPlaceId,
       footerNote: trimStr(settings.footerNote || '', 240),
       colorPalette: resolveThemePaletteId(settings.colorPalette),
+      themeAccentOverride: normalizeThemeCustomization(settings.themeCustomization).accentOverride,
+      themeEcoOverride: normalizeThemeCustomization(settings.themeCustomization).ecoOverride,
+      themeSurfaceContrast: normalizeThemeCustomization(settings.themeCustomization).surfaceContrast,
+      themeCornerRadius: normalizeThemeCustomization(settings.themeCustomization).cornerRadius,
+      themeGlowIntensity: normalizeThemeCustomization(settings.themeCustomization).glowIntensity,
     },
     availability: {
       bookingHeadline: trimRequiredStr(
@@ -504,6 +521,13 @@ export function mergeSiteSettingsDocs(docs: {
     googlePlaceId: readOptionalString(m?.googlePlaceId, ''),
     footerNote: readOptionalString(m?.footerNote, ''),
     colorPalette: resolveThemePaletteId(m?.colorPalette),
+    themeCustomization: normalizeThemeCustomization({
+      accentOverride: m?.themeAccentOverride,
+      ecoOverride: m?.themeEcoOverride,
+      surfaceContrast: m?.themeSurfaceContrast,
+      cornerRadius: m?.themeCornerRadius,
+      glowIntensity: m?.themeGlowIntensity,
+    }),
     typography: normalizeTypographySettings(ty),
 
     heroEyebrow: readOptionalNonEmptyString(
