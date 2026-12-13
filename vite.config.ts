@@ -1,11 +1,27 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 import {defineConfig, loadEnv} from 'vite';
-import {listServerImageAssets} from './server/serverAssets';
-import {getLiveSeoRuntime} from './server/seoRuntime';
-import {DEFAULT_ROBOTS_TXT, injectHeadHtmlIntoTemplate} from './src/utils/seoVerification';
+import {listServerImageAssets} from './server/serverAssets.ts';
+import {getLiveSeoRuntime} from './server/seoRuntime.ts';
+import {DEFAULT_ROBOTS_TXT, injectHeadHtmlIntoTemplate} from './src/utils/seoVerification.ts';
+
+const ROOT_DIR = import.meta.dirname;
+const SAFE_IMAGE_EXT_REGEX = /\.(?:jpg|jpeg|png|webp|gif|avif)$/i;
+
+function getWorkshopImageFilenames(): string[] {
+  const dir = path.resolve(ROOT_DIR, 'src/assets/images');
+  if (!fs.existsSync(dir)) return [];
+  try {
+    return fs
+      .readdirSync(dir)
+      .filter((name) => !name.startsWith('.') && SAFE_IMAGE_EXT_REGEX.test(name))
+      .sort((a, b) => a.localeCompare(b));
+  } catch {
+    return [];
+  }
+}
 
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -19,6 +35,63 @@ export default defineConfig(({mode}) => {
   return {
     define: {
       'import.meta.env.VITE_GOOGLE_MAPS_API_KEY': JSON.stringify(mapsApiKey),
+      __BUNDLED_WORKSHOP_IMAGES__: JSON.stringify(getWorkshopImageFilenames()),
+    },
+    build: {
+      chunkSizeWarningLimit: 700,
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-react',
+                test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+                priority: 30,
+              },
+              {
+                name: 'vendor-firebase',
+                test: /node_modules[\\/](firebase|@firebase)[\\/]/,
+                priority: 25,
+              },
+              {
+                name: 'vendor-charts',
+                test: /node_modules[\\/](recharts|d3-|victory-vendor)[\\/]/,
+                priority: 20,
+              },
+              {
+                name: 'vendor-motion',
+                test: /node_modules[\\/](motion|framer-motion)[\\/]/,
+                priority: 15,
+              },
+              {
+                name: 'vendor-maps',
+                test: /node_modules[\\/]@vis\.gl[\\/]/,
+                priority: 12,
+              },
+              {
+                name: 'vendor-icons',
+                test: /node_modules[\\/]lucide-react[\\/]/,
+                priority: 10,
+              },
+              {
+                name: 'app-admin-cms',
+                test: /src[\\/]components[\\/](AdminSiteEditor|AdminBlogPanel|AdminErrorCodesPanel|AdminCodeSnippets|AdminTypographyPicker|BlogEditorToolbar|ServerAssetPicker)/,
+                priority: 9,
+              },
+              {
+                name: 'app-admin-core',
+                test: /src[\\/](pages[\\/]AdminPage|components[\\/]Admin)/,
+                priority: 8,
+              },
+              {
+                name: 'app-knowledge-db',
+                test: /src[\\/](pages[\\/]BlogPage|utils[\\/](errorCodeDb|pSettingsDb|blogUtils))/,
+                priority: 6,
+              },
+            ],
+          },
+        },
+      },
     },
     plugins: [
       react(),
@@ -33,15 +106,15 @@ export default defineConfig(({mode}) => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(ROOT_DIR, 'dist');
+          const srcAssets = path.resolve(ROOT_DIR, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
           if (fs.existsSync(distDir)) {
             try {
-              const assets = listServerImageAssets(__dirname);
+              const assets = listServerImageAssets(ROOT_DIR);
               fs.writeFileSync(
                 path.join(distDir, 'assets-manifest.json'),
                 JSON.stringify(
@@ -70,7 +143,7 @@ export default defineConfig(({mode}) => {
         apply: 'build',
         async closeBundle(error?: Error): Promise<void> {
           if (error) return;
-          const distDir = path.resolve(__dirname, 'dist');
+          const distDir = path.resolve(ROOT_DIR, 'dist');
           const distIndex = path.join(distDir, 'index.html');
           if (!fs.existsSync(distIndex)) return;
           try {
@@ -96,7 +169,7 @@ export default defineConfig(({mode}) => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(ROOT_DIR, '.'),
       },
     },
     server: {

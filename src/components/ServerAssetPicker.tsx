@@ -22,14 +22,15 @@ interface ServerAssetPickerProps {
   actionHint?: string;
 }
 
-// Built-in fallback list from src/assets/images so the picker always works even without a Node API
-const BUNDLED_WORKSHOP_GLOB = import.meta.glob('../assets/images/*.{jpg,jpeg,png,webp,gif,avif}', {
-  eager: false,
-});
+declare const __BUNDLED_WORKSHOP_IMAGES__: string[] | undefined;
 
-const FALLBACK_WORKSHOP_ASSETS: ServerAssetOption[] = Object.keys(BUNDLED_WORKSHOP_GLOB)
-  .flatMap((relPath): ServerAssetOption[] => {
-    const filename = relPath.split('/').pop() || '';
+// Built-in fallback list injected at build time from src/assets/images (avoids dynamic image chunks)
+const FALLBACK_WORKSHOP_ASSETS: ServerAssetOption[] = (
+  typeof __BUNDLED_WORKSHOP_IMAGES__ !== 'undefined' && Array.isArray(__BUNDLED_WORKSHOP_IMAGES__)
+    ? __BUNDLED_WORKSHOP_IMAGES__
+    : []
+)
+  .flatMap((filename): ServerAssetOption[] => {
     if (!filename) return [];
     return [
       {

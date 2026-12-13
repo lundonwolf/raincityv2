@@ -6,16 +6,16 @@ import {
   SCOOTER_SERVICES,
   type ScooterService,
   type SiteSettings,
-} from '../src/data/scooterData';
+} from '../src/data/scooterData.ts';
 import {
   DEFAULT_ROBOTS_TXT,
   sanitizeAdsTxt,
   sanitizeHeadHtmlForSsr,
   sanitizeRobotsTxt,
-} from '../src/utils/seoVerification';
-import { mergeSiteSettingsDocs } from '../src/utils/siteSettingsStorage';
-import { STARTER_BLOG_POSTS } from '../src/utils/blogUtils';
-import type { SitemapBlogEntry } from '../src/utils/seoMetadata';
+} from '../src/utils/seoVerification.ts';
+import { mergeSiteSettingsDocs } from '../src/utils/siteSettingsStorage.ts';
+import { STARTER_BLOG_POSTS } from '../src/utils/blogUtils.ts';
+import type { SitemapBlogEntry } from '../src/utils/seoMetadata.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

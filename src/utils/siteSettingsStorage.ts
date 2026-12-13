@@ -1,18 +1,18 @@
 import {
   DEFAULT_SITE_SETTINGS,
   type SiteSettings,
-} from '../data/scooterData';
+} from '../data/scooterData.ts';
 import {
   normalizeBlackoutDates,
   normalizeBookingLeadDays,
   normalizeOperatingDays,
-} from './bookingDates';
-import { MAX_HERO_IMAGE_ALT_LEN, sanitizeHeroImageUrl } from './heroImage';
-import { resolveThemePaletteId, type ThemePaletteId } from './themePalettes';
+} from './bookingDates.ts';
+import { MAX_HERO_IMAGE_ALT_LEN, sanitizeHeroImageUrl } from './heroImage.ts';
+import { resolveThemePaletteId, type ThemePaletteId } from './themePalettes.ts';
 import {
   normalizeTypographySettings,
   type TypographySettings,
-} from './typographySettings';
+} from './typographySettings.ts';
 
 export const SITE_SETTINGS_DOC_IDS = [
   'main',

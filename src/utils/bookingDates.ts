@@ -3,7 +3,7 @@ import {
   OPERATING_DAYS,
   type BookingRecord,
   type OperatingDay,
-} from '../data/scooterData';
+} from '../data/scooterData.ts';
 
 const PACIFIC_TZ = 'America/Los_Angeles';
 

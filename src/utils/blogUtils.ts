@@ -1,4 +1,4 @@
-import { sanitizeHeroImageUrl } from './heroImage';
+import { sanitizeHeroImageUrl } from './heroImage.ts';
 
 export type BlogCategory = 'repair-job' | 'error-codes' | 'manual' | 'guide';
 export type BlogPostStatus = 'published' | 'draft';

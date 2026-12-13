@@ -1,11 +1,11 @@
 import {
   DEFAULT_THEME_PALETTE_ID,
   type ThemePaletteId,
-} from '../utils/themePalettes';
+} from '../utils/themePalettes.ts';
 import {
   DEFAULT_TYPOGRAPHY_SETTINGS,
   type TypographySettings,
-} from '../utils/typographySettings';
+} from '../utils/typographySettings.ts';
 
 export type ServiceCategory = 'all' | 'packages' | 'standup' | 'electrical' | 'mobility';
 
