@@ -9,6 +9,7 @@ import {
   formatCompactCount,
   formatViewCountLabel,
   formatVisitorCountLabel,
+  isExcludedAdminVisitor,
   mergePageViewMaps,
   sanitizePageViewTargetKey,
   summarizeContentTraffic,
@@ -190,4 +191,51 @@ test('mergePageViewMaps preserves optimistic increments against stale server sna
   ]);
   assert.equal(mergedHigher[CODE_PAGE_TARGETS.errorCodes.pageKey]?.views, 15);
   assert.equal(mergedHigher[CODE_PAGE_TARGETS.errorCodes.pageKey]?.uniqueVisitors, 11);
+});
+
+test('isExcludedAdminVisitor excludes signed-in admins while counting logged-out visitors and customers', () => {
+  const allowlist = [
+    'ian@raincityscooter.com',
+    'iglenn@raincityscooter.com',
+    'lundonwolf@gmail.com',
+  ];
+
+  // Logged-out visitors are counted
+  assert.equal(isExcludedAdminVisitor(null, allowlist), false);
+  assert.equal(isExcludedAdminVisitor(undefined, allowlist), false);
+
+  // Regular customer accounts are counted
+  assert.equal(
+    isExcludedAdminVisitor({ uid: 'cust-1', email: 'rider@example.com' }, allowlist, 'customer'),
+    false,
+  );
+
+  // Bootstrapped admin emails are excluded (case-insensitive)
+  assert.equal(
+    isExcludedAdminVisitor({ uid: 'admin-1', email: 'Ian@RainCityScooter.com' }, allowlist),
+    true,
+  );
+  assert.equal(
+    isExcludedAdminVisitor({ uid: 'admin-2', email: 'iglenn@raincityscooter.com' }, allowlist),
+    true,
+  );
+  assert.equal(
+    isExcludedAdminVisitor({ uid: 'admin-3', email: 'Lundonwolf@gmail.com' }, allowlist),
+    true,
+  );
+
+  // Admin email on providerData is also excluded
+  assert.equal(
+    isExcludedAdminVisitor(
+      { uid: 'admin-4', email: null, providerData: [{ email: 'ian@raincityscooter.com' }] },
+      allowlist,
+    ),
+    true,
+  );
+
+  // Any Firestore user with role === 'admin' is excluded even if not in the static allowlist
+  assert.equal(
+    isExcludedAdminVisitor({ uid: 'admin-5', email: 'tech@raincityscooter.com' }, allowlist, 'admin'),
+    true,
+  );
 });

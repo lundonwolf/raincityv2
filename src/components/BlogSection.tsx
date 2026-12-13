@@ -13,8 +13,14 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import { onAuthStateChanged } from 'firebase/auth';
 import type { SiteSettings } from '../data/scooterData';
-import { fetchPageViews, recordPageView } from '../services/firestoreService';
+import { auth, BOOTSTRAPPED_ADMIN_EMAILS } from '../lib/firebase';
+import {
+  fetchPageViews,
+  isCurrentUserExcludedFromPageViews,
+  recordPageView,
+} from '../services/firestoreService';
 import type { AppRoute } from '../types/routes';
 import { resolveBlogCoverImage } from '../utils/blogCoverAssets';
 import {
@@ -34,6 +40,7 @@ import {
   claimUniqueVisitorPageView,
   formatViewCountLabel,
   formatVisitorCountLabel,
+  isExcludedAdminVisitor,
   mergePageViewMaps,
   type PageViewRecord,
 } from '../utils/pageViews';
@@ -103,6 +110,34 @@ export function BlogSection({
   const [copiedSlug, setCopiedSlug] = useState('');
   const [pageViewsByKey, setPageViewsByKey] = useState<Record<string, PageViewRecord>>({});
 
+  const [viewerTrackingState, setViewerTrackingState] = useState<'loading' | 'visitor' | 'admin'>(
+    'loading',
+  );
+
+  useEffect(() => {
+    let active = true;
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      if (!firebaseUser) {
+        if (active) setViewerTrackingState('visitor');
+        return;
+      }
+      if (isExcludedAdminVisitor(firebaseUser, BOOTSTRAPPED_ADMIN_EMAILS)) {
+        if (active) setViewerTrackingState('admin');
+        return;
+      }
+      setViewerTrackingState('loading');
+      void isCurrentUserExcludedFromPageViews().then((excluded) => {
+        if (active) {
+          setViewerTrackingState(excluded ? 'admin' : 'visitor');
+        }
+      });
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     void fetchPageViews().then((records) => {
@@ -141,7 +176,10 @@ export function BlogSection({
   }, [publishedPosts, activeSlug, isDatabaseRoute]);
 
   // Track unique & session-deduplicated page views for blog posts, Error Codes, P-Settings, and Blog index
+  // Skips tracking completely while Firebase Auth is hydrating or whenever an admin/owner is logged in.
   useEffect(() => {
+    if (viewerTrackingState !== 'visitor') return;
+
     let target:
       | { kind: 'blog_post' | 'code_page' | 'blog_index'; targetKey: string; label: string }
       | null = null;
@@ -195,7 +233,7 @@ export function BlogSection({
       label: target.label,
       isUniqueVisitor,
     });
-  }, [activePost, activeSlug, isDatabaseRoute, activeMode]);
+  }, [viewerTrackingState, activePost, activeSlug, isDatabaseRoute, activeMode]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<BlogCategory | 'all', number> = {

@@ -72,6 +72,47 @@ export function sanitizePageViewLabel(raw: string, fallback: string): string {
   return fallback.slice(0, 140);
 }
 
+export interface PageViewAuthIdentity {
+  uid?: string | null;
+  email?: string | null;
+  providerData?: ReadonlyArray<{ email?: string | null }> | null;
+}
+
+/**
+ * Returns true when the currently signed-in account belongs to a site admin/owner
+ * (either via the bootstrapped admin allowlist or a Firestore `role: 'admin'` record)
+ * so owner browsing is never counted in public visitor or page view stats.
+ */
+export function isExcludedAdminVisitor(
+  user: PageViewAuthIdentity | null | undefined,
+  adminEmails: readonly string[],
+  userRole?: string | null,
+): boolean {
+  if (!user) return false;
+  if (typeof userRole === 'string' && userRole.trim().toLowerCase() === 'admin') {
+    return true;
+  }
+
+  const allowlist = new Set(
+    adminEmails.map((item) => item.trim().toLowerCase()).filter(Boolean),
+  );
+  if (allowlist.size === 0) return false;
+
+  const candidateEmails: string[] = [];
+  if (typeof user.email === 'string' && user.email.trim()) {
+    candidateEmails.push(user.email.trim().toLowerCase());
+  }
+  if (Array.isArray(user.providerData)) {
+    for (const provider of user.providerData) {
+      if (typeof provider?.email === 'string' && provider.email.trim()) {
+        candidateEmails.push(provider.email.trim().toLowerCase());
+      }
+    }
+  }
+
+  return candidateEmails.some((email) => allowlist.has(email));
+}
+
 /**
  * Deduplicates repeat views of the same page within a single browser session.
  * Returns true if this pageKey has not yet been counted in the current session.

@@ -38,7 +38,13 @@ import {
   type TimeWindow,
   type UserAccountRecord,
 } from '../data/scooterData';
-import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
+import {
+  auth,
+  BOOTSTRAPPED_ADMIN_EMAILS,
+  db,
+  handleFirestoreError,
+  OperationType,
+} from '../lib/firebase';
 import {
   getWeekdayNameFromDateKey,
   isValidDateKey,
@@ -61,6 +67,7 @@ import {
 import { isValidFirestoreDocId } from '../utils/bookingMessageHelpers';
 import {
   buildPageViewKey,
+  isExcludedAdminVisitor,
   sanitizePageViewLabel,
   sanitizePageViewTargetKey,
   type PageViewKind,
@@ -2063,12 +2070,54 @@ export function subscribeAdminPageViews(
   );
 }
 
+const adminRoleLookupCache = new Map<string, boolean>();
+
+/**
+ * Waits for Firebase Auth to finish restoring any active session, then returns true
+ * if the signed-in user is an admin (either via BOOTSTRAPPED_ADMIN_EMAILS or `/users/{uid}.role === 'admin'`).
+ */
+export async function isCurrentUserExcludedFromPageViews(): Promise<boolean> {
+  try {
+    if (typeof auth.authStateReady === 'function') {
+      await auth.authStateReady();
+    }
+  } catch {
+    // Continue with current auth state if authStateReady is unavailable
+  }
+
+  const currentUser = auth.currentUser;
+  if (!currentUser) return false;
+
+  if (isExcludedAdminVisitor(currentUser, BOOTSTRAPPED_ADMIN_EMAILS)) {
+    return true;
+  }
+
+  const cached = adminRoleLookupCache.get(currentUser.uid);
+  if (typeof cached === 'boolean') {
+    return cached;
+  }
+
+  try {
+    const userSnap = await getDoc(doc(db, 'users', currentUser.uid));
+    const role = userSnap.exists() ? String(userSnap.data()?.role ?? '') : null;
+    const excluded = isExcludedAdminVisitor(currentUser, BOOTSTRAPPED_ADMIN_EMAILS, role);
+    adminRoleLookupCache.set(currentUser.uid, excluded);
+    return excluded;
+  } catch {
+    return false;
+  }
+}
+
 export async function recordPageView(input: {
   kind: PageViewKind;
   targetKey: string;
   label: string;
   isUniqueVisitor: boolean;
 }): Promise<boolean> {
+  if (await isCurrentUserExcludedFromPageViews()) {
+    return false;
+  }
+
   const safeTargetKey = sanitizePageViewTargetKey(input.targetKey) || 'home';
   const pageKey = buildPageViewKey(input.kind, safeTargetKey);
   if (!isValidFirestoreDocId(pageKey)) return false;
