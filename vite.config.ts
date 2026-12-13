@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig, loadEnv} from 'vite';
+import {listServerImageAssets} from './server/serverAssets';
 import {getLiveSeoRuntime} from './server/seoRuntime';
 import {DEFAULT_ROBOTS_TXT, injectHeadHtmlIntoTemplate} from './src/utils/seoVerification';
 
@@ -37,6 +38,27 @@ export default defineConfig(({mode}) => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          if (fs.existsSync(distDir)) {
+            try {
+              const assets = listServerImageAssets(__dirname);
+              fs.writeFileSync(
+                path.join(distDir, 'assets-manifest.json'),
+                JSON.stringify(
+                  {
+                    ok: true,
+                    generatedAt: new Date().toISOString(),
+                    assets,
+                    folders: ['public/assets', 'dist/assets', 'uploads'],
+                  },
+                  null,
+                  2,
+                ),
+                'utf8',
+              );
+            } catch {
+              // Non-fatal: keep build succeeding even if manifest generation fails
+            }
           }
         },
       },

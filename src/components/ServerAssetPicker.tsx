@@ -1,14 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, FolderOpen, Loader2, RefreshCw, Search } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { Check, FolderOpen, Loader2, Plus, RefreshCw, Search, X } from 'lucide-react';
+import {
+  buildManualServerAssetOption,
+  loadSavedServerAssets,
+  mergeServerAssets,
+  parseDirectoryIndexHtml,
+  parseServerAssetJsonResponse,
+  removeCustomServerAsset,
+  saveCustomServerAsset,
+  type ServerAssetFolder,
+  type ServerAssetOption,
+} from '../utils/serverAssetCatalog';
 
-export interface ServerAssetOption {
-  url: string;
-  name: string;
-  folder: 'assets' | 'uploads' | 'workshop';
-  folderLabel: string;
-  sizeBytes: number;
-  updatedAtIso: string;
-}
+export type { ServerAssetOption };
 
 interface ServerAssetPickerProps {
   selectedUrl?: string;
@@ -18,12 +22,86 @@ interface ServerAssetPickerProps {
   actionHint?: string;
 }
 
+// Built-in fallback list from src/assets/images so the picker always works even without a Node API
+const BUNDLED_WORKSHOP_GLOB = import.meta.glob('../assets/images/*.{jpg,jpeg,png,webp,gif,avif}', {
+  eager: false,
+});
+
+const FALLBACK_WORKSHOP_ASSETS: ServerAssetOption[] = Object.keys(BUNDLED_WORKSHOP_GLOB)
+  .flatMap((relPath): ServerAssetOption[] => {
+    const filename = relPath.split('/').pop() || '';
+    if (!filename) return [];
+    return [
+      {
+        url: `/src/assets/images/${filename}`,
+        name: filename,
+        folder: 'workshop',
+        folderLabel: 'Built-in',
+        sizeBytes: 0,
+        updatedAtIso: '',
+      },
+    ];
+  })
+  .sort((a, b) => a.name.localeCompare(b.name));
+
 function formatFileSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '';
   if (bytes >= 1024 * 1024) {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+function verifyImageLoadsInBrowser(url: string): Promise<{ ok: true; width: number; height: number } | { ok: false }> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    let settled = false;
+    const timeoutId = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve({ ok: false });
+    }, 8000);
+
+    img.onload = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeoutId);
+      resolve({ ok: true, width: img.naturalWidth, height: img.naturalHeight });
+    };
+    img.onerror = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeoutId);
+      resolve({ ok: false });
+    };
+    // Cache-bust probe so newly uploaded files on static servers are fetched fresh
+    const sep = url.includes('?') ? '&' : '?';
+    img.src = `${url}${sep}v=${Date.now()}`;
+  });
+}
+
+async function fetchJsonAssetCatalog(endpoint: string): Promise<ServerAssetOption[] | null> {
+  try {
+    const response = await fetch(endpoint, { cache: 'no-store' });
+    if (!response.ok) return null;
+    const bodyText = await response.text();
+    return parseServerAssetJsonResponse(response.headers.get('content-type'), bodyText);
+  } catch {
+    return null;
+  }
+}
+
+async function probeDirectoryIndex(folder: 'assets' | 'uploads'): Promise<ServerAssetOption[]> {
+  try {
+    const response = await fetch(`/${folder}/`, { cache: 'no-store' });
+    if (!response.ok) return [];
+    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+    if (!contentType.includes('text/html')) return [];
+    const html = await response.text();
+    return parseDirectoryIndexHtml(html, folder);
+  } catch {
+    return [];
+  }
 }
 
 export function ServerAssetPicker({
@@ -34,35 +112,99 @@ export function ServerAssetPicker({
   actionHint = 'Click any photo to select it',
 }: ServerAssetPickerProps) {
   const [assets, setAssets] = useState<ServerAssetOption[]>([]);
+  const [sourceMode, setSourceMode] = useState<'live-api' | 'static-host'>('live-api');
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [search, setSearch] = useState('');
-  const [folderFilter, setFolderFilter] = useState<'all' | 'assets' | 'uploads' | 'workshop'>('all');
+  const [folderFilter, setFolderFilter] = useState<'all' | ServerAssetFolder>('all');
+
+  // Direct filename loader (works on both static Nginx and Node servers)
+  const [manualFolder, setManualFolder] = useState<ServerAssetFolder>('assets');
+  const [manualFilename, setManualFilename] = useState('');
+  const [checkingManual, setCheckingManual] = useState(false);
+  const [manualFeedback, setManualFeedback] = useState<{
+    tone: 'ok' | 'error';
+    message: string;
+  } | null>(null);
 
   const loadAssets = useCallback(async () => {
     setLoading(true);
-    setError('');
-    try {
-      const response = await fetch('/api/server-assets', { cache: 'no-store' });
-      const data = (await response.json().catch(() => ({}))) as {
-        ok?: boolean;
-        assets?: ServerAssetOption[];
-        error?: string;
-      };
-      if (!response.ok || !data.ok || !Array.isArray(data.assets)) {
-        throw new Error(data.error || `Could not load server assets (HTTP ${response.status}).`);
-      }
-      setAssets(data.assets);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load server assets.');
-    } finally {
+    const saved = loadSavedServerAssets();
+
+    // 1. Try live Node API first
+    const liveAssets = await fetchJsonAssetCatalog('/api/server-assets');
+    if (liveAssets) {
+      setSourceMode('live-api');
+      setAssets(mergeServerAssets(liveAssets, saved, FALLBACK_WORKSHOP_ASSETS));
       setLoading(false);
+      return;
     }
+
+    // 2. Static host fallback (Nginx / CDN serving dist/ without Node /api/*):
+    //    Check build-time /assets-manifest.json + optional Nginx directory listings + saved files
+    setSourceMode('static-host');
+    const [manifestAssets, assetsIndex, uploadsIndex] = await Promise.all([
+      fetchJsonAssetCatalog('/assets-manifest.json'),
+      probeDirectoryIndex('assets'),
+      probeDirectoryIndex('uploads'),
+    ]);
+
+    setAssets(
+      mergeServerAssets(
+        assetsIndex,
+        uploadsIndex,
+        manifestAssets ?? [],
+        saved,
+        FALLBACK_WORKSHOP_ASSETS,
+      ),
+    );
+    setLoading(false);
   }, []);
 
   useEffect(() => {
     void loadAssets();
   }, [loadAssets]);
+
+  const handleLoadManualAsset = async () => {
+    setManualFeedback(null);
+    const built = buildManualServerAssetOption(manualFolder, manualFilename);
+    if (!built.ok) {
+      setManualFeedback({ tone: 'error', message: built.error });
+      return;
+    }
+
+    setCheckingManual(true);
+    const check = await verifyImageLoadsInBrowser(built.asset.url);
+    setCheckingManual(false);
+
+    if (!check.ok) {
+      setManualFeedback({
+        tone: 'error',
+        message: `Could not load "${built.asset.url}" from the server. Make sure the file is uploaded into your server's assets folder and check exact spelling/capitalization.`,
+      });
+      return;
+    }
+
+    const saved = saveCustomServerAsset(built.asset);
+    setAssets((prev) => mergeServerAssets([built.asset], saved, prev));
+    onSelect(built.asset);
+    setManualFilename('');
+    setManualFeedback({
+      tone: 'ok',
+      message: `Loaded "${built.asset.url}" (${check.width}×${check.height}) and selected it.`,
+    });
+  };
+
+  const handleManualKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      void handleLoadManualAsset();
+    }
+  };
+
+  const handleRemoveSavedAsset = (url: string) => {
+    removeCustomServerAsset(url);
+    setAssets((prev) => prev.filter((item) => !(item.url === url && item.savedManually)));
+  };
 
   const counts = useMemo(() => {
     let assetsCount = 0;
@@ -119,10 +261,20 @@ export function ServerAssetPicker({
             Server Assets Folder ({assets.length})
           </div>
           <p className={`text-[11px] mt-0.5 ${isLight ? 'text-[#52525B]' : 'text-[#94A3B8]'}`}>
-            Drop photos into <code className="font-mono">public/assets/</code> (or{' '}
-            <code className="font-mono">dist/assets/</code> /{' '}
-            <code className="font-mono">uploads/</code>) on your server, then click Refresh.{' '}
-            {actionHint}.
+            {sourceMode === 'live-api' ? (
+              <>
+                Upload photos to <code className="font-mono">public/assets/</code> (or{' '}
+                <code className="font-mono">dist/assets/</code> /{' '}
+                <code className="font-mono">uploads/</code>) on your server, then click Refresh.{' '}
+                {actionHint}.
+              </>
+            ) : (
+              <>
+                Upload photos into your server&apos;s <code className="font-mono">assets/</code>{' '}
+                folder, then enter the filename below to load &amp; pin it here—or pick any listed
+                photo. {actionHint}.
+              </>
+            )}
           </p>
         </div>
 
@@ -143,6 +295,85 @@ export function ServerAssetPicker({
           )}
           Refresh
         </button>
+      </div>
+
+      {/* Direct server filename loader (always works on static Nginx & Node backends) */}
+      <div
+        className={`rounded-lg border p-2.5 space-y-2 ${
+          isLight ? 'bg-white border-black/10' : 'bg-[#13161E] border-white/10'
+        }`}
+      >
+        <div
+          className={`text-[11px] font-medium ${isLight ? 'text-[#3F3F46]' : 'text-[#CBD5E1]'}`}
+        >
+          Load a photo you uploaded to the server:
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Server asset folder"
+            value={manualFolder}
+            onChange={(e) => setManualFolder(e.target.value as ServerAssetFolder)}
+            className={`min-h-[34px] px-2.5 rounded-md border font-mono text-xs focus:outline-none ${
+              isLight
+                ? 'bg-[#F8F8F5] border-black/15 text-[#121214]'
+                : 'bg-[#0A0C10] border-white/15 text-white'
+            }`}
+          >
+            <option value="assets">/assets/</option>
+            <option value="uploads">/uploads/</option>
+            <option value="workshop">/src/assets/images/</option>
+          </select>
+          <input
+            type="text"
+            value={manualFilename}
+            onChange={(e) => {
+              setManualFilename(e.target.value);
+              if (manualFeedback) setManualFeedback(null);
+            }}
+            onKeyDown={handleManualKeyDown}
+            placeholder="my-scooter-photo.jpg (or subfolder/photo.png)"
+            aria-label="Server image filename"
+            className={`flex-1 min-w-[180px] min-h-[34px] px-3 py-1 rounded-md border font-mono text-xs focus:outline-none ${
+              isLight
+                ? 'bg-[#F8F8F5] border-black/15 text-[#121214] focus:border-[#E8452C]'
+                : 'bg-[#0A0C10] border-white/15 text-white focus:border-accent'
+            }`}
+          />
+          <button
+            type="button"
+            disabled={checkingManual || !manualFilename.trim()}
+            onClick={() => void handleLoadManualAsset()}
+            className={`min-h-[34px] px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${
+              isLight
+                ? 'bg-[#121214] hover:bg-[#27272A] text-[#F4F4F0]'
+                : 'bg-accent hover:bg-accent-hover text-white'
+            }`}
+          >
+            {checkingManual ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            Load &amp; Select
+          </button>
+        </div>
+
+        {manualFeedback && (
+          <p
+            role={manualFeedback.tone === 'error' ? 'alert' : 'status'}
+            className={`text-[11px] rounded-md px-2.5 py-1.5 border ${
+              manualFeedback.tone === 'error'
+                ? isLight
+                  ? 'bg-[#E8452C]/10 border-[#E8452C]/30 text-[#991B1B]'
+                  : 'bg-rose-500/10 border-rose-500/30 text-[#FCA5A5]'
+                : isLight
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
+            }`}
+          >
+            {manualFeedback.message}
+          </p>
+        )}
       </div>
 
       {/* Folder filter tabs + search */}
@@ -200,20 +431,7 @@ export function ServerAssetPicker({
         </div>
       </div>
 
-      {error && (
-        <p
-          role="alert"
-          className={`text-xs rounded-md px-3 py-2 border ${
-            isLight
-              ? 'bg-[#E8452C]/10 border-[#E8452C]/30 text-[#991B1B]'
-              : 'bg-rose-500/10 border-rose-500/30 text-[#FCA5A5]'
-          }`}
-        >
-          {error}
-        </p>
-      )}
-
-      {!loading && !error && filtered.length === 0 ? (
+      {!loading && filtered.length === 0 ? (
         <div
           className={`rounded-lg border border-dashed px-4 py-6 text-center text-xs ${
             isLight
@@ -222,7 +440,7 @@ export function ServerAssetPicker({
           }`}
         >
           {assets.length === 0
-            ? 'No image files found yet. Drop JPG, PNG, or WebP photos into public/assets/ on your server and click Refresh.'
+            ? 'No image files found in this folder yet. Upload a photo into your server assets folder and type its filename above.'
             : 'No images match that filter.'}
         </div>
       ) : (
@@ -236,62 +454,71 @@ export function ServerAssetPicker({
           {filtered.map((item) => {
             const isSelected = selectedUrl.trim() === item.url;
             return (
-              <button
-                key={item.url}
-                type="button"
-                onClick={() => onSelect(item)}
-                title={`${item.url} (${formatFileSize(item.sizeBytes)})`}
-                className={`group rounded-lg overflow-hidden border text-left transition-all cursor-pointer ${
-                  isSelected
-                    ? isLight
-                      ? 'border-[#E8452C] ring-2 ring-[#E8452C]/25 bg-white'
-                      : 'border-accent ring-2 ring-accent/35 bg-[#13161E]'
-                    : isLight
-                      ? 'border-black/10 hover:border-black/30 bg-white'
-                      : 'border-white/10 hover:border-white/30 bg-[#13161E]'
-                }`}
-              >
-                <div className="relative h-24 w-full bg-[#0D1117] overflow-hidden">
-                  <img
-                    src={item.url}
-                    alt={item.name}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
-                  />
-                  {isSelected && (
-                    <span
-                      className={`absolute top-1.5 right-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                        isLight
-                          ? 'bg-[#E8452C] text-white'
-                          : 'bg-accent text-white'
+              <div key={item.url} className="relative group">
+                <button
+                  type="button"
+                  onClick={() => onSelect(item)}
+                  title={`${item.url}${item.sizeBytes ? ` (${formatFileSize(item.sizeBytes)})` : ''}`}
+                  className={`w-full rounded-lg overflow-hidden border text-left transition-all cursor-pointer ${
+                    isSelected
+                      ? isLight
+                        ? 'border-[#E8452C] ring-2 ring-[#E8452C]/25 bg-white'
+                        : 'border-accent ring-2 ring-accent/35 bg-[#13161E]'
+                      : isLight
+                        ? 'border-black/10 hover:border-black/30 bg-white'
+                        : 'border-white/10 hover:border-white/30 bg-[#13161E]'
+                  }`}
+                >
+                  <div className="relative h-24 w-full bg-[#0D1117] overflow-hidden">
+                    <img
+                      src={item.url}
+                      alt={item.name}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                    />
+                    {isSelected && (
+                      <span
+                        className={`absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                          isLight ? 'bg-[#E8452C] text-white' : 'bg-accent text-white'
+                        }`}
+                      >
+                        <Check className="w-2.5 h-2.5" aria-hidden="true" />
+                        Selected
+                      </span>
+                    )}
+                    <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-[9px] font-mono text-white/90">
+                      {item.folderLabel}
+                    </span>
+                  </div>
+                  <div className="px-2 py-1.5">
+                    <div
+                      className={`text-[11px] font-medium truncate ${
+                        isLight ? 'text-[#121214]' : 'text-[#F8FAFC]'
                       }`}
                     >
-                      <Check className="w-2.5 h-2.5" aria-hidden="true" />
-                      Selected
-                    </span>
-                  )}
-                  <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-[9px] font-mono text-white/90">
-                    {item.folderLabel}
-                  </span>
-                </div>
-                <div className="px-2 py-1.5">
-                  <div
-                    className={`text-[11px] font-medium truncate ${
-                      isLight ? 'text-[#121214]' : 'text-[#F8FAFC]'
-                    }`}
-                  >
-                    {item.name}
+                      {item.name}
+                    </div>
+                    <div
+                      className={`text-[10px] font-mono truncate ${
+                        isLight ? 'text-[#71717A]' : 'text-[#94A3B8]'
+                      }`}
+                    >
+                      {item.sizeBytes ? formatFileSize(item.sizeBytes) : item.url}
+                    </div>
                   </div>
-                  <div
-                    className={`text-[10px] font-mono truncate ${
-                      isLight ? 'text-[#71717A]' : 'text-[#94A3B8]'
-                    }`}
+                </button>
+                {item.savedManually && (
+                  <button
+                    type="button"
+                    aria-label={`Remove ${item.name} from pinned server assets`}
+                    onClick={() => handleRemoveSavedAsset(item.url)}
+                    className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/75 hover:bg-rose-600 text-white flex items-center justify-center cursor-pointer"
                   >
-                    {formatFileSize(item.sizeBytes)}
-                  </div>
-                </div>
-              </button>
+                    <X className="w-3 h-3" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
             );
           })}
         </div>

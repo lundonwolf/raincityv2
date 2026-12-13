@@ -296,7 +296,7 @@ async function startServer() {
   });
 
   // Live server asset image listing (scans public/assets, dist/assets, uploads, and src/assets/images)
-  app.get('/api/server-assets', (req: Request, res: Response) => {
+  const handleServerAssetsManifest = (req: Request, res: Response) => {
     const limit = adminApiRateLimiter.check(getRequestClientIp(req));
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
@@ -310,7 +310,9 @@ async function startServer() {
       assets,
       folders: ['public/assets', 'dist/assets', 'uploads'],
     });
-  });
+  };
+  app.get('/api/server-assets', handleServerAssetsManifest);
+  app.get('/assets-manifest.json', handleServerAssetsManifest);
 
   const isViteModuleQuery = (req: Request): boolean => {
     const dest = String(req.headers['sec-fetch-dest'] || '').toLowerCase();
