@@ -16,6 +16,12 @@ import {
   verifyFirebaseAdminRequest,
   type AdminVerificationResult,
 } from './server/firebaseTokenAuth';
+import { ChunkedUploadStore } from './server/chunkedImageUpload';
+import {
+  getImageContentTypeFromPath,
+  listServerImageAssets,
+  resolveSafeFileInDirectory,
+} from './server/serverAssets';
 import { resolveSafeOrigin, SlidingWindowRateLimiter } from './server/securityGuards';
 import { getLiveSeoRuntime, invalidateSeoRuntimeCache } from './server/seoRuntime';
 import { formatGeminiErrorMessage } from './src/utils/assistantUtils';
@@ -42,7 +48,6 @@ const ADMIN_ALLOWLIST = new Set([
   'lundonwolf@gmail.com',
 ]);
 const UPLOADS_DIR = path.resolve(__dirname, 'uploads');
-const SAFE_UPLOAD_FILENAME_REGEX = /^hero-[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/;
 
 interface FirebaseAppletConfig {
   apiKey?: string;
@@ -56,9 +61,11 @@ const chatRateLimiter = new SlidingWindowRateLimiter({
 });
 
 const adminApiRateLimiter = new SlidingWindowRateLimiter({
-  maxRequests: 60,
+  maxRequests: 180,
   windowMs: 60_000,
 });
+
+const chunkedUploadStore = new ChunkedUploadStore();
 
 function readFirebaseAppletConfig(): FirebaseAppletConfig {
   try {
@@ -191,9 +198,44 @@ async function startServer() {
       if (Buffer.isBuffer(req.body)) {
         imageBuffer = req.body;
       } else if (isJsonBody) {
-        const rawBase64 = (req.body as { imageBase64?: unknown }).imageBase64;
-        if (typeof rawBase64 === 'string' && rawBase64.trim().length > 0) {
-          const cleaned = rawBase64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '').trim();
+        const jsonBody = req.body as {
+          imageBase64?: unknown;
+          uploadId?: unknown;
+          chunkIndex?: unknown;
+          totalChunks?: unknown;
+          chunkBase64?: unknown;
+        };
+
+        if (typeof jsonBody.uploadId === 'string' && typeof jsonBody.chunkBase64 === 'string') {
+          const cleanedChunk = jsonBody.chunkBase64.trim();
+          const chunkBuffer = cleanedChunk ? Buffer.from(cleanedChunk, 'base64') : Buffer.alloc(0);
+          const chunkResult = chunkedUploadStore.addChunk({
+            ownerUid: authResult.user.uid,
+            uploadId: jsonBody.uploadId.trim(),
+            chunkIndex: Number(jsonBody.chunkIndex),
+            totalChunks: Number(jsonBody.totalChunks),
+            chunkBuffer,
+          });
+          if (!chunkResult.ok) {
+            res.status(chunkResult.status).json({
+              ok: false,
+              code: chunkResult.code,
+              error: chunkResult.error,
+            });
+            return;
+          }
+          if (!chunkResult.complete) {
+            res.status(200).json({
+              ok: true,
+              partial: true,
+              receivedCount: chunkResult.receivedCount,
+              totalChunks: chunkResult.totalChunks,
+            });
+            return;
+          }
+          imageBuffer = chunkResult.buffer;
+        } else if (typeof jsonBody.imageBase64 === 'string' && jsonBody.imageBase64.trim().length > 0) {
+          const cleaned = jsonBody.imageBase64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '').trim();
           imageBuffer = Buffer.from(cleaned, 'base64');
         }
       }
@@ -201,7 +243,8 @@ async function startServer() {
       if (!imageBuffer || imageBuffer.length === 0) {
         res.status(400).json({
           ok: false,
-          error: 'Please upload a valid JPG, PNG, or WebP image (max 5 MB).',
+          code: 'empty_image',
+          error: 'No image data was received by the server. Please select the photo again.',
         });
         return;
       }
@@ -252,28 +295,126 @@ async function startServer() {
     res.json({ ok: true, mailProvider: 'gmail-oauth' });
   });
 
-  // Safe static serving for admin-uploaded landing page photos
-  app.get('/uploads/:filename', (req: Request, res: Response) => {
-    const filename = typeof req.params.filename === 'string' ? req.params.filename : '';
-    const match = SAFE_UPLOAD_FILENAME_REGEX.exec(filename);
-    if (!match) {
-      res.status(404).end();
+  // Live server asset image listing (scans public/assets, dist/assets, uploads, and src/assets/images)
+  app.get('/api/server-assets', (req: Request, res: Response) => {
+    const limit = adminApiRateLimiter.check(getRequestClientIp(req));
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ ok: false, error: 'Too many requests. Please wait a moment.' });
       return;
     }
-    const targetPath = path.resolve(UPLOADS_DIR, filename);
-    if (!targetPath.startsWith(`${UPLOADS_DIR}${path.sep}`)) {
-      res.status(403).end();
+    const assets = listServerImageAssets(__dirname);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({
+      ok: true,
+      assets,
+      folders: ['public/assets', 'dist/assets', 'uploads'],
+    });
+  });
+
+  const isViteModuleQuery = (req: Request): boolean => {
+    const dest = String(req.headers['sec-fetch-dest'] || '').toLowerCase();
+    if (dest === 'script' || dest === 'worker' || dest === 'sharedworker') {
+      return true;
+    }
+    return (
+      'import' in req.query ||
+      'url' in req.query ||
+      'raw' in req.query ||
+      'inline' in req.query
+    );
+  };
+
+  // Safe static serving for images dropped into public/assets/ or dist/assets/ on the server
+  app.use('/assets', (req: Request, res: Response, next: NextFunction) => {
+    if ((req.method !== 'GET' && req.method !== 'HEAD') || isViteModuleQuery(req)) {
+      next();
       return;
     }
-    if (!fs.existsSync(targetPath)) {
-      res.status(404).end();
+    let rawSubpath = '';
+    try {
+      rawSubpath = decodeURIComponent(req.path || '').replace(/^\/+/, '');
+    } catch {
+      res.status(400).end();
       return;
     }
-    const ext = match[1].toLowerCase();
-    const contentType =
-      ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+    const contentType = getImageContentTypeFromPath(rawSubpath);
+    if (!contentType) {
+      // Let Vite / dist static middleware handle JS/CSS/font bundles
+      next();
+      return;
+    }
+
+    const publicAssetsDir = path.resolve(__dirname, 'public', 'assets');
+    const distAssetsDir = path.resolve(__dirname, 'dist', 'assets');
+    const resolved =
+      resolveSafeFileInDirectory(publicAssetsDir, rawSubpath) ||
+      resolveSafeFileInDirectory(distAssetsDir, rawSubpath);
+
+    if (!resolved) {
+      next();
+      return;
+    }
+
     res.setHeader('Content-Type', contentType);
-    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.sendFile(resolved);
+  });
+
+  // Safe static serving for built-in workshop images in production (when Vite middleware is not active)
+  app.use('/src/assets/images', (req: Request, res: Response, next: NextFunction) => {
+    if ((req.method !== 'GET' && req.method !== 'HEAD') || isViteModuleQuery(req)) {
+      next();
+      return;
+    }
+    let rawSubpath = '';
+    try {
+      rawSubpath = decodeURIComponent(req.path || '').replace(/^\/+/, '');
+    } catch {
+      res.status(400).end();
+      return;
+    }
+    const contentType = getImageContentTypeFromPath(rawSubpath);
+    if (!contentType) {
+      next();
+      return;
+    }
+    const workshopImagesDir = path.resolve(__dirname, 'src', 'assets', 'images');
+    const resolved = resolveSafeFileInDirectory(workshopImagesDir, rawSubpath);
+    if (!resolved) {
+      next();
+      return;
+    }
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.sendFile(resolved);
+  });
+
+  // Safe static serving for admin-uploaded or server-dropped photos inside uploads/ (supports subfolders)
+  app.use('/uploads', (req: Request, res: Response) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.status(405).end();
+      return;
+    }
+    let rawSubpath = '';
+    try {
+      rawSubpath = decodeURIComponent(req.path || '').replace(/^\/+/, '');
+    } catch {
+      res.status(400).end();
+      return;
+    }
+    const contentType = getImageContentTypeFromPath(rawSubpath);
+    if (!contentType) {
+      res.status(404).end();
+      return;
+    }
+    const targetPath = resolveSafeFileInDirectory(UPLOADS_DIR, rawSubpath);
+    if (!targetPath) {
+      res.status(404).end();
+      return;
+    }
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Cache-Control', 'public, max-age=3600');
     res.sendFile(targetPath);
   });
 

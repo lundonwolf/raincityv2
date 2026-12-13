@@ -9,6 +9,7 @@ import {
   Code2,
   ExternalLink,
   Eye,
+  FolderOpen,
   Image as ImageIcon,
   Link2,
   Palette,
@@ -70,6 +71,7 @@ import {
 } from '../utils/typographySettings';
 import { AdminTypographyPicker } from './AdminTypographyPicker';
 import { SafeImage } from './SafeImage';
+import { ServerAssetPicker } from './ServerAssetPicker';
 
 export type SiteEditorSection =
   | 'global'
@@ -174,6 +176,7 @@ export function AdminSiteEditor({
   // Landing page photo upload local controls
   const heroFileInputRef = useRef<HTMLInputElement | null>(null);
   const [uploadingHeroImage, setUploadingHeroImage] = useState(false);
+  const [showHeroServerAssets, setShowHeroServerAssets] = useState(true);
   const [heroImageFeedback, setHeroImageFeedback] = useState<{
     tone: 'ok' | 'error';
     message: string;
@@ -1298,11 +1301,24 @@ export function AdminSiteEditor({
                   LANDING PAGE HERO PICTURE
                 </div>
                 <p className="text-xs text-[#52525B] mt-0.5">
-                  Upload a photo from your device (JPG, PNG, or WebP up to 5 MB), paste any image
-                  link, or pick a built-in photo below.
+                  Pick a photo directly from your server&apos;s assets folder, upload from your
+                  device, paste any image link, or choose a built-in preset below.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowHeroServerAssets((prev) => !prev)}
+                  aria-expanded={showHeroServerAssets}
+                  className={`min-h-[36px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border transition-colors ${
+                    showHeroServerAssets
+                      ? 'bg-[#E8452C] border-[#E8452C] text-white'
+                      : 'bg-white border-black/15 hover:bg-black/5 text-[#121214]'
+                  }`}
+                >
+                  <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                  {showHeroServerAssets ? 'Hide Server Assets' : 'Browse Server Assets'}
+                </button>
                 <input
                   ref={heroFileInputRef}
                   type="file"
@@ -1375,6 +1391,29 @@ export function AdminSiteEditor({
               </div>
             </div>
 
+            {/* Server Assets Folder Picker */}
+            {showHeroServerAssets && (
+              <ServerAssetPicker
+                theme="light"
+                selectedUrl={draft.heroImageUrl}
+                actionHint="Click any photo to use it as the landing page hero"
+                onSelect={(asset) => {
+                  const cleanLabel = asset.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+                  setDraft((prev) => ({
+                    ...prev,
+                    heroImageUrl: asset.url,
+                    heroImageAlt: prev.heroImageAlt.trim()
+                      ? prev.heroImageAlt
+                      : cleanLabel || DEFAULT_HERO_IMAGE_ALT,
+                  }));
+                  setHeroImageFeedback({
+                    tone: 'ok',
+                    message: `Selected "${asset.name}" from ${asset.folderLabel}. Click "Publish All Site Changes" to make it live.`,
+                  });
+                }}
+              />
+            )}
+
             {/* Built-in Presets */}
             <div className="space-y-2">
               <div className="font-mono text-[10px] font-semibold text-[#52525B]">
@@ -1446,7 +1485,7 @@ export function AdminSiteEditor({
                       setHeroImageFeedback(null);
                     }
                   }}
-                  placeholder="https://example.com/my-scooter-photo.jpg or /uploads/..."
+                  placeholder="https://example.com/my-scooter-photo.jpg or /assets/my-photo.jpg"
                   className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F8F8F5] border border-black/15 text-xs font-mono"
                 />
               </div>

@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildImageUploadPayload,
+  DEFAULT_UPLOAD_CHUNK_BYTES,
+  FALLBACK_UPLOAD_CHUNK_BYTES,
   bytesToBase64,
+  createUploadSessionId,
   isSupportedImageFile,
   parseUploadApiError,
+  splitBytesIntoChunks,
 } from './adminImageUpload';
 
 test('isSupportedImageFile accepts common image types and extensions while blocking SVG and non-images', () => {
@@ -17,27 +20,35 @@ test('isSupportedImageFile accepts common image types and extensions while block
   assert.equal(isSupportedImageFile({ type: 'text/html', name: 'page.html' }), false);
 });
 
-test('bytesToBase64 and buildImageUploadPayload round-trip binary bytes cleanly', () => {
-  const sample = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01, 0xff]);
-  const b64 = bytesToBase64(sample);
-  assert.deepEqual(new Uint8Array(Buffer.from(b64, 'base64')), sample);
+test('splitBytesIntoChunks splits 1 MB image into small proxy-safe chunks that reassemble byte-for-byte', () => {
+  const source = new Uint8Array(1_048_576);
+  for (let i = 0; i < source.length; i += 1) {
+    source[i] = i % 251;
+  }
 
-  const payload = buildImageUploadPayload({
-    idToken: 'test-token-value-1234567890',
-    bytes: sample,
-    mimeType: 'image/png',
-  });
-  assert.equal(payload.idToken, 'test-token-value-1234567890');
-  assert.equal(payload.imageBase64, b64);
-  assert.equal(payload.mimeType, 'image/png');
+  const chunks = splitBytesIntoChunks(source, DEFAULT_UPLOAD_CHUNK_BYTES);
+  assert.equal(chunks.length, Math.ceil(source.length / DEFAULT_UPLOAD_CHUNK_BYTES));
+  assert.ok(chunks.every((c) => c.length <= DEFAULT_UPLOAD_CHUNK_BYTES));
+  assert.ok(FALLBACK_UPLOAD_CHUNK_BYTES < DEFAULT_UPLOAD_CHUNK_BYTES);
+
+  const reassembled = Buffer.concat(chunks.map((c) => Buffer.from(bytesToBase64(c), 'base64')));
+  assert.equal(reassembled.length, source.length);
+  assert.deepEqual(new Uint8Array(reassembled), source);
 });
 
-test('parseUploadApiError extracts JSON error messages and provides clear HTTP fallbacks', () => {
+test('createUploadSessionId produces safe server-accepted upload IDs', () => {
+  const id = createUploadSessionId();
+  assert.match(id, /^[a-zA-Z0-9_-]{8,64}$/);
+});
+
+test('parseUploadApiError extracts JSON error messages and gives accurate HTTP 413 chunk details', () => {
   assert.equal(
     parseUploadApiError(403, JSON.stringify({ ok: false, error: 'Not authorized.' })),
     'Not authorized.',
   );
-  assert.match(parseUploadApiError(413, '<html>Too Large</html>'), /too large/i);
+  const err413 = parseUploadApiError(413, '<html>413 Request Entity Too Large</html>', 120 * 1024);
+  assert.match(err413, /120 KB/);
+  assert.doesNotMatch(err413, /max 5 MB/i);
   assert.match(parseUploadApiError(401, ''), /401/);
   assert.match(parseUploadApiError(404, ''), /not found/i);
 });

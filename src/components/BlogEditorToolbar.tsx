@@ -7,6 +7,7 @@ import {
   Code2,
   Columns2,
   FileCode2,
+  FolderOpen,
   HelpCircle,
   Highlighter,
   Image as ImageIcon,
@@ -43,6 +44,7 @@ import {
   type GalleryDraftItem,
 } from '../utils/blogEditorHelpers';
 import { BLOG_COVER_PRESETS, type BlogCalloutVariant } from '../utils/blogUtils';
+import { ServerAssetPicker } from './ServerAssetPicker';
 
 type ActiveBuilder =
   | null
@@ -94,6 +96,7 @@ export function BlogEditorToolbar({
     { url: 'preset:brake', alt: 'Wheel and rotor check', caption: 'Post-repair alignment & torque check' },
   ]);
   const [galleryUrlInput, setGalleryUrlInput] = useState('');
+  const [showGalleryServerAssets, setShowGalleryServerAssets] = useState(true);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [mediaUploadError, setMediaUploadError] = useState('');
 
@@ -101,6 +104,7 @@ export function BlogEditorToolbar({
   const [singleImgUrl, setSingleImgUrl] = useState('preset:electrical');
   const [singleImgAlt, setSingleImgAlt] = useState('');
   const [singleImgCaption, setSingleImgCaption] = useState('');
+  const [showSingleServerAssets, setShowSingleServerAssets] = useState(true);
 
   // Callout builder state
   const [calloutVariant, setCalloutVariant] = useState<BlogCalloutVariant>('tip');
@@ -651,7 +655,7 @@ export function BlogEditorToolbar({
               Photo Gallery Builder ({galleryItems.length}{' '}
               {galleryItems.length === 1 ? 'photo' : 'photos'})
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <select
                 aria-label="Gallery columns"
                 value={galleryCols}
@@ -661,6 +665,19 @@ export function BlogEditorToolbar({
                 <option value={2}>2 Columns</option>
                 <option value={3}>3 Columns</option>
               </select>
+              <button
+                type="button"
+                onClick={() => setShowGalleryServerAssets((prev) => !prev)}
+                aria-expanded={showGalleryServerAssets}
+                className={`min-h-[32px] px-2.5 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  showGalleryServerAssets
+                    ? 'bg-accent border-accent text-white'
+                    : 'border-white/15 hover:bg-white/10 text-white'
+                }`}
+              >
+                <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                Server Assets
+              </button>
               <input
                 ref={galleryFileRef}
                 type="file"
@@ -697,6 +714,21 @@ export function BlogEditorToolbar({
             <p role="alert" className="text-xs text-[#FCA5A5] bg-rose-500/10 border border-rose-500/30 rounded-md px-2.5 py-1.5">
               {mediaUploadError}
             </p>
+          )}
+
+          {showGalleryServerAssets && (
+            <ServerAssetPicker
+              theme="dark"
+              compact
+              actionHint="Click any photo to append it to this gallery"
+              onSelect={(asset) => {
+                const cleanName = asset.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+                setGalleryItems((prev) => [
+                  ...prev,
+                  { url: asset.url, alt: cleanName || 'Workshop photo', caption: '' },
+                ]);
+              }}
+            />
           )}
 
           {/* Quick-add built-in workshop photos */}
@@ -737,7 +769,7 @@ export function BlogEditorToolbar({
               type="text"
               value={galleryUrlInput}
               onChange={(e) => setGalleryUrlInput(e.target.value)}
-              placeholder="Or paste photo URL (https://... or /uploads/...)"
+              placeholder="Or paste photo path/URL (/assets/..., /uploads/..., or https://...)"
               className="flex-1 min-h-[34px] px-3 py-1 rounded-md bg-[#0A0C10] border border-white/15 font-mono text-xs text-white focus:outline-none focus:border-accent"
             />
             <button
@@ -819,9 +851,22 @@ export function BlogEditorToolbar({
 
       {activeBuilder === 'image' && (
         <div className="rounded-lg bg-[#13161E] border border-white/12 p-3 space-y-2.5">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#F8FAFC]">Insert Single Photo</span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowSingleServerAssets((prev) => !prev)}
+                aria-expanded={showSingleServerAssets}
+                className={`min-h-[30px] px-2.5 rounded-md border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  showSingleServerAssets
+                    ? 'bg-accent border-accent text-white font-medium'
+                    : 'border-white/15 hover:bg-white/10 text-white'
+                }`}
+              >
+                <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                Server Assets
+              </button>
               <input
                 ref={singleImgFileRef}
                 type="file"
@@ -857,12 +902,25 @@ export function BlogEditorToolbar({
               {mediaUploadError}
             </p>
           )}
+          {showSingleServerAssets && (
+            <ServerAssetPicker
+              theme="dark"
+              compact
+              selectedUrl={singleImgUrl}
+              actionHint="Click any photo to fill the image path below"
+              onSelect={(asset) => {
+                const cleanName = asset.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+                setSingleImgUrl(asset.url);
+                setSingleImgAlt((prev) => (prev.trim() ? prev : cleanName || 'Workshop photo'));
+              }}
+            />
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
             <input
               type="text"
               value={singleImgUrl}
               onChange={(e) => setSingleImgUrl(e.target.value)}
-              placeholder="preset:electrical or https://..."
+              placeholder="/assets/my-photo.jpg, preset:electrical, or https://..."
               className="sm:col-span-4 min-h-[36px] px-3 rounded-md bg-[#0A0C10] border border-white/15 font-mono text-xs text-white focus:outline-none focus:border-accent"
             />
             <input

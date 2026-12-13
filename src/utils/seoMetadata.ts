@@ -31,7 +31,11 @@ function resolveSeoImageUrl(heroImageUrl: string | undefined, cleanOrigin: strin
   if (clean.startsWith('https://') || clean.startsWith('http://')) {
     return clean;
   }
-  if (clean.startsWith('/uploads/')) {
+  if (
+    clean.startsWith('/uploads/') ||
+    clean.startsWith('/assets/') ||
+    clean.startsWith('/src/assets/images/')
+  ) {
     return `${cleanOrigin}${clean}`;
   }
   return `${cleanOrigin}${DEFAULT_OG_IMAGE_PATH}`;

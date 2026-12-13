@@ -32,7 +32,8 @@ export const HERO_IMAGE_PRESETS: readonly HeroImagePresetMeta[] = [
 ] as const;
 
 const VALID_PRESET_IDS = new Set<string>(HERO_IMAGE_PRESETS.map((p) => p.id));
-const SAFE_UPLOAD_PATH_REGEX = /^\/uploads\/hero-[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp)$/;
+const SAFE_SERVER_ASSET_PATH_REGEX =
+  /^\/(?:uploads|assets|src\/assets\/images)(?:\/[a-zA-Z0-9._-]+){1,4}\.(?:jpg|jpeg|png|webp|gif|avif)$/i;
 
 export const MAX_HERO_IMAGE_URL_LEN = 500;
 export const MAX_HERO_IMAGE_ALT_LEN = 200;
@@ -62,7 +63,11 @@ export function sanitizeHeroImageUrl(raw: unknown): string {
     return trimmed;
   }
 
-  if (SAFE_UPLOAD_PATH_REGEX.test(trimmed)) {
+  if (
+    !trimmed.includes('..') &&
+    !trimmed.includes('/.') &&
+    SAFE_SERVER_ASSET_PATH_REGEX.test(trimmed)
+  ) {
     return trimmed;
   }
 

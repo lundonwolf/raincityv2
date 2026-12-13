@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  FolderOpen,
   Loader2,
   Plus,
   Save,
@@ -56,6 +57,7 @@ import {
 import { AdminErrorCodesPanel } from './AdminErrorCodesPanel';
 import { BlogArticleBody } from './BlogArticleBody';
 import { BlogEditorToolbar } from './BlogEditorToolbar';
+import { ServerAssetPicker } from './ServerAssetPicker';
 
 interface AdminBlogPanelProps {
   posts: BlogPostRecord[];
@@ -163,6 +165,7 @@ export function AdminBlogPanel({
   const [seeding, setSeeding] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [showCoverServerAssets, setShowCoverServerAssets] = useState(true);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -1011,11 +1014,24 @@ export function AdminBlogPanel({
               <div>
                 <div className="text-xs font-semibold text-[#E2E8F0]">Cover Photo</div>
                 <p className="text-[11px] text-[#94A3B8]">
-                  Choose a built-in workshop photo, upload a job photo from your device, or paste an
-                  image URL.
+                  Pick a photo directly from your server&apos;s assets folder, choose a built-in
+                  workshop photo, upload from your device, or paste an image path/URL.
                 </p>
               </div>
-              <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCoverServerAssets((prev) => !prev)}
+                  aria-expanded={showCoverServerAssets}
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors ${
+                    showCoverServerAssets
+                      ? 'bg-accent border-accent text-white'
+                      : 'border-white/15 hover:bg-white/10 text-[#F4F4F0]'
+                  }`}
+                >
+                  <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                  {showCoverServerAssets ? 'Hide Server Assets' : 'Server Assets'}
+                </button>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -1040,6 +1056,26 @@ export function AdminBlogPanel({
             </div>
 
             {uploadError && <p className="text-xs text-[#FCA5A5]">{uploadError}</p>}
+
+            {showCoverServerAssets && (
+              <ServerAssetPicker
+                theme="dark"
+                selectedUrl={editor.coverImageUrl}
+                actionHint="Click any photo to set it as the post cover"
+                onSelect={(asset) => {
+                  const cleanLabel = asset.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+                  setEditor((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          coverImageUrl: asset.url,
+                          coverImageAlt: prev.coverImageAlt || cleanLabel,
+                        }
+                      : prev,
+                  );
+                }}
+              />
+            )}
 
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
               {BLOG_COVER_PRESETS.map((preset) => {
@@ -1096,7 +1132,7 @@ export function AdminBlogPanel({
                       prev ? { ...prev, coverImageUrl: e.target.value } : prev,
                     )
                   }
-                  placeholder="preset:electrical or https://..."
+                  placeholder="/assets/my-photo.jpg, preset:electrical, or https://..."
                   className="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-[#0A0C10] border border-white/15 font-mono text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
                 />
                 {fieldErrors.coverImageUrl && (

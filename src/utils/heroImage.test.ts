@@ -17,6 +17,18 @@ test('sanitizeHeroImageUrl accepts presets, safe /uploads/ paths, and http(s) UR
     '/uploads/hero-1730000000-ab12cd.jpg',
   );
   assert.equal(
+    sanitizeHeroImageUrl('/assets/my-shop-photo.jpg'),
+    '/assets/my-shop-photo.jpg',
+  );
+  assert.equal(
+    sanitizeHeroImageUrl('/assets/aistudio/image_e09b9646.png'),
+    '/assets/aistudio/image_e09b9646.png',
+  );
+  assert.equal(
+    sanitizeHeroImageUrl('/src/assets/images/hero_scooter_cockpit_1795691529007.jpg'),
+    '/src/assets/images/hero_scooter_cockpit_1795691529007.jpg',
+  );
+  assert.equal(
     sanitizeHeroImageUrl('https://images.example.com/scooter.webp?w=1600'),
     'https://images.example.com/scooter.webp?w=1600',
   );
@@ -25,7 +37,10 @@ test('sanitizeHeroImageUrl accepts presets, safe /uploads/ paths, and http(s) UR
   assert.equal(sanitizeHeroImageUrl('javascript:alert(1)'), '');
   assert.equal(sanitizeHeroImageUrl('data:image/svg+xml,<svg onload=alert(1)>'), '');
   assert.equal(sanitizeHeroImageUrl('/uploads/../secret.jpg'), '');
+  assert.equal(sanitizeHeroImageUrl('/assets/../secret.jpg'), '');
+  assert.equal(sanitizeHeroImageUrl('/assets/.hidden.png'), '');
   assert.equal(sanitizeHeroImageUrl('/uploads/hero-evil.svg'), '');
+  assert.equal(sanitizeHeroImageUrl('/assets/evil.svg'), '');
   assert.equal(sanitizeHeroImageUrl('file:///etc/passwd'), '');
 });
 
