@@ -19,7 +19,6 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { auth } from '../lib/firebase';
 import {
   deleteErrorCodeEntry,
   saveErrorCodeEntriesBulk,
@@ -27,6 +26,7 @@ import {
   seedStarterErrorCodesToFirestore,
 } from '../services/firestoreService';
 import type { AppRoute } from '../types/routes';
+import { uploadAdminImageFile } from '../utils/adminImageUpload';
 import { insertBlockSnippet, wrapSelectionWithMarkers } from '../utils/blogEditorHelpers';
 import {
   getTodayDateKey,
@@ -58,7 +58,6 @@ import {
   type ErrorCodeSubsystem,
   type ErrorCodeVerificationStatus,
 } from '../utils/errorCodeDb';
-import { validateClientImageFile } from '../utils/heroImage';
 import { BlogArticleBody } from './BlogArticleBody';
 import { BlogEditorToolbar } from './BlogEditorToolbar';
 
@@ -296,31 +295,9 @@ export function AdminErrorCodesPanel({
 
   const handleUploadInlinePhoto = async (file: File): Promise<string | null> => {
     onError('');
-    const check = validateClientImageFile(file);
-    if (!check.valid) {
-      onError(check.error || 'Unsupported image file.');
-      return null;
-    }
     try {
-      const idToken = await auth.currentUser?.getIdToken(true);
-      if (!idToken) {
-        onError('Your admin session expired. Sign in again to upload photos.');
-        return null;
-      }
-      const buffer = await file.arrayBuffer();
-      const response = await fetch('/api/admin/upload-hero-image', {
-        method: 'POST',
-        headers: {
-          'X-Firebase-Id-Token': idToken,
-          'Content-Type': file.type || 'application/octet-stream',
-        },
-        body: buffer,
-      });
-      const data = (await response.json()) as { url?: string; error?: string };
-      if (!response.ok || !data.url) {
-        throw new Error(data.error || 'Image upload failed.');
-      }
-      return data.url;
+      const uploaded = await uploadAdminImageFile(file);
+      return uploaded.url;
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Could not upload photo.');
       return null;

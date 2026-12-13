@@ -59,11 +59,21 @@ function stripBearerPrefix(value: string): string {
 }
 
 /**
- * Extracts a Firebase ID token from request headers.
- * Prioritizes `X-Firebase-Id-Token` because reverse proxies (such as Cloud Run / IAP)
- * can overwrite or strip the standard `Authorization` header on forwarded requests.
+ * Extracts a Firebase ID token from request body or headers.
+ * Prioritizes an explicit JSON body token (which reverse proxies never strip or overwrite),
+ * then `X-Firebase-Id-Token`, and finally `Authorization: Bearer <token>`.
  */
-export function extractFirebaseIdToken(headers: IncomingHttpHeaders): string | null {
+export function extractFirebaseIdToken(
+  headers: IncomingHttpHeaders,
+  bodyToken?: unknown,
+): string | null {
+  if (typeof bodyToken === 'string') {
+    const token = stripBearerPrefix(bodyToken);
+    if (token.length >= MIN_TOKEN_LENGTH && token.length <= MAX_TOKEN_LENGTH) {
+      return token;
+    }
+  }
+
   const customHeader = readHeaderValue(headers['x-firebase-id-token']);
   if (customHeader) {
     const token = stripBearerPrefix(customHeader);
@@ -307,11 +317,12 @@ export async function verifyFirebaseAdminRequest(
     apiKey?: string;
     databaseId?: string;
     adminAllowlist: ReadonlySet<string>;
+    bodyToken?: unknown;
   },
 ): Promise<AdminVerificationResult> {
-  const idToken = extractFirebaseIdToken(headers);
+  const idToken = extractFirebaseIdToken(headers, options.bodyToken);
   if (!idToken) {
-    console.warn('[AdminAuth] Missing Firebase ID token header (X-Firebase-Id-Token / Authorization).');
+    console.warn('[AdminAuth] Missing Firebase ID token (body / X-Firebase-Id-Token / Authorization).');
     return {
       ok: false,
       status: 401,
@@ -344,10 +355,18 @@ export async function verifyFirebaseAdminRequest(
       '[AdminAuth] Google cert fetch failed; falling back to accounts:lookup:',
       err instanceof Error ? err.message : String(err),
     );
+    verified = { ok: false, reason: 'unknown_kid' };
+  }
+
+  // Secondary official Firebase Auth verification fallback (e.g. if cert cache or clock skew interfered)
+  if (!verified.ok && verified.reason !== 'malformed' && options.apiKey?.trim()) {
     try {
-      verified = await verifyViaAccountsLookupFallback(idToken, options.apiKey?.trim() ?? '');
+      const fallback = await verifyViaAccountsLookupFallback(idToken, options.apiKey.trim());
+      if (fallback.ok || fallback.reason === 'unverified_email') {
+        verified = fallback;
+      }
     } catch {
-      verified = { ok: false, reason: 'bad_signature' };
+      // Keep original verification failure reason
     }
   }
 

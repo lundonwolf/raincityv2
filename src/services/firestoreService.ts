@@ -1612,8 +1612,10 @@ export async function refreshServerSeoCache(idToken: string | undefined): Promis
     await fetch('/api/seo-cache/refresh', {
       method: 'POST',
       headers: {
+        'Content-Type': 'application/json',
         'X-Firebase-Id-Token': idToken,
       },
+      body: JSON.stringify({ idToken }),
     });
   } catch {
     // Non-blocking: server cache also auto-refreshes after 30s

@@ -95,6 +95,7 @@ export function BlogEditorToolbar({
   ]);
   const [galleryUrlInput, setGalleryUrlInput] = useState('');
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [mediaUploadError, setMediaUploadError] = useState('');
 
   // Single image builder state
   const [singleImgUrl, setSingleImgUrl] = useState('preset:electrical');
@@ -121,12 +122,14 @@ export function BlogEditorToolbar({
   };
 
   const handleGalleryFileUpload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? []);
-    event.target.value = '';
+    const inputEl = event.currentTarget;
+    const files = Array.from(inputEl.files ?? []);
     if (files.length === 0) return;
 
     setUploadingMedia(true);
+    setMediaUploadError('');
     try {
+      let failedCount = 0;
       for (const file of files.slice(0, 6)) {
         const uploadedUrl = await onUploadImageFile(file);
         if (uploadedUrl) {
@@ -135,19 +138,26 @@ export function BlogEditorToolbar({
             ...prev,
             { url: uploadedUrl, alt: cleanName || 'Workshop photo', caption: '' },
           ]);
+        } else {
+          failedCount += 1;
         }
       }
+      if (failedCount > 0) {
+        setMediaUploadError('Photo upload failed — see the red error message above or below for details.');
+      }
     } finally {
+      inputEl.value = '';
       setUploadingMedia(false);
     }
   };
 
   const handleSingleImageUpload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
+    const inputEl = event.currentTarget;
+    const file = inputEl.files?.[0];
     if (!file) return;
 
     setUploadingMedia(true);
+    setMediaUploadError('');
     try {
       const uploadedUrl = await onUploadImageFile(file);
       if (uploadedUrl) {
@@ -155,8 +165,11 @@ export function BlogEditorToolbar({
         if (!singleImgAlt.trim()) {
           setSingleImgAlt(file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '));
         }
+      } else {
+        setMediaUploadError('Photo upload failed — see the red error message above or below for details.');
       }
     } finally {
+      inputEl.value = '';
       setUploadingMedia(false);
     }
   };
@@ -651,7 +664,7 @@ export function BlogEditorToolbar({
               <input
                 ref={galleryFileRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/*"
                 multiple
                 onChange={handleGalleryFileUpload}
                 className="hidden"
@@ -679,6 +692,12 @@ export function BlogEditorToolbar({
               </button>
             </div>
           </div>
+
+          {mediaUploadError && (
+            <p role="alert" className="text-xs text-[#FCA5A5] bg-rose-500/10 border border-rose-500/30 rounded-md px-2.5 py-1.5">
+              {mediaUploadError}
+            </p>
+          )}
 
           {/* Quick-add built-in workshop photos */}
           <div className="space-y-1.5">
@@ -806,7 +825,7 @@ export function BlogEditorToolbar({
               <input
                 ref={singleImgFileRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/*"
                 onChange={handleSingleImageUpload}
                 className="hidden"
               />
@@ -833,6 +852,11 @@ export function BlogEditorToolbar({
               </button>
             </div>
           </div>
+          {mediaUploadError && (
+            <p role="alert" className="text-xs text-[#FCA5A5] bg-rose-500/10 border border-rose-500/30 rounded-md px-2.5 py-1.5">
+              {mediaUploadError}
+            </p>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
             <input
               type="text"

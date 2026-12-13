@@ -27,8 +27,8 @@ import {
   type OperatingDay,
   type SiteSettings,
 } from '../data/scooterData';
-import { auth } from '../lib/firebase';
 import type { AppRoute } from '../types/routes';
+import { uploadAdminImageFile } from '../utils/adminImageUpload';
 import {
   DEFAULT_BOOKING_LEAD_DAYS,
   MAX_BOOKING_LEAD_DAYS,
@@ -49,7 +49,6 @@ import {
   MAX_HERO_IMAGE_ALT_LEN,
   MAX_HERO_IMAGE_URL_LEN,
   sanitizeHeroImageUrl,
-  validateClientImageFile,
   validateHeroImageUrlInput,
 } from '../utils/heroImage';
 import {
@@ -268,50 +267,17 @@ export function AdminSiteEditor({
   };
 
   const handleHeroFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
+    const inputEl = e.currentTarget;
+    const file = inputEl.files?.[0];
     if (!file) return;
-
-    const check = validateClientImageFile({ type: file.type, size: file.size });
-    if (!check.valid) {
-      setHeroImageFeedback({
-        tone: 'error',
-        message: check.error ?? 'Invalid image file.',
-      });
-      return;
-    }
 
     setUploadingHeroImage(true);
     setHeroImageFeedback(null);
     try {
-      const idToken = await auth.currentUser?.getIdToken(true);
-      if (!idToken) {
-        throw new Error('Sign in with your verified admin account to upload photos.');
-      }
-
-      const buffer = await file.arrayBuffer();
-      const response = await fetch('/api/admin/upload-hero-image', {
-        method: 'POST',
-        headers: {
-          'X-Firebase-Id-Token': idToken,
-          'Content-Type': file.type || 'application/octet-stream',
-        },
-        body: buffer,
-      });
-
-      const data = (await response.json().catch(() => ({}))) as {
-        ok?: boolean;
-        url?: string;
-        error?: string;
-      };
-
-      if (!response.ok || !data.ok || !data.url) {
-        throw new Error(data.error || `Upload failed (${response.status}).`);
-      }
-
+      const uploaded = await uploadAdminImageFile(file);
       setDraft((prev) => ({
         ...prev,
-        heroImageUrl: data.url ?? '',
+        heroImageUrl: uploaded.url,
       }));
       setHeroImageFeedback({
         tone: 'ok',
@@ -324,6 +290,7 @@ export function AdminSiteEditor({
         message: err instanceof Error ? err.message : 'Could not upload photo.',
       });
     } finally {
+      inputEl.value = '';
       setUploadingHeroImage(false);
     }
   };
@@ -1339,7 +1306,7 @@ export function AdminSiteEditor({
                 <input
                   ref={heroFileInputRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*"
                   onChange={handleHeroFileSelected}
                   className="hidden"
                 />

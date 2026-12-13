@@ -18,13 +18,13 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { auth } from '../lib/firebase';
 import {
   deleteBlogPost,
   saveBlogPost,
   seedStarterBlogPostsToFirestore,
 } from '../services/firestoreService';
 import type { AppRoute } from '../types/routes';
+import { uploadAdminImageFile } from '../utils/adminImageUpload';
 import { BLOG_COVER_PRESET_SRC, resolveBlogCoverImage } from '../utils/blogCoverAssets';
 import { insertBlockSnippet, wrapSelectionWithMarkers } from '../utils/blogEditorHelpers';
 import {
@@ -45,7 +45,6 @@ import {
   type BlogPostStatus,
 } from '../utils/blogUtils';
 import type { ErrorCodeRecord } from '../utils/errorCodeDb';
-import { validateClientImageFile } from '../utils/heroImage';
 import {
   buildPageViewKey,
   formatViewCountLabel,
@@ -274,45 +273,21 @@ export function AdminBlogPanel({
   };
 
   const uploadBlogImageFile = async (file: File): Promise<string | null> => {
-    const validation = validateClientImageFile(file);
-    if (!validation.valid) {
-      setUploadError(validation.error || 'Please choose a valid JPG, PNG, or WebP photo.');
-      return null;
-    }
-
     setUploadError('');
     try {
-      const idToken = await auth.currentUser?.getIdToken(true);
-      if (!idToken) {
-        throw new Error('Admin session expired. Please sign in again.');
-      }
-      const buffer = await file.arrayBuffer();
-      const response = await fetch('/api/admin/upload-hero-image', {
-        method: 'POST',
-        headers: {
-          'X-Firebase-Id-Token': idToken,
-          'Content-Type': file.type || 'application/octet-stream',
-        },
-        body: buffer,
-      });
-      const payload = (await response.json().catch(() => ({}))) as {
-        ok?: boolean;
-        url?: string;
-        error?: string;
-      };
-      if (!response.ok || !payload.ok || !payload.url) {
-        throw new Error(payload.error || 'Could not upload photo.');
-      }
-      return payload.url;
+      const uploaded = await uploadAdminImageFile(file);
+      return uploaded.url;
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : 'Upload failed.');
+      const message = err instanceof Error ? err.message : 'Upload failed.';
+      setUploadError(message);
+      onError(message);
       return null;
     }
   };
 
   const handleCoverUpload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
+    const inputEl = event.currentTarget;
+    const file = inputEl.files?.[0];
     if (!file) return;
 
     setUploadingCover(true);
@@ -322,6 +297,7 @@ export function AdminBlogPanel({
         setEditor((prev) => (prev ? { ...prev, coverImageUrl: uploadedUrl } : prev));
       }
     } finally {
+      inputEl.value = '';
       setUploadingCover(false);
     }
   };
@@ -1043,7 +1019,7 @@ export function AdminBlogPanel({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*"
                   onChange={handleCoverUpload}
                   className="hidden"
                 />

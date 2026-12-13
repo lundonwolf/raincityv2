@@ -37,9 +37,15 @@ function signTestJwt(
   return `${headerB64}.${payloadB64}.${toBase64Url(signature)}`;
 }
 
-test('extractFirebaseIdToken prefers X-Firebase-Id-Token even when Authorization is overwritten by a proxy', () => {
+test('extractFirebaseIdToken prefers bodyToken and X-Firebase-Id-Token even when Authorization is overwritten by a proxy', () => {
   const firebaseToken = 'eyJhbGciOiJSUzI1NiIsImtpZCI6InRlc3QifQ.eyJzdWIiOiJ1MSJ9.c2lnbmF0dXJlMTIzNDU2';
   const proxyToken = 'eyJhbGciOiJSUzI1NiJ9.eyJhdWQiOiJodHRwczovL2Fpcy1kZXYucnVuLmFwcCJ9.cHJveHktdG9rZW4';
+
+  const fromBody = extractFirebaseIdToken(
+    { authorization: `Bearer ${proxyToken}` },
+    firebaseToken,
+  );
+  assert.equal(fromBody, firebaseToken);
 
   const extracted = extractFirebaseIdToken({
     authorization: `Bearer ${proxyToken}`,

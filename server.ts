@@ -71,13 +71,17 @@ function readFirebaseAppletConfig(): FirebaseAppletConfig {
   }
 }
 
-async function verifyAdminRequest(req: Request): Promise<AdminVerificationResult> {
+async function verifyAdminRequest(
+  req: Request,
+  bodyToken?: unknown,
+): Promise<AdminVerificationResult> {
   const cfg = readFirebaseAppletConfig();
   return verifyFirebaseAdminRequest(req.headers, {
     projectId: typeof cfg.projectId === 'string' ? cfg.projectId : '',
     apiKey: typeof cfg.apiKey === 'string' ? cfg.apiKey : '',
     databaseId: typeof cfg.firestoreDatabaseId === 'string' ? cfg.firestoreDatabaseId : '(default)',
     adminAllowlist: ADMIN_ALLOWLIST,
+    bodyToken,
   });
 }
 
@@ -126,6 +130,121 @@ async function startServer() {
     next();
   });
 
+  // Protected Admin API: Upload a custom site or blog photo (JPEG, PNG, or WebP up to 5 MB).
+  // Mounted BEFORE the global 64kb JSON parser so proxy-safe JSON base64 uploads (up to 10 MB encoded)
+  // AND raw binary image uploads are both supported cleanly.
+  const uploadJsonParser = express.json({ limit: '10mb' });
+  const uploadRawParser = express.raw({
+    type: ['image/*', 'application/octet-stream'],
+    limit: MAX_HERO_UPLOAD_BYTES,
+  });
+
+  app.post(
+    '/api/admin/upload-hero-image',
+    (req: Request, res: Response, next: NextFunction) => {
+      const contentType = (req.headers['content-type'] || '').toLowerCase();
+      const parser = contentType.includes('application/json') ? uploadJsonParser : uploadRawParser;
+      parser(req, res, (err: unknown) => {
+        if (err) {
+          const status =
+            typeof err === 'object' && err !== null && 'status' in err && Number((err as { status?: unknown }).status) === 413
+              ? 413
+              : 400;
+          res.status(status).json({
+            ok: false,
+            code: status === 413 ? 'too_large' : 'invalid_payload',
+            error:
+              status === 413
+                ? 'Photo is too large (max 5 MB). Please choose a smaller image.'
+                : 'Could not read the uploaded image payload. Please try again.',
+          });
+          return;
+        }
+        next();
+      });
+    },
+    async (req: Request, res: Response) => {
+      const limit = adminApiRateLimiter.check(getRequestClientIp(req));
+      if (!limit.allowed) {
+        res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+        res.status(429).json({ ok: false, error: 'Too many requests. Please wait a moment.' });
+        return;
+      }
+
+      const isJsonBody =
+        req.body !== null &&
+        typeof req.body === 'object' &&
+        !Buffer.isBuffer(req.body);
+      const bodyToken = isJsonBody ? (req.body as { idToken?: unknown }).idToken : undefined;
+
+      const authResult = await verifyAdminRequest(req, bodyToken);
+      if (!authResult.ok) {
+        res.status(authResult.status).json({
+          ok: false,
+          code: authResult.code,
+          error: authResult.error,
+        });
+        return;
+      }
+
+      let imageBuffer: Buffer | null = null;
+      if (Buffer.isBuffer(req.body)) {
+        imageBuffer = req.body;
+      } else if (isJsonBody) {
+        const rawBase64 = (req.body as { imageBase64?: unknown }).imageBase64;
+        if (typeof rawBase64 === 'string' && rawBase64.trim().length > 0) {
+          const cleaned = rawBase64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '').trim();
+          imageBuffer = Buffer.from(cleaned, 'base64');
+        }
+      }
+
+      if (!imageBuffer || imageBuffer.length === 0) {
+        res.status(400).json({
+          ok: false,
+          error: 'Please upload a valid JPG, PNG, or WebP image (max 5 MB).',
+        });
+        return;
+      }
+
+      if (imageBuffer.length > MAX_HERO_UPLOAD_BYTES) {
+        res.status(413).json({
+          ok: false,
+          code: 'too_large',
+          error: 'Image file must be 5 MB or smaller.',
+        });
+        return;
+      }
+
+      const detected = detectImageMagicType(new Uint8Array(imageBuffer));
+      if (!detected) {
+        res.status(400).json({
+          ok: false,
+          error: 'Unsupported file format. Only genuine JPG, PNG, and WebP images are allowed.',
+        });
+        return;
+      }
+
+      try {
+        fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+        const filename = `hero-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${detected.ext}`;
+        const destPath = path.resolve(UPLOADS_DIR, filename);
+        fs.writeFileSync(destPath, imageBuffer);
+        res.status(200).json({
+          ok: true,
+          url: `/uploads/${filename}`,
+          mimeType: detected.mime,
+          bytes: imageBuffer.length,
+        });
+      } catch (err) {
+        console.error('Failed to save uploaded hero image:', err);
+        res.status(500).json({
+          ok: false,
+          error: 'Could not save the uploaded image on the server. Check uploads/ folder permissions.',
+        });
+      }
+    },
+  );
+
   app.use(express.json({ limit: '64kb' }));
 
   // Health check
@@ -157,69 +276,6 @@ async function startServer() {
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     res.sendFile(targetPath);
   });
-
-  // Protected Admin API: Upload a custom landing page photo (JPEG, PNG, or WebP up to 5 MB)
-  app.post(
-    '/api/admin/upload-hero-image',
-    express.raw({
-      type: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/octet-stream'],
-      limit: MAX_HERO_UPLOAD_BYTES,
-    }),
-    async (req: Request, res: Response) => {
-      const limit = adminApiRateLimiter.check(getRequestClientIp(req));
-      if (!limit.allowed) {
-        res.setHeader('Retry-After', String(limit.retryAfterSeconds));
-        res.status(429).json({ ok: false, error: 'Too many requests. Please wait a moment.' });
-        return;
-      }
-
-      const authResult = await verifyAdminRequest(req);
-      if (!authResult.ok) {
-        res.status(authResult.status).json({
-          ok: false,
-          code: authResult.code,
-          error: authResult.error,
-        });
-        return;
-      }
-
-      if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
-        res.status(400).json({
-          ok: false,
-          error: 'Please upload a valid JPG, PNG, or WebP image (max 5 MB).',
-        });
-        return;
-      }
-
-      const detected = detectImageMagicType(new Uint8Array(req.body));
-      if (!detected) {
-        res.status(400).json({
-          ok: false,
-          error: 'Unsupported file format. Only genuine JPG, PNG, and WebP images are allowed.',
-        });
-        return;
-      }
-
-      try {
-        fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-        const filename = `hero-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${detected.ext}`;
-        const destPath = path.resolve(UPLOADS_DIR, filename);
-        fs.writeFileSync(destPath, req.body);
-        res.status(200).json({
-          ok: true,
-          url: `/uploads/${filename}`,
-          mimeType: detected.mime,
-          bytes: req.body.length,
-        });
-      } catch (err) {
-        console.error('Failed to save uploaded hero image:', err);
-        res.status(500).json({
-          ok: false,
-          error: 'Could not save the uploaded image on the server. Check uploads/ folder permissions.',
-        });
-      }
-    },
-  );
 
   // Dynamic robots.txt backed by admin-editable siteSettings/seo with safe default fallback + sitemap pointer
   app.get('/robots.txt', async (req: Request, res: Response) => {
@@ -304,7 +360,11 @@ async function startServer() {
       return;
     }
 
-    const authResult = await verifyAdminRequest(req);
+    const bodyToken =
+      req.body && typeof req.body === 'object'
+        ? (req.body as { idToken?: unknown }).idToken
+        : undefined;
+    const authResult = await verifyAdminRequest(req, bodyToken);
     if (!authResult.ok) {
       res.status(authResult.status).json({
         ok: false,
