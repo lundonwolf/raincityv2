@@ -7,6 +7,7 @@ import {
   Code2,
   Columns2,
   FileCode2,
+  FileText,
   FolderOpen,
   HelpCircle,
   Highlighter,
@@ -41,10 +42,17 @@ import { BLOG_COVER_PRESET_SRC } from '../utils/blogCoverAssets';
 import {
   buildGalleryMarkdown,
   buildMarkdownTable,
+  buildPdfEmbedMarkdown,
   type GalleryDraftItem,
 } from '../utils/blogEditorHelpers';
 import { BLOG_COVER_PRESETS, type BlogCalloutVariant } from '../utils/blogUtils';
+import {
+  DEFAULT_PDF_EMBED_HEIGHT,
+  formatPdfFilenameAsTitle,
+  parseSafePdfEmbed,
+} from '../utils/serverPdfCatalog';
 import { ServerAssetPicker } from './ServerAssetPicker';
+import { ServerPdfPicker } from './ServerPdfPicker';
 
 type ActiveBuilder =
   | null
@@ -55,6 +63,7 @@ type ActiveBuilder =
   | 'image'
   | 'callout'
   | 'video'
+  | 'pdf'
   | 'button'
   | 'cheatsheet';
 
@@ -113,6 +122,13 @@ export function BlogEditorToolbar({
   // Video builder state
   const [videoUrl, setVideoUrl] = useState('');
   const [videoCaption, setVideoCaption] = useState('');
+
+  // PDF builder state
+  const [pdfUrl, setPdfUrl] = useState('');
+  const [pdfTitle, setPdfTitle] = useState('');
+  const [pdfHeight, setPdfHeight] = useState<number>(DEFAULT_PDF_EMBED_HEIGHT);
+  const [pdfError, setPdfError] = useState('');
+  const [showPdfServerPicker, setShowPdfServerPicker] = useState(true);
 
   // Button builder state
   const [buttonLabel, setButtonLabel] = useState('Book Mobile Repair');
@@ -432,6 +448,19 @@ export function BlogEditorToolbar({
         >
           <Video className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Video</span>
+        </button>
+        <button
+          type="button"
+          data-testid="toolbar-pdf-btn"
+          aria-expanded={activeBuilder === 'pdf'}
+          onClick={() => {
+            setPdfError('');
+            toggleBuilder('pdf');
+          }}
+          className={activeBuilder === 'pdf' ? TOOLBAR_BTN_ACTIVE : TOOLBAR_BTN}
+        >
+          <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>PDF</span>
         </button>
         <button
           type="button"
@@ -1071,6 +1100,129 @@ export function BlogEditorToolbar({
         </div>
       )}
 
+      {activeBuilder === 'pdf' && (
+        <div
+          data-testid="blog-pdf-builder"
+          className="rounded-lg bg-[#13161E] border border-white/12 p-3 space-y-2.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#F8FAFC]">
+              Embed PDF Document (Server PDF, Direct URL, or Google Drive)
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowPdfServerPicker((prev) => !prev)}
+                aria-expanded={showPdfServerPicker}
+                className={`min-h-[30px] px-2.5 rounded-md border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  showPdfServerPicker
+                    ? 'bg-accent border-accent text-white font-medium'
+                    : 'border-white/15 hover:bg-white/10 text-white'
+                }`}
+              >
+                <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                Server PDFs
+              </button>
+              <button
+                type="button"
+                aria-label="Close PDF builder"
+                onClick={() => setActiveBuilder(null)}
+                className="text-[#94A3B8] hover:text-white cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {showPdfServerPicker && (
+            <ServerPdfPicker
+              compact
+              selectedUrl={pdfUrl}
+              actionHint="Click any server PDF below to fill the embed path"
+              onSelect={(selectedPdf) => {
+                setPdfUrl(selectedPdf.url);
+                setPdfTitle((prev) =>
+                  prev.trim() ? prev : formatPdfFilenameAsTitle(selectedPdf.name),
+                );
+                setPdfError('');
+              }}
+            />
+          )}
+
+          {pdfError && (
+            <p
+              role="alert"
+              className="text-xs text-[#FCA5A5] bg-rose-500/10 border border-rose-500/30 rounded-md px-2.5 py-1.5"
+            >
+              {pdfError}
+            </p>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input
+              type="text"
+              value={pdfUrl}
+              onChange={(e) => {
+                setPdfUrl(e.target.value);
+                if (pdfError) setPdfError('');
+              }}
+              placeholder="/assets/manual.pdf, https://...pdf, or Google Drive share link"
+              className="sm:col-span-5 min-h-[36px] px-3 rounded-md bg-[#0A0C10] border border-white/15 font-mono text-xs text-white focus:outline-none focus:border-accent"
+            />
+            <input
+              type="text"
+              value={pdfTitle}
+              onChange={(e) => setPdfTitle(e.target.value)}
+              placeholder="Document title (e.g. Ninebot G30 Service Manual)"
+              className="sm:col-span-3 min-h-[36px] px-3 rounded-md bg-[#0A0C10] border border-white/15 text-xs text-white focus:outline-none focus:border-accent"
+            />
+            <select
+              aria-label="PDF viewer height"
+              value={pdfHeight}
+              onChange={(e) => setPdfHeight(Number(e.target.value))}
+              className="sm:col-span-2 min-h-[36px] px-2.5 rounded-md bg-[#0A0C10] border border-white/15 text-xs text-white focus:outline-none focus:border-accent"
+            >
+              <option value={460}>Compact (460px)</option>
+              <option value={640}>Standard (640px)</option>
+              <option value={860}>Tall (860px)</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => {
+                const candidate = pdfUrl.trim();
+                if (!candidate) {
+                  setPdfError('Select a server PDF above or paste a PDF / Google Drive URL first.');
+                  return;
+                }
+                const validated = parseSafePdfEmbed(candidate, pdfTitle, pdfHeight);
+                if (!validated) {
+                  setPdfError(
+                    'Enter a valid /assets/..., /pdfs/..., /docs/..., /uploads/... PDF path or an https:// URL.',
+                  );
+                  return;
+                }
+                const snippet = buildPdfEmbedMarkdown(
+                  validated.url,
+                  pdfTitle.trim() || validated.title,
+                  pdfHeight,
+                );
+                if (snippet) {
+                  onInsertBlock(snippet);
+                  setPdfUrl('');
+                  setPdfTitle('');
+                  setPdfHeight(DEFAULT_PDF_EMBED_HEIGHT);
+                  setPdfError('');
+                  setActiveBuilder(null);
+                }
+              }}
+              className="sm:col-span-2 min-h-[36px] px-3 rounded-md bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+            >
+              Insert PDF
+            </button>
+          </div>
+        </div>
+      )}
+
       {activeBuilder === 'button' && (
         <div className="rounded-lg bg-[#13161E] border border-white/12 p-3 space-y-2.5">
           <div className="flex items-center justify-between">
@@ -1144,6 +1296,7 @@ export function BlogEditorToolbar({
             <div><span className="text-accent-soft">:::columns ... ||| ... :::</span> 2-col</div>
             <div><span className="text-accent-soft">:::specs Key :: Val :::</span> spec bar</div>
             <div><span className="text-accent-soft">:::tip / warning / danger</span> callouts</div>
+            <div><span className="text-accent-soft">:::pdf /assets/doc.pdf | Title :::</span> embed PDF</div>
             <div><span className="text-accent-soft">[toc]</span> jump links · <span className="text-accent-soft">---</span> divider</div>
           </div>
         </div>

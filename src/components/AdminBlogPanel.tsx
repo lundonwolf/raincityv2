@@ -60,11 +60,13 @@ import {
   summarizeContentTraffic,
   type PageViewRecord,
 } from '../utils/pageViews';
+import { formatPdfFilenameAsTitle } from '../utils/serverPdfCatalog';
 import { AdminErrorCodesPanel } from './AdminErrorCodesPanel';
 import { AdminPSettingsPanel } from './AdminPSettingsPanel';
 import { BlogArticleBody } from './BlogArticleBody';
 import { BlogEditorToolbar } from './BlogEditorToolbar';
 import { ServerAssetPicker } from './ServerAssetPicker';
+import { ServerPdfPicker } from './ServerPdfPicker';
 
 interface AdminBlogPanelProps {
   posts: BlogPostRecord[];
@@ -179,6 +181,7 @@ export function AdminBlogPanel({
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [showCoverServerAssets, setShowCoverServerAssets] = useState(true);
+  const [showManualServerPdfs, setShowManualServerPdfs] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -921,7 +924,7 @@ export function AdminBlogPanel({
                     onChange={(e) =>
                       setEditor((prev) => (prev ? { ...prev, content: e.target.value } : prev))
                     }
-                    placeholder="Write rich workshop posts using the toolbar above or keyboard shortcuts (Ctrl/Cmd+B bold, I italic, U underline, E code). Supports tables, collapsible accordions, photo galleries, interactive checklists, 2-column comparisons, spec strips, callouts, videos, and buttons."
+                    placeholder="Write rich workshop posts using the toolbar above or keyboard shortcuts (Ctrl/Cmd+B bold, I italic, U underline, E code). Supports tables, collapsible accordions, photo galleries, embedded PDFs, interactive checklists, 2-column comparisons, spec strips, callouts, videos, and buttons."
                     className="w-full px-4 py-3 rounded-xl bg-[#0A0C10] border border-white/15 font-mono text-xs sm:text-[13px] leading-relaxed text-[#F4F4F0] focus:outline-none focus:border-accent"
                   />
                   {fieldErrors.content && (
@@ -1003,44 +1006,82 @@ export function AdminBlogPanel({
             </div>
           </div>
 
-          {/* Optional External Manual / Spec Sheet Link */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label htmlFor="blog-editor-manual-url" className="text-xs font-semibold text-[#E2E8F0]">
-                Attached Manual / PDF Link (optional https:// URL)
-              </label>
-              <input
-                id="blog-editor-manual-url"
-                type="url"
-                maxLength={BLOG_FIELD_LIMITS.manualUrlMax}
-                value={editor.manualUrl}
-                onChange={(e) =>
-                  setEditor((prev) => (prev ? { ...prev, manualUrl: e.target.value } : prev))
-                }
-                placeholder="https://service.segway.com/manuals/..."
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 font-mono text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
-              />
-              {fieldErrors.manualUrl && (
-                <p className="text-xs text-[#FCA5A5]">{fieldErrors.manualUrl}</p>
-              )}
+          {/* Optional Attached Manual / PDF Link (Server PDF or External URL) */}
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor="blog-editor-manual-url" className="text-xs font-semibold text-[#E2E8F0]">
+                    Attached Manual / PDF Link (server /assets/...pdf or https:// URL)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowManualServerPdfs((prev) => !prev)}
+                    aria-expanded={showManualServerPdfs}
+                    className={`min-h-[26px] px-2 rounded-md border text-[11px] inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                      showManualServerPdfs
+                        ? 'bg-accent border-accent text-white font-medium'
+                        : 'border-white/15 hover:bg-white/10 text-[#CBD5E1]'
+                    }`}
+                  >
+                    <FolderOpen className="w-3 h-3" aria-hidden="true" />
+                    Server PDFs
+                  </button>
+                </div>
+                <input
+                  id="blog-editor-manual-url"
+                  type="text"
+                  maxLength={BLOG_FIELD_LIMITS.manualUrlMax}
+                  value={editor.manualUrl}
+                  onChange={(e) =>
+                    setEditor((prev) => (prev ? { ...prev, manualUrl: e.target.value } : prev))
+                  }
+                  placeholder="/assets/ninebot-g30-manual.pdf or https://..."
+                  className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 font-mono text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                />
+                {fieldErrors.manualUrl && (
+                  <p className="text-xs text-[#FCA5A5]">{fieldErrors.manualUrl}</p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="blog-editor-manual-label" className="text-xs font-semibold text-[#E2E8F0]">
+                  Manual Button Label (optional)
+                </label>
+                <input
+                  id="blog-editor-manual-label"
+                  type="text"
+                  maxLength={BLOG_FIELD_LIMITS.manualLabelMax}
+                  value={editor.manualLabel}
+                  onChange={(e) =>
+                    setEditor((prev) => (prev ? { ...prev, manualLabel: e.target.value } : prev))
+                  }
+                  placeholder="Download Official Ninebot G30 Service Manual (PDF)"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                />
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="blog-editor-manual-label" className="text-xs font-semibold text-[#E2E8F0]">
-                Manual Button Label (optional)
-              </label>
-              <input
-                id="blog-editor-manual-label"
-                type="text"
-                maxLength={BLOG_FIELD_LIMITS.manualLabelMax}
-                value={editor.manualLabel}
-                onChange={(e) =>
-                  setEditor((prev) => (prev ? { ...prev, manualLabel: e.target.value } : prev))
-                }
-                placeholder="Download Official Ninebot G30 Service Manual (PDF)"
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+            {showManualServerPdfs && (
+              <ServerPdfPicker
+                compact
+                selectedUrl={editor.manualUrl}
+                actionHint="Click any server PDF to attach it to this blog post"
+                onSelect={(selectedPdf) => {
+                  setEditor((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          manualUrl: selectedPdf.url,
+                          manualLabel: prev.manualLabel.trim()
+                            ? prev.manualLabel
+                            : formatPdfFilenameAsTitle(selectedPdf.name),
+                        }
+                      : prev,
+                  );
+                }}
               />
-            </div>
+            )}
           </div>
 
           {/* Cover Photo Picker (Shop Presets + Direct Upload + URL) */}

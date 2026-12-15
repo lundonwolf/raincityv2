@@ -29,6 +29,7 @@ import {
   type InlineTextToken,
   type TableColumnAlignment,
 } from '../utils/blogUtils';
+import { BlogPdfEmbed } from './BlogPdfEmbed';
 
 interface BlogArticleBodyProps {
   content: string;
@@ -732,6 +733,20 @@ function BlogBlockList({
               </div>
             );
           }
+
+          case 'pdf':
+            return (
+              <BlogPdfEmbed
+                key={index}
+                url={block.url}
+                embedUrl={block.embedUrl}
+                downloadUrl={block.downloadUrl}
+                title={block.title}
+                height={block.height}
+                provider={block.provider}
+                sourceLabel={block.sourceLabel}
+              />
+            );
 
           default:
             return null;

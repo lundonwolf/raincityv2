@@ -1,4 +1,5 @@
 import { sanitizeHeroImageUrl } from './heroImage.ts';
+import { parseSafePdfEmbed, sanitizeBlogPdfUrl } from './serverPdfCatalog.ts';
 
 export type BlogCategory = 'repair-job' | 'error-codes' | 'manual' | 'guide';
 export type BlogPostStatus = 'published' | 'draft';
@@ -192,23 +193,7 @@ export function sanitizeBlogCoverImageUrl(raw: unknown): string {
 }
 
 export function sanitizeExternalManualUrl(raw: unknown): string {
-  if (typeof raw !== 'string') return '';
-  const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > BLOG_FIELD_LIMITS.manualUrlMax) {
-    return '';
-  }
-  if (!/^https?:\/\//i.test(trimmed)) {
-    return '';
-  }
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-      return '';
-    }
-    return parsed.href.slice(0, BLOG_FIELD_LIMITS.manualUrlMax);
-  } catch {
-    return '';
-  }
+  return sanitizeBlogPdfUrl(raw);
 }
 
 export function estimateBlogReadTime(content: string): number {
@@ -313,7 +298,8 @@ export function validateBlogPostDraft(input: BlogDraftInput): BlogValidationResu
   const rawManualUrl = input.manualUrl.trim();
   const manualUrl = rawManualUrl ? sanitizeExternalManualUrl(rawManualUrl) : '';
   if (rawManualUrl && !manualUrl) {
-    errors.manualUrl = 'Manual or reference link must start with https:// or http://.';
+    errors.manualUrl =
+      'Manual or PDF link must be a valid https:// URL or server PDF path (/assets/..., /pdfs/..., /uploads/...).';
   }
 
   const rawCoverUrl = input.coverImageUrl.trim();
@@ -555,6 +541,16 @@ export type BlogContentBlock =
   | { type: 'columns'; left: BlogContentBlock[]; right: BlogContentBlock[] }
   | { type: 'specs'; items: BlogSpecItem[] }
   | { type: 'video'; embedUrl: string; provider: 'youtube' | 'vimeo'; caption: string }
+  | {
+      type: 'pdf';
+      url: string;
+      embedUrl: string;
+      downloadUrl: string;
+      title: string;
+      height: number;
+      provider: 'direct' | 'google-drive';
+      sourceLabel: string;
+    }
   | { type: 'button'; label: string; href: string; external: boolean };
 
 const SINGLE_IMAGE_LINE_REGEX = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)$/;
@@ -709,6 +705,34 @@ export function parseBlogBlocks(
           embedUrl: parsedVideo.embedUrl,
           provider: parsedVideo.provider,
           caption: captionParts.join('|').trim(),
+        });
+      }
+      i += 1;
+      continue;
+    }
+
+    // Single-line :::pdf URL | Optional Title | Optional Height :::
+    const inlinePdfMatch = trimmed.match(/^:::pdf\s+(.+?)\s*:::\s*$/i);
+    if (inlinePdfMatch) {
+      const parts = inlinePdfMatch[1].split('|').map((part) => part.trim());
+      const rawUrl = parts[0] || '';
+      let rawTitle = '';
+      let rawHeight: string | undefined;
+
+      if (parts.length >= 3 && /^\d{3,4}(?:px)?$/i.test(parts[parts.length - 1])) {
+        rawHeight = parts[parts.length - 1];
+        rawTitle = parts.slice(1, -1).join(' | ').trim();
+      } else if (parts.length === 2 && /^\d{3,4}(?:px)?$/i.test(parts[1])) {
+        rawHeight = parts[1];
+      } else if (parts.length >= 2) {
+        rawTitle = parts.slice(1).join(' | ').trim();
+      }
+
+      const parsedPdf = parseSafePdfEmbed(rawUrl, rawTitle, rawHeight);
+      if (parsedPdf) {
+        blocks.push({
+          type: 'pdf',
+          ...parsedPdf,
         });
       }
       i += 1;

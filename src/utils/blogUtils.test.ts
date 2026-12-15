@@ -19,6 +19,7 @@ import {
 import {
   buildGalleryMarkdown,
   buildMarkdownTable,
+  buildPdfEmbedMarkdown,
   insertBlockSnippet,
   wrapSelectionWithMarkers,
 } from './blogEditorHelpers';
@@ -52,6 +53,15 @@ test('sanitizeExternalManualUrl and sanitizeBlogCoverImageUrl block unsafe schem
     sanitizeExternalManualUrl('https://service.segway.com/manuals/max-g30.pdf'),
     'https://service.segway.com/manuals/max-g30.pdf',
   );
+  assert.equal(
+    sanitizeExternalManualUrl('/assets/ninebot-g30-manual.pdf'),
+    '/assets/ninebot-g30-manual.pdf',
+  );
+  assert.equal(
+    sanitizeExternalManualUrl('/pdfs/wiring-diagram.pdf'),
+    '/pdfs/wiring-diagram.pdf',
+  );
+  assert.equal(sanitizeExternalManualUrl('/assets/../secret.pdf'), '');
   assert.equal(sanitizeExternalManualUrl('javascript:alert(1)'), '');
   assert.equal(sanitizeExternalManualUrl('data:text/html,<script>alert(1)</script>'), '');
   assert.equal(sanitizeExternalManualUrl('ftp://files.example.com/manual.pdf'), '');
@@ -274,6 +284,34 @@ test('blogEditorHelpers wraps/toggles selections and builds tables and galleries
   if (parsedGallery[0].type === 'gallery') {
     assert.equal(parsedGallery[0].columns, 2);
     assert.equal(parsedGallery[0].items.length, 2);
+  }
+
+  const pdfMd = [
+    buildPdfEmbedMarkdown('/assets/ninebot-g30-manual.pdf', 'Ninebot Max G30 Manual', 860),
+    buildPdfEmbedMarkdown(
+      'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view?usp=sharing',
+      'Wiring Diagram',
+    ),
+    ':::pdf javascript:alert(1) | Blocked :::',
+  ].join('\n\n');
+
+  const parsedPdfs = parseBlogBlocks(pdfMd);
+  assert.equal(parsedPdfs.length, 2);
+  assert.equal(parsedPdfs[0].type, 'pdf');
+  if (parsedPdfs[0].type === 'pdf') {
+    assert.equal(parsedPdfs[0].url, '/assets/ninebot-g30-manual.pdf');
+    assert.equal(parsedPdfs[0].title, 'Ninebot Max G30 Manual');
+    assert.equal(parsedPdfs[0].height, 860);
+    assert.equal(parsedPdfs[0].provider, 'direct');
+  }
+  assert.equal(parsedPdfs[1].type, 'pdf');
+  if (parsedPdfs[1].type === 'pdf') {
+    assert.equal(parsedPdfs[1].provider, 'google-drive');
+    assert.equal(
+      parsedPdfs[1].embedUrl,
+      'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/preview',
+    );
+    assert.equal(parsedPdfs[1].height, 640);
   }
 });
 

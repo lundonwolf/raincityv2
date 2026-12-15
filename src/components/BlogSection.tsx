@@ -7,6 +7,7 @@ import {
   Cpu,
   ExternalLink,
   Eye,
+  FileText,
   Search,
   Share2,
   Sliders,
@@ -45,7 +46,9 @@ import {
   type PageViewRecord,
 } from '../utils/pageViews';
 import { STARTER_P_SETTINGS, type PSettingRecord } from '../utils/pSettingsDb';
+import { isPdfOrDriveManualUrl, parseSafePdfEmbed } from '../utils/serverPdfCatalog';
 import { BlogArticleBody } from './BlogArticleBody';
+import { BlogPdfEmbed } from './BlogPdfEmbed';
 import { ErrorCodeDatabase } from './ErrorCodeDatabase';
 import { PSettingsDatabase } from './PSettingsDatabase';
 
@@ -111,6 +114,7 @@ export function BlogSection({
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedSlug, setCopiedSlug] = useState('');
   const [pageViewsByKey, setPageViewsByKey] = useState<Record<string, PageViewRecord>>({});
+  const [showAttachedManualPdf, setShowAttachedManualPdf] = useState(false);
 
   const [viewerTrackingState, setViewerTrackingState] = useState<'loading' | 'visitor' | 'admin'>(
     'loading',
@@ -181,6 +185,10 @@ export function BlogSection({
     if (!activeSlug || isDatabaseRoute) return null;
     return publishedPosts.find((p) => p.slug === activeSlug || p.id === activeSlug) ?? null;
   }, [publishedPosts, activeSlug, isDatabaseRoute]);
+
+  useEffect(() => {
+    setShowAttachedManualPdf(Boolean(activePost && activePost.category === 'manual'));
+  }, [activePost?.slug, activePost?.category]);
 
   // Track unique & session-deduplicated page views for blog posts, Error Codes, P-Settings, and Blog index
   // Skips tracking completely while Firebase Auth is hydrating or whenever an admin/owner is logged in.
@@ -472,27 +480,61 @@ export function BlogSection({
                 )}
               </div>
 
-              {activePost.manualUrl && (
-                <div className="pt-3 border-t border-[#E2EEFF]/10 flex flex-wrap items-center justify-between gap-3">
-                  <div className="space-y-0.5">
-                    <div className="font-mono text-[11px] text-[#94A3B8]">
-                      Attached Manual / Spec Sheet
+              {activePost.manualUrl && (() => {
+                const attachedPdf = isPdfOrDriveManualUrl(activePost.manualUrl)
+                  ? parseSafePdfEmbed(
+                      activePost.manualUrl,
+                      activePost.manualLabel || `${activePost.title} Manual`,
+                    )
+                  : null;
+                return (
+                  <div className="pt-3 border-t border-[#E2EEFF]/10 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="space-y-0.5">
+                        <div className="font-mono text-[11px] text-[#94A3B8]">
+                          Attached Manual / Spec Sheet
+                        </div>
+                        <div className="text-sm text-[#EEF4FF]">
+                          {activePost.manualLabel || 'View Service Manual'}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {attachedPdf && (
+                          <button
+                            type="button"
+                            onClick={() => setShowAttachedManualPdf((prev) => !prev)}
+                            className="min-h-[40px] px-3.5 py-2 rounded-lg bg-canvas-surface hover:bg-white/[0.08] border border-[#E2EEFF]/16 text-[#EEF4FF] text-xs sm:text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+                          >
+                            <FileText className="w-4 h-4 text-accent-soft" aria-hidden="true" />
+                            {showAttachedManualPdf ? 'Hide Embedded PDF' : 'View Embedded PDF'}
+                          </button>
+                        )}
+                        <a
+                          href={activePost.manualUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[40px] px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+                        >
+                          Open Document
+                          <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                        </a>
+                      </div>
                     </div>
-                    <div className="text-sm text-[#EEF4FF]">
-                      {activePost.manualLabel || 'View External Service Manual'}
-                    </div>
+
+                    {attachedPdf && showAttachedManualPdf && (
+                      <BlogPdfEmbed
+                        url={attachedPdf.url}
+                        embedUrl={attachedPdf.embedUrl}
+                        downloadUrl={attachedPdf.downloadUrl}
+                        title={attachedPdf.title}
+                        height={attachedPdf.height}
+                        provider={attachedPdf.provider}
+                        sourceLabel={attachedPdf.sourceLabel}
+                      />
+                    )}
                   </div>
-                  <a
-                    href={activePost.manualUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-[40px] px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
-                  >
-                    Open Document
-                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                  </a>
-                </div>
-              )}
+                );
+              })()}
             </div>
           )}
 

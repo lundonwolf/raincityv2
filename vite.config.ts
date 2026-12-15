@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'node:path';
 import {defineConfig, loadEnv} from 'vite';
-import {listServerImageAssets} from './server/serverAssets.ts';
+import {listServerImageAssets, listServerPdfAssets} from './server/serverAssets.ts';
 import {getLiveSeoRuntime} from './server/seoRuntime.ts';
 import {DEFAULT_ROBOTS_TXT, injectHeadHtmlIntoTemplate} from './src/utils/seoVerification.ts';
 
@@ -80,7 +80,7 @@ export default defineConfig(({mode}) => {
               },
               {
                 name: 'app-admin-blog',
-                test: /src[\\/]components[\\/](AdminBlogPanel|AdminErrorCodesPanel|AdminPSettingsPanel|BlogEditorToolbar)/,
+                test: /src[\\/]components[\\/](AdminBlogPanel|AdminErrorCodesPanel|AdminPSettingsPanel|BlogEditorToolbar|ServerPdfPicker)/,
                 priority: 9,
               },
               {
@@ -128,6 +128,21 @@ export default defineConfig(({mode}) => {
                     generatedAt: new Date().toISOString(),
                     assets,
                     folders: ['public/assets', 'dist/assets', 'uploads'],
+                  },
+                  null,
+                  2,
+                ),
+                'utf8',
+              );
+              const pdfs = listServerPdfAssets(ROOT_DIR);
+              fs.writeFileSync(
+                path.join(distDir, 'pdfs-manifest.json'),
+                JSON.stringify(
+                  {
+                    ok: true,
+                    generatedAt: new Date().toISOString(),
+                    pdfs,
+                    folders: ['public/assets', 'public/pdfs', 'public/docs', 'uploads'],
                   },
                   null,
                   2,

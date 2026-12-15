@@ -19,8 +19,11 @@ import {
 import { ChunkedUploadStore } from './server/chunkedImageUpload';
 import {
   getImageContentTypeFromPath,
+  getStaticAssetContentTypeFromPath,
   listServerImageAssets,
+  listServerPdfAssets,
   resolveSafeFileInDirectory,
+  resolveSafePdfInDirectory,
 } from './server/serverAssets';
 import { resolveSafeOrigin, SlidingWindowRateLimiter } from './server/securityGuards';
 import { getLiveSeoRuntime, invalidateSeoRuntimeCache } from './server/seoRuntime';
@@ -314,6 +317,25 @@ async function startServer() {
   app.get('/api/server-assets', handleServerAssetsManifest);
   app.get('/assets-manifest.json', handleServerAssetsManifest);
 
+  // Live server PDF listing (scans public/assets, dist/assets, public/pdfs, public/docs, and uploads)
+  const handleServerPdfsManifest = (req: Request, res: Response) => {
+    const limit = adminApiRateLimiter.check(getRequestClientIp(req));
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ ok: false, error: 'Too many requests. Please wait a moment.' });
+      return;
+    }
+    const pdfs = listServerPdfAssets(__dirname);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({
+      ok: true,
+      pdfs,
+      folders: ['public/assets', 'public/pdfs', 'public/docs', 'uploads'],
+    });
+  };
+  app.get('/api/server-pdfs', handleServerPdfsManifest);
+  app.get('/pdfs-manifest.json', handleServerPdfsManifest);
+
   const isViteModuleQuery = (req: Request): boolean => {
     const dest = String(req.headers['sec-fetch-dest'] || '').toLowerCase();
     if (dest === 'script' || dest === 'worker' || dest === 'sharedworker') {
@@ -327,7 +349,7 @@ async function startServer() {
     );
   };
 
-  // Safe static serving for images dropped into public/assets/ or dist/assets/ on the server
+  // Safe static serving for images and PDFs dropped into public/assets/ or dist/assets/ on the server
   app.use('/assets', (req: Request, res: Response, next: NextFunction) => {
     if ((req.method !== 'GET' && req.method !== 'HEAD') || isViteModuleQuery(req)) {
       next();
@@ -340,7 +362,7 @@ async function startServer() {
       res.status(400).end();
       return;
     }
-    const contentType = getImageContentTypeFromPath(rawSubpath);
+    const contentType = getStaticAssetContentTypeFromPath(rawSubpath);
     if (!contentType) {
       // Let Vite / dist static middleware handle JS/CSS/font bundles
       next();
@@ -349,9 +371,12 @@ async function startServer() {
 
     const publicAssetsDir = path.resolve(__dirname, 'public', 'assets');
     const distAssetsDir = path.resolve(__dirname, 'dist', 'assets');
-    const resolved =
-      resolveSafeFileInDirectory(publicAssetsDir, rawSubpath) ||
-      resolveSafeFileInDirectory(distAssetsDir, rawSubpath);
+    const isPdf = contentType === 'application/pdf';
+    const resolved = isPdf
+      ? resolveSafePdfInDirectory(publicAssetsDir, rawSubpath) ||
+        resolveSafePdfInDirectory(distAssetsDir, rawSubpath)
+      : resolveSafeFileInDirectory(publicAssetsDir, rawSubpath) ||
+        resolveSafeFileInDirectory(distAssetsDir, rawSubpath);
 
     if (!resolved) {
       next();
@@ -359,9 +384,48 @@ async function startServer() {
     }
 
     res.setHeader('Content-Type', contentType);
+    if (isPdf) {
+      const safeDownloadName = path.basename(resolved).replace(/[^a-zA-Z0-9._-]/g, '_');
+      res.setHeader('Content-Disposition', `inline; filename="${safeDownloadName}"`);
+    }
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.sendFile(resolved);
   });
+
+  // Safe static serving for PDFs placed in public/pdfs/ or public/docs/ (or dist equivalents)
+  for (const pdfFolder of ['pdfs', 'docs'] as const) {
+    app.use(`/${pdfFolder}`, (req: Request, res: Response, next: NextFunction) => {
+      if ((req.method !== 'GET' && req.method !== 'HEAD') || isViteModuleQuery(req)) {
+        next();
+        return;
+      }
+      let rawSubpath = '';
+      try {
+        rawSubpath = decodeURIComponent(req.path || '').replace(/^\/+/, '');
+      } catch {
+        res.status(400).end();
+        return;
+      }
+      if (getStaticAssetContentTypeFromPath(rawSubpath) !== 'application/pdf') {
+        next();
+        return;
+      }
+      const publicDir = path.resolve(__dirname, 'public', pdfFolder);
+      const distDirPath = path.resolve(__dirname, 'dist', pdfFolder);
+      const resolved =
+        resolveSafePdfInDirectory(publicDir, rawSubpath) ||
+        resolveSafePdfInDirectory(distDirPath, rawSubpath);
+      if (!resolved) {
+        next();
+        return;
+      }
+      const safeDownloadName = path.basename(resolved).replace(/[^a-zA-Z0-9._-]/g, '_');
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="${safeDownloadName}"`);
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.sendFile(resolved);
+    });
+  }
 
   // Safe static serving for built-in workshop images in production (when Vite middleware is not active)
   app.use('/src/assets/images', (req: Request, res: Response, next: NextFunction) => {
@@ -392,7 +456,7 @@ async function startServer() {
     res.sendFile(resolved);
   });
 
-  // Safe static serving for admin-uploaded or server-dropped photos inside uploads/ (supports subfolders)
+  // Safe static serving for admin-uploaded or server-dropped photos and PDFs inside uploads/ (supports subfolders)
   app.use('/uploads', (req: Request, res: Response) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.status(405).end();
@@ -405,17 +469,24 @@ async function startServer() {
       res.status(400).end();
       return;
     }
-    const contentType = getImageContentTypeFromPath(rawSubpath);
+    const contentType = getStaticAssetContentTypeFromPath(rawSubpath);
     if (!contentType) {
       res.status(404).end();
       return;
     }
-    const targetPath = resolveSafeFileInDirectory(UPLOADS_DIR, rawSubpath);
+    const isPdf = contentType === 'application/pdf';
+    const targetPath = isPdf
+      ? resolveSafePdfInDirectory(UPLOADS_DIR, rawSubpath)
+      : resolveSafeFileInDirectory(UPLOADS_DIR, rawSubpath);
     if (!targetPath) {
       res.status(404).end();
       return;
     }
     res.setHeader('Content-Type', contentType);
+    if (isPdf) {
+      const safeDownloadName = path.basename(targetPath).replace(/[^a-zA-Z0-9._-]/g, '_');
+      res.setHeader('Content-Disposition', `inline; filename="${safeDownloadName}"`);
+    }
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.sendFile(targetPath);
   });

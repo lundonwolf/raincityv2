@@ -1,3 +1,5 @@
+import { DEFAULT_PDF_EMBED_HEIGHT, clampPdfEmbedHeight } from './serverPdfCatalog';
+
 export interface SelectionEditResult {
   nextValue: string;
   selectionStart: number;
@@ -182,3 +184,34 @@ export function buildGalleryMarkdown(items: GalleryDraftItem[], columns: 2 | 3 =
 
   return `:::gallery[${columns}]\n${lines.join('\n')}\n:::`;
 }
+
+/**
+ * Generates a single-line :::pdf URL | Title | Height ::: embed directive.
+ */
+export function buildPdfEmbedMarkdown(
+  url: string,
+  title?: string,
+  height?: number,
+): string {
+  const cleanUrl = url.trim().replace(/\s+/g, '');
+  if (!cleanUrl) return '';
+
+  const cleanTitle = (title || '')
+    .replace(/[\r\n|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const normalizedHeight = height !== undefined ? clampPdfEmbedHeight(height) : DEFAULT_PDF_EMBED_HEIGHT;
+  const includeHeight = height !== undefined && normalizedHeight !== DEFAULT_PDF_EMBED_HEIGHT;
+
+  if (cleanTitle && includeHeight) {
+    return `:::pdf ${cleanUrl} | ${cleanTitle} | ${normalizedHeight} :::`;
+  }
+  if (cleanTitle) {
+    return `:::pdf ${cleanUrl} | ${cleanTitle} :::`;
+  }
+  if (includeHeight) {
+    return `:::pdf ${cleanUrl} | ${normalizedHeight} :::`;
+  }
+  return `:::pdf ${cleanUrl} :::`;
+}
+
