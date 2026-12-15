@@ -126,3 +126,26 @@ test('mergePSettingsCatalog overrides starter by id, appends custom profiles, an
   assert.equal(draftOnly.length, 1);
   assert.equal(draftOnly[0].id, 'custom-draft');
 });
+
+test('all built-in starter P-settings profiles (including Eoeotwo) pass schema validation and lookup', () => {
+  const seenIds = new Set<string>();
+  for (const profile of STARTER_P_SETTINGS) {
+    assert.equal(seenIds.has(profile.id), false, `Duplicate starter id: ${profile.id}`);
+    seenIds.add(profile.id);
+    const check = validatePSettingDraft(profile);
+    assert.equal(
+      check.valid,
+      true,
+      `Starter profile ${profile.id} failed validation: ${JSON.stringify(check.errors)}`,
+    );
+  }
+
+  const eoeotwoByBrand = filterPSettingsProfiles(STARTER_P_SETTINGS, { brand: 'Eoeotwo' });
+  assert.equal(eoeotwoByBrand.length, 2);
+  assert.ok(eoeotwoByBrand.some((p) => p.id === 'eoeotwo-gt-series-p01-p20'));
+  assert.ok(eoeotwoByBrand.some((p) => p.id === 'eoeotwo-gt08-compact-p01-p09'));
+
+  const eoeotwoByModel = filterPSettingsProfiles(STARTER_P_SETTINGS, { query: 'GT08' });
+  assert.equal(eoeotwoByModel.length, 2);
+});
+
