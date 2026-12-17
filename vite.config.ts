@@ -84,6 +84,11 @@ export default defineConfig(({mode}) => {
                 priority: 9,
               },
               {
+                name: 'app-admin-agent',
+                test: /src[\\/](components[\\/]AdminAgentPanel|services[\\/]shopAgentClient|utils[\\/]shopAgentUtils)/,
+                priority: 9,
+              },
+              {
                 name: 'app-admin-core',
                 test: /src[\\/](pages[\\/]AdminPage|components[\\/]Admin)/,
                 priority: 8,

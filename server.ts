@@ -27,6 +27,7 @@ import {
 } from './server/serverAssets';
 import { resolveSafeOrigin, SlidingWindowRateLimiter } from './server/securityGuards';
 import { getLiveSeoRuntime, invalidateSeoRuntimeCache } from './server/seoRuntime';
+import { parseShopAgentRequestBody, runShopAgentTurn } from './server/shopAgent';
 import { formatGeminiErrorMessage } from './src/utils/assistantUtils';
 import { injectBootstrapIntoHtml } from './src/utils/bootstrapState';
 import { detectImageMagicType, MAX_HERO_UPLOAD_BYTES } from './src/utils/heroImage';
@@ -291,6 +292,7 @@ async function startServer() {
     },
   );
 
+  app.use('/api/admin/agent', express.json({ limit: '192kb' }));
   app.use(express.json({ limit: '64kb' }));
 
   // Health check
@@ -589,6 +591,70 @@ async function startServer() {
     }
     invalidateSeoRuntimeCache();
     res.status(200).json({ ok: true });
+  });
+
+  // Protected Admin Shop Agent: Researches & publishes scooter user manuals/guides and manages active customer bookings/jobs
+  app.post('/api/admin/agent', async (req: Request, res: Response) => {
+    const limit = adminApiRateLimiter.check(getRequestClientIp(req));
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
+      res.status(429).json({ ok: false, error: 'Too many requests. Please wait a moment.' });
+      return;
+    }
+
+    const bodyToken =
+      req.body && typeof req.body === 'object'
+        ? (req.body as { idToken?: unknown }).idToken
+        : undefined;
+    const authResult = await verifyAdminRequest(req, bodyToken);
+    if (!authResult.ok) {
+      res.status(authResult.status).json({
+        ok: false,
+        code: authResult.code,
+        error: authResult.error,
+      });
+      return;
+    }
+
+    const parsed = parseShopAgentRequestBody(req.body);
+    if (!parsed.prompt && !parsed.continuation) {
+      res.status(400).json({
+        ok: false,
+        error: 'Enter an instruction or scooter model for the Shop Agent.',
+      });
+      return;
+    }
+
+    try {
+      const serverPdfs = listServerPdfAssets(__dirname);
+      let businessName = 'Rain City Scooter';
+      try {
+        const seo = await getLiveSeoRuntime();
+        if (seo.siteSettings.businessName?.trim()) {
+          businessName = seo.siteSettings.businessName.trim();
+        }
+      } catch {
+        // Use default businessName if runtime cache is cold
+      }
+
+      const agentResponse = await runShopAgentTurn({
+        request: parsed,
+        businessName,
+        serverPdfs,
+      });
+
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).json({
+        ...agentResponse,
+        serverPdfs,
+      });
+    } catch (err) {
+      const rawMessage = err instanceof Error ? err.message : String(err);
+      res.status(502).json({
+        ok: false,
+        error: formatGeminiErrorMessage(rawMessage),
+      });
+    }
   });
 
   // Assistant capabilities metadata

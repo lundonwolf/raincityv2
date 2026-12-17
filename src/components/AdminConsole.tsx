@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Archive,
   BookOpen,
+  Bot,
   Calendar,
   CalendarClock,
   CalendarPlus,
@@ -138,6 +139,7 @@ import {
 } from '../utils/repairCalculator';
 import type { SeoVerificationSettings } from '../utils/seoVerification';
 import type { BlogPostRecord } from '../utils/blogUtils';
+import { AdminAgentPanel } from './AdminAgentPanel';
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
 import { AdminBlogPanel } from './AdminBlogPanel';
 import { AdminCalendarPanel } from './AdminCalendarPanel';
@@ -164,6 +166,7 @@ interface AdminConsoleProps {
 
 type AdminTab =
   | 'bookings'
+  | 'agent'
   | 'calendar'
   | 'tasks'
   | 'analytics'
@@ -1474,6 +1477,7 @@ export function AdminConsole({
               {(
                 [
                   { id: 'bookings', label: `Bookings (${bookings.length})` },
+                  { id: 'agent', label: 'Shop Agent' },
                   { id: 'calendar', label: 'Calendar' },
                   { id: 'tasks', label: 'Tasks' },
                   { id: 'analytics', label: 'Analytics' },
@@ -1496,6 +1500,7 @@ export function AdminConsole({
                       : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
                   }`}
                 >
+                  {tab.id === 'agent' && <Bot className="w-3.5 h-3.5" aria-hidden="true" />}
                   {tab.id === 'calendar' && <Calendar className="w-3.5 h-3.5" aria-hidden="true" />}
                   {tab.id === 'tasks' && <CheckSquare className="w-3.5 h-3.5" aria-hidden="true" />}
                   {tab.id === 'blog' && <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -4395,6 +4400,40 @@ export function AdminConsole({
             onFeedback={showToast}
             onError={setDataError}
             onNavigate={onNavigate}
+          />
+        )}
+
+        {/* TAB 6B: SHOP AGENT (AUTO MANUALS, BLOG & ACTIVE JOBS CO-PILOT) */}
+        {activeTab === 'agent' && (
+          <AdminAgentPanel
+            user={user}
+            bookings={bookings}
+            blogPosts={adminBlogPosts}
+            errorCodes={adminErrorCodes}
+            pSettings={adminPSettings}
+            todayDateKey={todayDateKey}
+            businessName={settings.businessName}
+            onFeedback={showToast}
+            onError={setDataError}
+            onNavigate={onNavigate}
+            onJumpToBooking={(booking) => {
+              const targetSubTab = getBookingSubTabForStatus(booking.status);
+              const blockKey = getBookingBlockKeyForStatus(booking.status);
+              setBookingsSubTab(targetSubTab);
+              setStatusFilter('all');
+              setBookingSearch('');
+              setCollapsedBookingBlocks((prev) => prev.filter((k) => k !== blockKey));
+              setExpandedBookingIds((prev) =>
+                prev.includes(booking.id) ? prev : [...prev, booking.id],
+              );
+              setActiveTab('bookings');
+              scrollToBookingCard(booking.id);
+            }}
+            onSendBookingToTasks={(booking) => {
+              setPendingTaskBooking(booking);
+              setActiveTab('tasks');
+            }}
+            onOpenBlogTab={() => setActiveTab('blog')}
           />
         )}
 
