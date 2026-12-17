@@ -1,4 +1,3 @@
-import dotenv from 'dotenv';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -17,6 +16,7 @@ import {
   type AdminVerificationResult,
 } from './server/firebaseTokenAuth';
 import { ChunkedUploadStore } from './server/chunkedImageUpload';
+import { loadAndResolveGeminiEnv } from './server/geminiEnv';
 import {
   getImageContentTypeFromPath,
   getStaticAssetContentTypeFromPath,
@@ -38,11 +38,10 @@ import {
   isAdminRequestPath,
 } from './src/utils/seoVerification';
 
-dotenv.config({ path: '.env' });
-dotenv.config({ path: '.env.production' });
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+loadAndResolveGeminiEnv({ rootDirs: [__dirname, process.cwd()] });
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';

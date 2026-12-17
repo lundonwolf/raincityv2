@@ -1,4 +1,7 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { GoogleGenAI } from '@google/genai';
+import { cleanCandidateApiKey, loadAndResolveGeminiEnv } from './geminiEnv.ts';
 import type { ServerPdfItem } from './serverAssets.ts';
 import { formatPdfFilenameAsTitle } from '../src/utils/serverPdfCatalog.ts';
 import type {
@@ -8,6 +11,10 @@ import type {
 } from '../src/utils/shopAgentUtils.ts';
 
 export const SHOP_AGENT_MODEL = 'gemini-4-hydrogen';
+export const SHOP_AGENT_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
+
+const __agentDir = path.dirname(fileURLToPath(import.meta.url));
+const __projectRoot = path.resolve(__agentDir, '..');
 
 export interface ShopAgentConversationTurn {
   role: 'user' | 'assistant';
@@ -72,7 +79,10 @@ const ALLOWED_REPLAY_STEP_TYPES = new Set([
 ]);
 
 function getGeminiClient(): GoogleGenAI {
-  const apiKey = (process.env.GEMINI_API_KEY ?? '').trim();
+  let apiKey = cleanCandidateApiKey(process.env.GEMINI_API_KEY);
+  if (!apiKey) {
+    apiKey = loadAndResolveGeminiEnv({ rootDirs: [__projectRoot, process.cwd()] });
+  }
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured on the server.');
   }
@@ -98,6 +108,36 @@ function isTransientError(err: unknown): boolean {
     msg.includes('unavailable') ||
     msg.includes('econnreset') ||
     msg.includes('etimedout')
+  );
+}
+
+export function shouldRetryWithoutGoogleSearch(err: unknown): boolean {
+  const status =
+    typeof err === 'object' && err !== null && 'status' in err
+      ? Number((err as { status?: unknown }).status)
+      : typeof err === 'object' && err !== null && 'statusCode' in err
+        ? Number((err as { statusCode?: unknown }).statusCode)
+        : 0;
+  const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
+
+  // Never mask an invalid API key or HTTP referrer restriction as a search fallback
+  if (
+    msg.includes('api_key_invalid') ||
+    msg.includes('api key not valid') ||
+    msg.includes('referer') ||
+    msg.includes('referrer')
+  ) {
+    return false;
+  }
+
+  return (
+    status === 429 ||
+    msg.includes('429') ||
+    msg.includes('quota') ||
+    msg.includes('resource_exhausted') ||
+    msg.includes('too_many_requests') ||
+    msg.includes('google_search') ||
+    msg.includes('search grounding')
   );
 }
 
@@ -261,8 +301,7 @@ export function buildShopAgentSystemInstruction(params: {
   ].join('\n');
 }
 
-export const SHOP_AGENT_TOOLS = [
-  { type: 'google_search' as const },
+export const SHOP_AGENT_CORE_TOOLS = [
   { type: 'url_context' as const },
   {
     type: 'function' as const,
@@ -497,6 +536,11 @@ export const SHOP_AGENT_TOOLS = [
   },
 ];
 
+export const SHOP_AGENT_TOOLS = [
+  { type: 'google_search' as const },
+  ...SHOP_AGENT_CORE_TOOLS,
+];
+
 export function extractShopAgentInteractionOutput(interaction: {
   steps?: unknown[];
   output_text?: string;
@@ -723,37 +767,78 @@ export async function runShopAgentTurn(params: {
     });
   }
 
+  const executionPlan: Array<{
+    model: string;
+    tools: readonly unknown[];
+    thinkingLevel?: 'medium';
+  }> = [
+    // Primary attempt: Gemini 4 Hydrogen with Google Search + URL Context + all 6 workshop tools
+    {
+      model: SHOP_AGENT_MODEL,
+      tools: params.request.continuation ? SHOP_AGENT_CORE_TOOLS : SHOP_AGENT_TOOLS,
+      thinkingLevel: 'medium',
+    },
+    // Automatic fallback when free-tier API key lacks Google Search grounding quota (429)
+    ...(!params.request.continuation
+      ? [
+          {
+            model: SHOP_AGENT_MODEL,
+            tools: SHOP_AGENT_CORE_TOOLS,
+            thinkingLevel: 'medium' as const,
+          },
+        ]
+      : []),
+    // Final burst rate-limit fallback to Gemini 3.5 Flash Lite with URL Context + workshop tools
+    {
+      model: SHOP_AGENT_FALLBACK_MODEL,
+      tools: SHOP_AGENT_CORE_TOOLS,
+    },
+  ];
+
   let lastErr: unknown;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      const interaction = await ai.interactions.create({
-        model: SHOP_AGENT_MODEL,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        input: inputSteps as any,
-        system_instruction: systemInstruction,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        tools: SHOP_AGENT_TOOLS as any,
-        store: false,
-      });
+  for (let i = 0; i < executionPlan.length; i += 1) {
+    const planStep = executionPlan[i];
+    for (let transientAttempt = 0; transientAttempt < 2; transientAttempt += 1) {
+      try {
+        const interaction = await ai.interactions.create({
+          model: planStep.model,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          input: inputSteps as any,
+          system_instruction: systemInstruction,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          tools: planStep.tools as any,
+          ...(planStep.thinkingLevel
+            ? { generation_config: { thinking_level: planStep.thinkingLevel } }
+            : {}),
+          store: false,
+        });
 
-      const extracted = extractShopAgentInteractionOutput(
-        interaction as unknown as { steps?: unknown[]; output_text?: string },
-      );
+        const extracted = extractShopAgentInteractionOutput(
+          interaction as unknown as { steps?: unknown[]; output_text?: string },
+        );
 
-      return {
-        ok: true,
-        model: SHOP_AGENT_MODEL,
-        ...extracted,
-      };
-    } catch (err) {
-      lastErr = err;
-      if (attempt === 0 && isTransientError(err)) {
-        await sleep(500);
-        continue;
+        return {
+          ok: true,
+          model: planStep.model,
+          ...extracted,
+        };
+      } catch (err) {
+        lastErr = err;
+        if (transientAttempt === 0 && isTransientError(err)) {
+          await sleep(500);
+          continue;
+        }
+        break;
       }
-      throw err;
     }
+
+    // Only advance to the next fallback plan if the error was a 429 / search-grounding quota restriction
+    if (i < executionPlan.length - 1 && shouldRetryWithoutGoogleSearch(lastErr)) {
+      continue;
+    }
+    throw lastErr instanceof Error ? lastErr : new Error('Shop Agent interaction failed.');
   }
 
   throw lastErr instanceof Error ? lastErr : new Error('Shop Agent interaction failed.');
 }
+

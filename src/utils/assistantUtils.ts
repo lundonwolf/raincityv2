@@ -304,13 +304,19 @@ export function computeRmsLevel(samples: Float32Array): number {
 
 export function formatGeminiErrorMessage(raw: string): string {
   const lower = raw.toLowerCase();
+  if (lower.includes('referer') || lower.includes('referrer') || lower.includes('http_referrer_blocked')) {
+    return 'This Gemini API key has Website / HTTP Referrer restrictions enabled, which blocks server-side Node requests. In Google Cloud / AI Studio API key settings, set Application Restrictions to None (or your server IP), or update your key in .env.production / Settings > Secrets.';
+  }
+  if (lower.includes('is not configured on the server')) {
+    return 'GEMINI_API_KEY was not found on the server. Check GEMINI_API_KEY in .env.production / .env (and restart your Node server) or check Settings > Secrets.';
+  }
   if (
     lower.includes('api_key_invalid') ||
     lower.includes('permission_denied') ||
     lower.includes('gemini_api_key') ||
     lower.includes('api key')
   ) {
-    return 'The Gemini API key is missing or invalid. Please check your key in Settings > Secrets.';
+    return 'The Gemini API key is missing, invalid, or restricted. Please check GEMINI_API_KEY in .env.production / .env (and restart the Node server) or check Settings > Secrets.';
   }
   if (lower.includes('resource_exhausted') || lower.includes('429') || lower.includes('quota')) {
     return 'Gemini API rate limit or quota was reached. Please try again in a moment or check Settings > Secrets.';

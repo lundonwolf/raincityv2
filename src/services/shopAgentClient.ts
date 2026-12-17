@@ -69,11 +69,30 @@ export async function callShopAgentApi(params: {
     }),
   });
 
+  const contentType = (response.headers.get('content-type') || '').toLowerCase();
+  const rawText = await response.text();
+  const trimmedText = rawText.trim();
+  const looksLikeHtml =
+    contentType.includes('text/html') ||
+    trimmedText.startsWith('<!') ||
+    trimmedText.toLowerCase().startsWith('<html');
+
+  if (looksLikeHtml) {
+    if (response.status === 502 || response.status === 504) {
+      throw new Error(
+        `Nginx could not reach the Node backend on port 3000 (HTTP ${response.status}). Make sure the Node Project service is running in aaPanel.`,
+      );
+    }
+    throw new Error(
+      `Your web server returned static HTML (HTTP ${response.status}) instead of reaching /api/admin/agent. Make sure the Node server (server.ts on port 3000) is running and Nginx proxies /api/ to http://127.0.0.1:3000.`,
+    );
+  }
+
   let payload: Record<string, unknown> = {};
   try {
-    payload = (await response.json()) as Record<string, unknown>;
+    payload = (trimmedText ? JSON.parse(trimmedText) : {}) as Record<string, unknown>;
   } catch {
-    throw new Error(`Shop Agent returned an invalid response (HTTP ${response.status}).`);
+    throw new Error(`Shop Agent returned a non-JSON response (HTTP ${response.status}).`);
   }
 
   if (!response.ok || payload.ok !== true) {

@@ -121,3 +121,25 @@ test('parseShopAgentRequestBody sanitizes bounds and filters unknown tool contin
   assert.equal(sanitizeHttpCitationUrl('data:text/html,<script>alert(1)</script>'), '');
   assert.equal(sanitizeHttpCitationUrl('https://raincityscooter.com/manual.pdf'), 'https://raincityscooter.com/manual.pdf');
 });
+
+test('shouldRetryWithoutGoogleSearch triggers on 429 search grounding quota errors but not invalid keys or referrer blocks', async () => {
+  const { shouldRetryWithoutGoogleSearch } = await import('./shopAgent.ts');
+  const quotaErr = Object.assign(
+    new Error('429 You exceeded your current quota, please check your plan and billing details.'),
+    { status: 429 },
+  );
+  assert.equal(shouldRetryWithoutGoogleSearch(quotaErr), true);
+
+  const invalidKeyErr = Object.assign(
+    new Error('400 API_KEY_INVALID: API key not valid. Please pass a valid API key.'),
+    { status: 400 },
+  );
+  assert.equal(shouldRetryWithoutGoogleSearch(invalidKeyErr), false);
+
+  const refererErr = Object.assign(
+    new Error('403 PERMISSION_DENIED: Requests from referer <empty> are blocked.'),
+    { status: 403 },
+  );
+  assert.equal(shouldRetryWithoutGoogleSearch(refererErr), false);
+});
+

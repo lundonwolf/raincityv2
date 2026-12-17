@@ -17,8 +17,14 @@ import {
   type AssistantChatModel,
   type SanitizedChatTurn,
 } from '../src/utils/assistantUtils';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { isAllowedWebSocketOrigin } from './securityGuards';
+import { cleanCandidateApiKey, loadAndResolveGeminiEnv } from './geminiEnv';
 import { getLiveSeoRuntime } from './seoRuntime';
+
+const __assistantDir = path.dirname(fileURLToPath(import.meta.url));
+const __projectRoot = path.resolve(__assistantDir, '..');
 
 const MAX_LIVE_SESSIONS_PER_IP = 3;
 const MAX_LIVE_SESSIONS_GLOBAL = 25;
@@ -26,7 +32,10 @@ const MAX_LIVE_SESSIONS_GLOBAL = 25;
 export const GEMINI_LIVE_API_VERSION = 'v1beta';
 
 function getGeminiClient(apiVersion?: string): GoogleGenAI {
-  const apiKey = (process.env.GEMINI_API_KEY ?? '').trim();
+  let apiKey = cleanCandidateApiKey(process.env.GEMINI_API_KEY);
+  if (!apiKey) {
+    apiKey = loadAndResolveGeminiEnv({ rootDirs: [__projectRoot, process.cwd()] });
+  }
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured on the server.');
   }
