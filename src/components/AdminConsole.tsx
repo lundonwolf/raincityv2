@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   Archive,
   BookOpen,
-  Bot,
   Calendar,
   CalendarClock,
   CalendarPlus,
@@ -57,11 +56,13 @@ import {
   deleteAdminBookingsBulk,
   deleteAdminCustomer,
   deleteCodeSnippet,
+  deleteDesignPreset,
   deleteServiceItem,
   markBookingConfirmationSent,
   refreshServerSeoCache,
   saveAdminCustomer,
   saveCodeSnippet,
+  saveDesignPreset,
   saveSeoVerificationSettings,
   saveServiceItem,
   saveSiteSettings,
@@ -78,6 +79,13 @@ import {
   updateAdminBooking,
   updateAdminBookingStatus,
 } from '../services/firestoreService';
+import {
+  BUILT_IN_DESIGN_PRESETS,
+  buildCustomDesignPreset,
+  formatDesignPresetShortLabel,
+  writeCachedCustomDesignPresets,
+  type DesignPresetRecord,
+} from '../utils/designPresets';
 import type { ErrorCodeRecord } from '../utils/errorCodeDb';
 import type { PSettingRecord } from '../utils/pSettingsDb';
 import type { PageViewRecord } from '../utils/pageViews';
@@ -139,7 +147,6 @@ import {
 } from '../utils/repairCalculator';
 import type { SeoVerificationSettings } from '../utils/seoVerification';
 import type { BlogPostRecord } from '../utils/blogUtils';
-import { AdminAgentPanel } from './AdminAgentPanel';
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
 import { AdminBlogPanel } from './AdminBlogPanel';
 import { AdminCalendarPanel } from './AdminCalendarPanel';
@@ -157,16 +164,21 @@ import { getBookingMessageKindLabel } from '../utils/bookingMessageHelpers';
 interface AdminConsoleProps {
   services: ScooterService[];
   settings: SiteSettings;
+  activeThemeSettings?: SiteSettings;
+  availablePresets?: readonly DesignPresetRecord[];
+  activePresetId?: string | null;
+  onSelectPresetPreview?: (preset: DesignPresetRecord) => void;
   seoSettings: SeoVerificationSettings;
   codeSnippets: CodeSnippetRecord[];
   codeSnippetsFromFirestore: boolean;
+  customDesignPresets?: DesignPresetRecord[];
+  onCustomDesignPresetsChange?: (next: DesignPresetRecord[]) => void;
   onBookingsDeleted?: (bookingIds: string[]) => void;
   onNavigate: (route: AppRoute) => void;
 }
 
 type AdminTab =
   | 'bookings'
-  | 'agent'
   | 'calendar'
   | 'tasks'
   | 'analytics'
@@ -179,12 +191,22 @@ type AdminTab =
 const BOOKING_STATUSES: readonly BookingStatus[] = ALL_BOOKING_STATUSES;
 const STATUS_LABELS: Record<BookingStatus, string> = BOOKING_STATUS_LABELS;
 
+function formatAdminPresetButtonLabel(preset: DesignPresetRecord, index: number): string {
+  return formatDesignPresetShortLabel(preset, index);
+}
+
 export function AdminConsole({
   services,
   settings,
+  activeThemeSettings,
+  availablePresets = BUILT_IN_DESIGN_PRESETS,
+  activePresetId,
+  onSelectPresetPreview,
   seoSettings,
   codeSnippets,
   codeSnippetsFromFirestore,
+  customDesignPresets = [],
+  onCustomDesignPresetsChange,
   onBookingsDeleted,
   onNavigate,
 }: AdminConsoleProps) {
@@ -1247,6 +1269,8 @@ export function AdminConsole({
     undefined,
   );
 
+  const [savingDesignPreset, setSavingDesignPreset] = useState(false);
+
   const handleSaveSiteSettings = async (nextSettings: SiteSettings) => {
     setSavingSettings(true);
     setDataError('');
@@ -1261,6 +1285,66 @@ export function AdminConsole({
       setDataError(err instanceof Error ? err.message : 'Failed to save site settings.');
     } finally {
       setSavingSettings(false);
+    }
+  };
+
+  const handleSaveCustomDesignPreset = async (input: {
+    name: string;
+    subtitle: string;
+    draftSettings: SiteSettings;
+  }): Promise<DesignPresetRecord | null> => {
+    setSavingDesignPreset(true);
+    setDataError('');
+    try {
+      const baseSortOrder = BUILT_IN_DESIGN_PRESETS.length + 1;
+      const nextSortOrder = Math.max(baseSortOrder, customDesignPresets.length + baseSortOrder);
+      const preset = buildCustomDesignPreset({
+        name: input.name,
+        subtitle: input.subtitle,
+        layoutArchitecture: input.draftSettings.layoutArchitecture,
+        colorPalette: input.draftSettings.colorPalette,
+        themeCustomization: input.draftSettings.themeCustomization,
+        typography: input.draftSettings.typography,
+        sortOrder: nextSortOrder,
+      });
+      await saveDesignPreset(preset);
+      const updated = [
+        ...customDesignPresets.filter((item) => item.id !== preset.id),
+        preset,
+      ];
+      writeCachedCustomDesignPresets(updated);
+      onCustomDesignPresetsChange?.(updated);
+      void auth.currentUser
+        ?.getIdToken()
+        .then((token) => refreshServerSeoCache(token))
+        .catch(() => {});
+      showToast(`Saved "${preset.name}" to your Theme & Layout Preset library.`);
+      return preset;
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Failed to save theme preset.');
+      return null;
+    } finally {
+      setSavingDesignPreset(false);
+    }
+  };
+
+  const handleDeleteCustomDesignPreset = async (presetId: string): Promise<void> => {
+    setSavingDesignPreset(true);
+    setDataError('');
+    try {
+      await deleteDesignPreset(presetId);
+      const updated = customDesignPresets.filter((item) => item.id !== presetId);
+      writeCachedCustomDesignPresets(updated);
+      onCustomDesignPresetsChange?.(updated);
+      void auth.currentUser
+        ?.getIdToken()
+        .then((token) => refreshServerSeoCache(token))
+        .catch(() => {});
+      showToast('Deleted custom theme preset.');
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Failed to delete theme preset.');
+    } finally {
+      setSavingDesignPreset(false);
     }
   };
 
@@ -1375,13 +1459,52 @@ export function AdminConsole({
     }
   };
 
+  const effectiveThemeSettings = activeThemeSettings ?? settings;
+  const isReframeSpatial = effectiveThemeSettings.layoutArchitecture === 'reframe-spatial';
+
+  const renderAdminPresetSwitcher = () => {
+    if (!onSelectPresetPreview || availablePresets.length === 0) return null;
+    return (
+      <div
+        data-testid="admin-preset-switcher"
+        role="group"
+        aria-label="Backend theme and layout preset switcher"
+        className="surface-inset p-1.5 rounded-[12px] flex flex-wrap items-center gap-1.5"
+      >
+        <span className="px-2 font-mono text-[10px] font-medium tracking-[0.08em] text-ink-muted whitespace-nowrap">
+          Theme Preset
+        </span>
+        {availablePresets.map((preset, idx) => {
+          const isSelected =
+            activePresetId === preset.id ||
+            (!activePresetId && effectiveThemeSettings.activeDesignPresetId === preset.id);
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => onSelectPresetPreview(preset)}
+              className={`min-h-[32px] px-3 py-1 rounded-[8px] text-xs font-medium whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                isSelected
+                  ? 'os-cta-glow font-semibold'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              {formatAdminPresetButtonLabel(preset, idx)}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
   // Auth loading state
   if (!authReady) {
     return (
       <section className="py-24">
         <div className="max-w-[680px] mx-auto px-5 text-center space-y-4">
-          <Loader2 className="w-7 h-7 animate-spin text-[#E8452C] mx-auto" aria-hidden="true" />
-          <p className="font-mono text-xs text-[#A1A1AA]">INITIALIZING ADMIN AUTHENTICATION</p>
+          <Loader2 className="w-7 h-7 animate-spin text-accent-soft mx-auto" aria-hidden="true" />
+          <p className="font-mono text-xs text-ink-muted">Initializing admin authentication</p>
         </div>
       </section>
     );
@@ -1391,26 +1514,63 @@ export function AdminConsole({
   if (!user || !isAdmin) {
     return (
       <section aria-labelledby="admin-gate-heading" className="py-16 sm:py-24">
-        <div className="max-w-[560px] mx-auto px-5">
-          <div className="hw-chassis rounded-[24px] p-6 sm:p-8 text-[#121214] border border-white/60 space-y-6">
-            <div className="oled-well rounded-[14px] p-5 text-[#F4F4F0] space-y-3">
-              <div className="flex items-center justify-between font-mono text-[11px] text-[#A1A1AA]">
-                <span>ADMIN ACCESS GATE</span>
-                <ShieldCheck className="w-4 h-4 text-[#E8452C]" aria-hidden="true" />
+        <div className="max-w-[600px] mx-auto px-5 space-y-4">
+          <div className="cockpit-panel rounded-[24px] p-6 sm:p-8 text-ink space-y-6 relative overflow-hidden">
+            {isReframeSpatial && (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 120 120"
+                className="pointer-events-none absolute -top-8 -right-8 w-36 h-36 text-accent/25"
+              >
+                <circle
+                  cx="90"
+                  cy="30"
+                  r="48"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                />
+                <circle
+                  cx="90"
+                  cy="30"
+                  r="28"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1"
+                />
+              </svg>
+            )}
+
+            <div className="surface-inset rounded-[14px] p-5 text-ink space-y-3 relative">
+              <div className="flex items-center justify-between font-mono text-[11px] text-ink-muted">
+                <span>Admin Backend Access</span>
+                <ShieldCheck className="w-4 h-4 text-accent-soft" aria-hidden="true" />
               </div>
-              <h1 id="admin-gate-heading" className="text-2xl font-semibold text-white">
-                Rain City Scooter Admin Console
+              <h1 id="admin-gate-heading" className="text-2xl font-semibold text-ink tracking-tight">
+                {settings.businessName}{' '}
+                <span
+                  className={
+                    isReframeSpatial
+                      ? 'font-reframe-serif italic font-normal text-accent-soft'
+                      : ''
+                  }
+                >
+                  Admin Console
+                </span>
               </h1>
-              <p className="text-xs text-[#B4B4BC] leading-relaxed">
+              <p className="text-xs text-ink-secondary leading-relaxed">
                 Sign in with your authorized owner Google account to inspect bookings, update
-                dispatch schedules, manage customer equipment profiles, and edit live site pricing.
+                dispatch schedules, manage customer equipment profiles, and edit live site themes
+                and pricing.
               </p>
             </div>
+
+            {renderAdminPresetSwitcher()}
 
             {user && !isAdmin && (
               <div
                 role="alert"
-                className="rounded-[12px] bg-[#E8452C]/12 border border-[#E8452C]/35 p-4 text-xs text-[#7F1D1D] space-y-2"
+                className="rounded-[12px] bg-rose-500/12 border border-rose-500/35 p-4 text-xs text-rose-700 dark:text-rose-300 space-y-2"
               >
                 <p className="font-semibold">Access denied for {user.email}</p>
                 <p>
@@ -1419,7 +1579,7 @@ export function AdminConsole({
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="underline font-semibold text-[#121214] cursor-pointer"
+                  className="underline font-semibold text-ink cursor-pointer"
                 >
                   Sign out and switch account
                 </button>
@@ -1429,7 +1589,7 @@ export function AdminConsole({
             {authError && (
               <p
                 role="alert"
-                className="rounded-[12px] bg-[#E8452C]/12 border border-[#E8452C]/35 p-3 text-xs text-[#7F1D1D]"
+                className="rounded-[12px] bg-rose-500/12 border border-rose-500/35 p-3 text-xs text-rose-700 dark:text-rose-300"
               >
                 {authError}
               </p>
@@ -1455,104 +1615,116 @@ export function AdminConsole({
     <section aria-labelledby="admin-console-heading" className="py-12 sm:py-16">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 space-y-8">
         {/* Top Console Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-white/10 pb-6">
-          <div className="space-y-2">
-            <p className="font-mono text-xs text-[#A1A1AA]">
-              ADMIN BACKEND · SIGNED IN AS {user.email?.toUpperCase()}
-            </p>
-            <h1
-              id="admin-console-heading"
-              className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#F4F4F0]"
-            >
-              Operations & Site Control
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <div
-              role="tablist"
-              aria-label="Admin sections"
-              className="flex items-center gap-1 p-1.5 rounded-[14px] bg-[#141418] border border-white/10 overflow-x-auto max-w-full"
-            >
-              {(
-                [
-                  { id: 'bookings', label: `Bookings (${bookings.length})` },
-                  { id: 'agent', label: 'Shop Agent' },
-                  { id: 'calendar', label: 'Calendar' },
-                  { id: 'tasks', label: 'Tasks' },
-                  { id: 'analytics', label: 'Analytics' },
-                  { id: 'customers', label: `Customers (${aggregatedCustomers.length})` },
-                  { id: 'blog', label: `Blog & Codes (${adminBlogPosts.length + adminErrorCodes.length})` },
-                  { id: 'site', label: 'Site, Theme & Pricing' },
-                  { id: 'snippets', label: `Snippets & SEO (${codeSnippets.length})` },
-                  { id: 'import', label: 'Import Data' },
-                ] as { id: AdminTab; label: string }[]
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                    activeTab === tab.id
-                      ? 'bg-[#F4F4F0] text-[#121214]'
-                      : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
-                  }`}
+        <div className="space-y-4 border-b border-line pb-6">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div className="space-y-2 relative">
+              <p className="font-mono text-xs text-ink-muted">
+                Admin Backend · Signed in as {user.email}
+              </p>
+              <h1
+                id="admin-console-heading"
+                className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink"
+              >
+                Operations &amp;{' '}
+                <span
+                  className={
+                    isReframeSpatial
+                      ? 'font-reframe-serif italic font-normal text-accent-soft'
+                      : ''
+                  }
                 >
-                  {tab.id === 'agent' && <Bot className="w-3.5 h-3.5" aria-hidden="true" />}
-                  {tab.id === 'calendar' && <Calendar className="w-3.5 h-3.5" aria-hidden="true" />}
-                  {tab.id === 'tasks' && <CheckSquare className="w-3.5 h-3.5" aria-hidden="true" />}
-                  {tab.id === 'blog' && <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />}
-                  {tab.id === 'snippets' && <Code2 className="w-3.5 h-3.5" aria-hidden="true" />}
-                  {tab.label}
-                </button>
-              ))}
+                  Site Control
+                </span>
+              </h1>
             </div>
 
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="min-h-[42px] px-3.5 py-2 rounded-[10px] border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#F4F4F0] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
-            >
-              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-              Sign Out
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              {renderAdminPresetSwitcher()}
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="min-h-[40px] px-3.5 py-2 rounded-[10px] os-glass-control text-xs font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+              >
+                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                Sign Out
+              </button>
+            </div>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Admin sections"
+            className="flex items-center gap-1 p-1.5 rounded-[14px] surface-inset overflow-x-auto max-w-full"
+          >
+            {(
+              [
+                { id: 'bookings', label: `Bookings (${bookings.length})` },
+                { id: 'calendar', label: 'Calendar' },
+                { id: 'tasks', label: 'Tasks' },
+                { id: 'analytics', label: 'Analytics' },
+                { id: 'customers', label: `Customers (${aggregatedCustomers.length})` },
+                { id: 'blog', label: `Blog & Codes (${adminBlogPosts.length + adminErrorCodes.length})` },
+                { id: 'site', label: 'Site, Theme & Pricing' },
+                { id: 'snippets', label: `Snippets & SEO (${codeSnippets.length})` },
+                { id: 'import', label: 'Import Data' },
+              ] as { id: AdminTab; label: string }[]
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  activeTab === tab.id
+                    ? 'os-glass-control-active text-ink'
+                    : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                {tab.id === 'calendar' && <Calendar className="w-3.5 h-3.5" aria-hidden="true" />}
+                {tab.id === 'tasks' && <CheckSquare className="w-3.5 h-3.5" aria-hidden="true" />}
+                {tab.id === 'blog' && <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />}
+                {tab.id === 'snippets' && <Code2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                {tab.label}
+              </button>
+            ))}
           </div>
         </div>
 
         {/* Metrics Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="rounded-[18px] bg-[#F4F4F0] text-[#121214] p-5 border border-black/10">
-            <div className="font-mono text-[11px] text-[#52525B]">ACTIVE BOOKINGS</div>
-            <div className="font-dot text-3xl font-extrabold tabular-nums mt-1">
+          <div className="cockpit-panel rounded-[18px] text-ink p-5 border-accent/35">
+            <div className="font-mono text-[11px] text-ink-muted">ACTIVE BOOKINGS</div>
+            <div className="font-dot text-3xl font-extrabold tabular-nums mt-1 text-ink">
               {openBookingsCount}
             </div>
             {(pendingBookingsCount > 0 || ongoingBookingsCount > 0) && (
-              <div className="font-mono text-[11px] text-[#52525B] mt-1 flex flex-wrap gap-x-2">
+              <div className="font-mono text-[11px] text-ink-muted mt-1 flex flex-wrap gap-x-2">
                 {pendingBookingsCount > 0 && (
-                  <span className="text-[#C82A14]">{pendingBookingsCount} PENDING</span>
+                  <span className="text-accent-soft">{pendingBookingsCount} PENDING</span>
                 )}
                 {ongoingBookingsCount > 0 && (
-                  <span className="text-[#B45309]">{ongoingBookingsCount} ONGOING</span>
+                  <span className="text-amber-600 dark:text-amber-400">
+                    {ongoingBookingsCount} ONGOING
+                  </span>
                 )}
               </div>
             )}
           </div>
-          <div className="rounded-[18px] bg-[#131316] p-5 border border-white/10">
-            <div className="font-mono text-[11px] text-[#A1A1AA]">TOTAL REQUESTS</div>
-            <div className="font-dot text-3xl font-extrabold tabular-nums mt-1">
+          <div className="cockpit-panel rounded-[18px] p-5 text-ink">
+            <div className="font-mono text-[11px] text-ink-muted">TOTAL REQUESTS</div>
+            <div className="font-dot text-3xl font-extrabold tabular-nums mt-1 text-ink">
               {bookings.length}
             </div>
           </div>
-          <div className="rounded-[18px] bg-[#131316] p-5 border border-white/10">
-            <div className="font-mono text-[11px] text-[#A1A1AA]">CUSTOMER RECORDS</div>
-            <div className="font-dot text-3xl font-extrabold tabular-nums mt-1">
+          <div className="cockpit-panel rounded-[18px] p-5 text-ink">
+            <div className="font-mono text-[11px] text-ink-muted">CUSTOMER RECORDS</div>
+            <div className="font-dot text-3xl font-extrabold tabular-nums mt-1 text-ink">
               {aggregatedCustomers.length}
             </div>
           </div>
-          <div className="rounded-[18px] bg-[#131316] p-5 border border-white/10">
-            <div className="font-mono text-[11px] text-[#A1A1AA]">LIVE LABOR RATE</div>
+          <div className="cockpit-panel rounded-[18px] p-5 text-ink">
+            <div className="font-mono text-[11px] text-ink-muted">LIVE LABOR RATE</div>
             <div className="font-dot text-3xl font-extrabold text-accent-soft tabular-nums mt-1">
               ${settings.hourlyRate}/hr
             </div>
@@ -1563,16 +1735,16 @@ export function AdminConsole({
         {feedback && (
           <div
             role="status"
-            className="rounded-[12px] bg-[#F4F4F0] text-[#121214] px-4 py-3 text-xs font-semibold flex items-center gap-2"
+            className="cockpit-panel rounded-[12px] text-ink px-4 py-3 text-xs font-semibold flex items-center gap-2 border-accent/35"
           >
-            <Check className="w-4 h-4 text-[#E8452C]" aria-hidden="true" />
+            <Check className="w-4 h-4 text-accent-soft" aria-hidden="true" />
             {feedback}
           </div>
         )}
         {dataError && (
           <div
             role="alert"
-            className="rounded-[12px] bg-[#E8452C]/15 border border-[#E8452C]/40 text-[#FCA5A5] px-4 py-3 text-xs break-words"
+            className="rounded-[12px] bg-rose-500/12 border border-rose-500/35 text-rose-700 dark:text-rose-300 px-4 py-3 text-xs break-words"
           >
             {dataError}
           </div>
@@ -1586,7 +1758,7 @@ export function AdminConsole({
               <div
                 role="tablist"
                 aria-label="Booking queues"
-                className="inline-flex items-center gap-1.5 p-1.5 rounded-[14px] bg-[#141418] border border-white/12 self-start max-w-full overflow-x-auto"
+                className="inline-flex items-center gap-1.5 p-1.5 rounded-[14px] surface-inset self-start max-w-full overflow-x-auto"
               >
                 <button
                   type="button"
@@ -1596,8 +1768,8 @@ export function AdminConsole({
                   onClick={() => handleSwitchBookingsSubTab('active')}
                   className={`min-h-[40px] px-4 py-2 rounded-[10px] text-xs font-semibold whitespace-nowrap inline-flex items-center gap-2 transition-colors cursor-pointer ${
                     bookingsSubTab === 'active'
-                      ? 'bg-[#E8452C] text-white shadow-sm'
-                      : 'text-[#A1A1AA] hover:text-white hover:bg-white/5'
+                      ? 'os-cta-glow shadow-sm'
+                      : 'text-ink-muted hover:text-ink'
                   }`}
                 >
                   <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1605,8 +1777,8 @@ export function AdminConsole({
                   <span
                     className={`px-1.5 py-0.5 rounded-[6px] font-mono text-[10px] tabular-nums ${
                       bookingsSubTab === 'active'
-                        ? 'bg-black/25 text-white'
-                        : 'bg-white/8 text-[#D4D4D8]'
+                        ? 'bg-black/20 text-current'
+                        : 'bg-surface-raised text-ink-secondary'
                     }`}
                   >
                     {allGroupedBookings.activeTotal}
@@ -1620,8 +1792,8 @@ export function AdminConsole({
                   onClick={() => handleSwitchBookingsSubTab('archive')}
                   className={`min-h-[40px] px-4 py-2 rounded-[10px] text-xs font-semibold whitespace-nowrap inline-flex items-center gap-2 transition-colors cursor-pointer ${
                     bookingsSubTab === 'archive'
-                      ? 'bg-[#F4F4F0] text-[#121214] shadow-sm'
-                      : 'text-[#A1A1AA] hover:text-white hover:bg-white/5'
+                      ? 'os-glass-control-active text-ink shadow-sm'
+                      : 'text-ink-muted hover:text-ink'
                   }`}
                 >
                   <Archive className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1629,8 +1801,8 @@ export function AdminConsole({
                   <span
                     className={`px-1.5 py-0.5 rounded-[6px] font-mono text-[10px] tabular-nums ${
                       bookingsSubTab === 'archive'
-                        ? 'bg-black/10 text-[#121214]'
-                        : 'bg-white/8 text-[#D4D4D8]'
+                        ? 'bg-surface text-ink'
+                        : 'bg-surface-raised text-ink-secondary'
                     }`}
                   >
                     {allGroupedBookings.archiveTotal}
@@ -1640,7 +1812,7 @@ export function AdminConsole({
 
               <div className="relative w-full lg:w-80">
                 <Search
-                  className="w-4 h-4 text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2"
+                  className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2"
                   aria-hidden="true"
                 />
                 <input
@@ -1649,7 +1821,7 @@ export function AdminConsole({
                   value={bookingSearch}
                   onChange={(e) => setBookingSearch(e.target.value)}
                   placeholder="Search ref, rider, scooter, address..."
-                  className="w-full min-h-[42px] pl-9 pr-3 rounded-[10px] bg-[#141418] border border-white/12 text-xs text-[#F4F4F0] placeholder:text-[#71717A]"
+                  className="w-full min-h-[42px] pl-9 pr-3 rounded-[10px] input-inset text-xs"
                 />
               </div>
             </div>
@@ -1666,18 +1838,18 @@ export function AdminConsole({
                     setStatusFilter('all');
                     scrollToBookingBlock('upcoming');
                   }}
-                  className="rounded-[16px] bg-[#131318] border border-emerald-400/20 hover:border-emerald-400/45 p-4 text-left transition-colors cursor-pointer group"
+                  className="cockpit-panel rounded-[16px] border-emerald-500/25 hover:border-emerald-500/50 p-4 text-left transition-colors cursor-pointer group"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wide text-emerald-300 uppercase">
+                    <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wide text-emerald-700 dark:text-emerald-300 uppercase">
                       <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
                       Upcoming Jobs
                     </span>
-                    <span className="font-dot text-2xl font-extrabold text-white tabular-nums">
+                    <span className="font-dot text-2xl font-extrabold text-ink tabular-nums">
                       {searchGroupedBookings.upcoming.length}
                     </span>
                   </div>
-                  <p className="mt-1.5 font-mono text-[11px] text-[#A1A1AA] group-hover:text-[#D4D4D8]">
+                  <p className="mt-1.5 font-mono text-[11px] text-ink-muted group-hover:text-ink-secondary">
                     {searchGroupedBookings.upcomingBreakdown.pending} Pending ·{' '}
                     {searchGroupedBookings.upcomingBreakdown.contacted} Contacted ·{' '}
                     {searchGroupedBookings.upcomingBreakdown.confirmed} Confirmed
@@ -1690,18 +1862,18 @@ export function AdminConsole({
                     setStatusFilter('all');
                     scrollToBookingBlock('ongoing');
                   }}
-                  className="rounded-[16px] bg-[#131318] border border-amber-400/25 hover:border-amber-400/50 p-4 text-left transition-colors cursor-pointer group"
+                  className="cockpit-panel rounded-[16px] border-amber-500/30 hover:border-amber-500/55 p-4 text-left transition-colors cursor-pointer group"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wide text-amber-300 uppercase">
+                    <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wide text-amber-700 dark:text-amber-300 uppercase">
                       <Wrench className="w-3.5 h-3.5" aria-hidden="true" />
                       Current / Ongoing
                     </span>
-                    <span className="font-dot text-2xl font-extrabold text-white tabular-nums">
+                    <span className="font-dot text-2xl font-extrabold text-ink tabular-nums">
                       {searchGroupedBookings.ongoing.length}
                     </span>
                   </div>
-                  <p className="mt-1.5 font-mono text-[11px] text-[#A1A1AA] group-hover:text-[#D4D4D8]">
+                  <p className="mt-1.5 font-mono text-[11px] text-ink-muted group-hover:text-ink-secondary">
                     Active repairs in progress or awaiting parts
                   </p>
                 </button>
@@ -1712,18 +1884,18 @@ export function AdminConsole({
                     setStatusFilter('all');
                     scrollToBookingBlock('needs_reschedule');
                   }}
-                  className="rounded-[16px] bg-[#131318] border border-rose-400/25 hover:border-rose-400/50 p-4 text-left transition-colors cursor-pointer group"
+                  className="cockpit-panel rounded-[16px] border-rose-500/30 hover:border-rose-500/55 p-4 text-left transition-colors cursor-pointer group"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wide text-rose-300 uppercase">
+                    <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wide text-rose-700 dark:text-rose-300 uppercase">
                       <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
                       Needs Rescheduling
                     </span>
-                    <span className="font-dot text-2xl font-extrabold text-white tabular-nums">
+                    <span className="font-dot text-2xl font-extrabold text-ink tabular-nums">
                       {searchGroupedBookings.needsReschedule.length}
                     </span>
                   </div>
-                  <p className="mt-1.5 font-mono text-[11px] text-[#A1A1AA] group-hover:text-[#D4D4D8]">
+                  <p className="mt-1.5 font-mono text-[11px] text-ink-muted group-hover:text-ink-secondary">
                     Missed slots waiting on a new time or cancellation
                   </p>
                 </button>
@@ -1739,18 +1911,18 @@ export function AdminConsole({
                     setStatusFilter('all');
                     scrollToBookingBlock('completed');
                   }}
-                  className="rounded-[16px] bg-[#131318] border border-emerald-500/20 hover:border-emerald-400/45 p-4 text-left transition-colors cursor-pointer group"
+                  className="cockpit-panel rounded-[16px] border-emerald-500/25 hover:border-emerald-500/50 p-4 text-left transition-colors cursor-pointer group"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wide text-emerald-300 uppercase">
+                    <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wide text-emerald-700 dark:text-emerald-300 uppercase">
                       <Check className="w-3.5 h-3.5" aria-hidden="true" />
                       Completed Jobs
                     </span>
-                    <span className="font-dot text-2xl font-extrabold text-white tabular-nums">
+                    <span className="font-dot text-2xl font-extrabold text-ink tabular-nums">
                       {searchGroupedBookings.completed.length}
                     </span>
                   </div>
-                  <p className="mt-1.5 font-mono text-[11px] text-[#A1A1AA] group-hover:text-[#D4D4D8]">
+                  <p className="mt-1.5 font-mono text-[11px] text-ink-muted group-hover:text-ink-secondary">
                     Finished repairs closed under workmanship warranty
                   </p>
                 </button>
@@ -1761,18 +1933,18 @@ export function AdminConsole({
                     setStatusFilter('all');
                     scrollToBookingBlock('cancelled');
                   }}
-                  className="rounded-[16px] bg-[#131318] border border-white/12 hover:border-white/25 p-4 text-left transition-colors cursor-pointer group"
+                  className="cockpit-panel rounded-[16px] border-line hover:border-line-strong p-4 text-left transition-colors cursor-pointer group"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wide text-[#A1A1AA] uppercase">
+                    <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
                       <Archive className="w-3.5 h-3.5" aria-hidden="true" />
                       Cancelled Jobs
                     </span>
-                    <span className="font-dot text-2xl font-extrabold text-white tabular-nums">
+                    <span className="font-dot text-2xl font-extrabold text-ink tabular-nums">
                       {searchGroupedBookings.cancelled.length}
                     </span>
                   </div>
-                  <p className="mt-1.5 font-mono text-[11px] text-[#A1A1AA] group-hover:text-[#D4D4D8]">
+                  <p className="mt-1.5 font-mono text-[11px] text-ink-muted group-hover:text-ink-secondary">
                     Cancelled appointments with released time slots
                   </p>
                 </button>
@@ -1795,8 +1967,8 @@ export function AdminConsole({
                     onClick={() => setStatusFilter(status)}
                     className={`min-h-[34px] px-3 py-1 rounded-[10px] text-xs font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
                       statusFilter === status
-                        ? 'bg-[#E8452C] text-white'
-                        : 'bg-[#141418] text-[#A1A1AA] border border-white/10 hover:text-white'
+                        ? 'os-cta-glow'
+                        : 'os-glass-control text-ink-secondary hover:text-ink'
                     }`}
                   >
                     <span>
@@ -1808,7 +1980,7 @@ export function AdminConsole({
                     </span>
                     <span
                       className={`font-mono text-[10px] tabular-nums ${
-                        statusFilter === status ? 'text-white/85' : 'text-[#71717A]'
+                        statusFilter === status ? 'opacity-85' : 'text-ink-muted'
                       }`}
                     >
                       {count}
@@ -1819,20 +1991,24 @@ export function AdminConsole({
             </div>
 
             {!gmailToken && (
-              <div className="rounded-[14px] bg-[#141418] border border-white/12 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="text-xs text-[#D4D4D8]">
-                  <span className="font-semibold text-white">
+              <div className="surface-inset rounded-[14px] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="text-xs text-ink-secondary">
+                  <span className="font-semibold text-ink">
                     Auto-Emails (Confirm &amp; Reschedule):
                   </span>{' '}
                   Connect Gmail once per session so marking a booking{' '}
-                  <span className="text-emerald-300 font-semibold">Confirmed</span> emails both the
-                  customer and{' '}
-                  <span className="font-mono text-[#F4F4F0]">
+                  <span className="text-emerald-700 dark:text-emerald-300 font-semibold">
+                    Confirmed
+                  </span>{' '}
+                  emails both the customer and{' '}
+                  <span className="font-mono text-ink">
                     {resolveAdminCopyEmail(user.email, settings.email)}
                   </span>
                   , and{' '}
-                  <span className="text-rose-300 font-semibold">Needs Reschedule</span> emails a
-                  missed-appointment apology &amp; reschedule/cancel reminder.
+                  <span className="text-rose-700 dark:text-rose-300 font-semibold">
+                    Needs Reschedule
+                  </span>{' '}
+                  emails a missed-appointment apology &amp; reschedule/cancel reminder.
                 </div>
                 <GoogleSignInButton
                   onClick={handleConnectGmailOnBookings}
@@ -1846,18 +2022,18 @@ export function AdminConsole({
               <div
                 role="alert"
                 data-testid="admin-duplicate-conflicts-banner"
-                className="rounded-[18px] bg-[#241215] border border-[#E8452C]/55 p-5 space-y-4"
+                className="rounded-[18px] bg-rose-500/10 border border-rose-500/45 p-5 space-y-4"
               >
                 <div className="flex items-start gap-3">
                   <AlertTriangle
-                    className="w-5 h-5 text-[#FF8573] shrink-0 mt-0.5"
+                    className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
                   <div className="space-y-1">
-                    <h2 className="text-sm font-semibold text-white">
+                    <h2 className="text-sm font-semibold text-ink">
                       Duplicate Timeslot Conflict Detected ({duplicateConflicts.length})
                     </h2>
-                    <p className="text-xs text-[#E2E8F0] leading-relaxed">
+                    <p className="text-xs text-ink-secondary leading-relaxed">
                       Strict single-booking-per-slot rules are now enforced at the database level
                       and cannot be overridden. Reschedule or cancel one of the overlapping bookings
                       below to clear this existing conflict.
@@ -1869,19 +2045,19 @@ export function AdminConsole({
                   {duplicateConflicts.map((conflict) => (
                     <div
                       key={conflict.slotId}
-                      className="rounded-[12px] bg-[#140B0D] border border-[#E8452C]/30 p-3.5 space-y-2.5"
+                      className="surface-inset rounded-[12px] border border-rose-500/30 p-3.5 space-y-2.5"
                     >
-                      <div className="font-mono text-xs font-semibold text-[#FCA5A5]">
+                      <div className="font-mono text-xs font-semibold text-rose-700 dark:text-rose-300">
                         {formatBookingDate(conflict.bookingDate)} · {conflict.preferredWindow} (
                         {conflict.bookings.length} active bookings)
                       </div>
-                      <div className="divide-y divide-white/10">
+                      <div className="divide-y divide-line">
                         {conflict.bookings.map((cb) => (
                           <div
                             key={cb.id}
                             className="py-2 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-2 text-xs"
                           >
-                            <div className="text-[#F4F4F0]">
+                            <div className="text-ink">
                               <span className="font-mono font-semibold">{cb.referenceId}</span> ·{' '}
                               <span className="font-medium">{cb.riderName}</span> ({cb.scooterModel}
                               ) ·{' '}
@@ -1899,7 +2075,7 @@ export function AdminConsole({
                                   setEditingBooking({ ...cb });
                                   revealBookingInBookingsTab(cb);
                                 }}
-                                className="min-h-[32px] px-3 py-1 rounded-[8px] bg-[#F4F4F0] text-[#121214] hover:bg-white font-semibold cursor-pointer"
+                                className="min-h-[32px] px-3 py-1 rounded-[8px] os-glass-control font-semibold cursor-pointer"
                               >
                                 Reschedule
                               </button>
@@ -1907,7 +2083,7 @@ export function AdminConsole({
                                 type="button"
                                 disabled={updatingStatusId === cb.id}
                                 onClick={() => handleQuickStatusChange(cb, 'cancelled')}
-                                className="min-h-[32px] px-3 py-1 rounded-[8px] border border-[#E8452C]/50 text-[#FCA5A5] hover:bg-[#E8452C] hover:text-white font-semibold cursor-pointer disabled:opacity-50"
+                                className="min-h-[32px] px-3 py-1 rounded-[8px] border border-rose-500/45 text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white font-semibold cursor-pointer disabled:opacity-50"
                               >
                                 Cancel Booking
                               </button>
@@ -1924,24 +2100,24 @@ export function AdminConsole({
             {editingBooking && !filteredBookings.some((b) => b.id === editingBooking.id) && (
               <form
                 onSubmit={handleSaveBookingEdit}
-                className="rounded-[22px] bg-[#F4F4F0] text-[#121214] p-6 border border-black/15 space-y-5"
+                className="cockpit-panel rounded-[22px] text-ink p-6 space-y-5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
                   <div>
-                    <span className="font-mono text-xs text-[#52525B]">EDITING BOOKING</span>
-                    <h2 className="text-xl font-semibold">
+                    <span className="font-mono text-xs text-ink-muted">EDITING BOOKING</span>
+                    <h2 className="text-xl font-semibold text-ink">
                       {editingBooking.referenceId} · {editingBooking.riderName}
                     </h2>
                   </div>
                   <button
                     type="button"
                     onClick={() => setEditingBooking(null)}
-                    className="text-xs font-semibold text-[#52525B] hover:text-[#121214] cursor-pointer"
+                    className="text-xs font-semibold text-ink-muted hover:text-ink cursor-pointer"
                   >
                     Cancel
                   </button>
                 </div>
-                <p className="text-xs text-[#52525B]">
+                <p className="text-xs text-ink-secondary">
                   This booking is currently hidden by your active filter. Clear filters to view its
                   card, or save changes here.
                 </p>
@@ -1951,14 +2127,14 @@ export function AdminConsole({
                     onClick={() => {
                       revealBookingInBookingsTab(editingBooking);
                     }}
-                    className="min-h-[40px] px-4 py-2 rounded-[10px] border border-black/15 text-xs font-semibold cursor-pointer"
+                    className="min-h-[40px] px-4 py-2 rounded-[10px] os-glass-control text-xs font-semibold cursor-pointer"
                   >
                     Show Booking Card
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditingBooking(null)}
-                    className="min-h-[40px] px-4 py-2 rounded-[10px] bg-[#121214] text-white text-xs font-semibold cursor-pointer"
+                    className="min-h-[40px] px-4 py-2 rounded-[10px] os-cta-glow text-xs font-semibold cursor-pointer"
                   >
                     Close
                   </button>
@@ -1967,13 +2143,13 @@ export function AdminConsole({
             )}
 
             {filteredBookings.length === 0 ? (
-              <div className="rounded-[20px] bg-[#131316] border border-white/10 p-10 text-center space-y-3">
-                <p className="text-sm font-medium text-[#F4F4F0]">
+              <div className="cockpit-panel rounded-[20px] p-10 text-center space-y-3">
+                <p className="text-sm font-medium text-ink">
                   {bookingsSubTab === 'active'
                     ? 'No active bookings match this view.'
                     : 'No completed or cancelled bookings match this view.'}
                 </p>
-                <p className="text-xs text-[#A1A1AA]">
+                <p className="text-xs text-ink-muted">
                   {bookingsSubTab === 'active'
                     ? 'Upcoming, ongoing, and needs-reschedule appointments appear here in real time.'
                     : 'Finished and cancelled jobs move here automatically once closed.'}
@@ -1989,7 +2165,7 @@ export function AdminConsole({
                           bookingsSubTab === 'active' ? 'archive' : 'active',
                         )
                       }
-                      className="min-h-[38px] px-4 py-2 rounded-[10px] bg-[#F4F4F0] text-[#121214] hover:bg-white text-xs font-semibold cursor-pointer"
+                      className="min-h-[38px] px-4 py-2 rounded-[10px] os-glass-control text-xs font-semibold cursor-pointer"
                     >
                       View{' '}
                       {bookingsSubTab === 'active'
@@ -2001,9 +2177,9 @@ export function AdminConsole({
             ) : (
               <div className="space-y-4">
                 {/* Bulk Selection & Expand/Collapse Toolbar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-[#141418] border border-white/10 px-4 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] surface-inset px-4 py-2.5">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#D4D4D8] cursor-pointer pr-1">
+                    <label className="inline-flex items-center gap-2 text-xs font-semibold text-ink-secondary cursor-pointer pr-1">
                       <input
                         type="checkbox"
                         checked={
@@ -2038,7 +2214,7 @@ export function AdminConsole({
                                 toggleCollapseAllBlocks(prev, currentTabBlockKeys),
                               )
                             }
-                            className="min-h-[32px] px-2.5 py-1 rounded-[8px] border border-white/12 bg-[#1A1A22] hover:bg-white/10 text-xs font-semibold text-[#D4D4D8] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                            className="min-h-[32px] px-2.5 py-1 rounded-[8px] os-glass-control text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                           >
                             {allBlocksCollapsed ? (
                               <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2055,7 +2231,7 @@ export function AdminConsole({
                                 toggleExpandAllBookings(prev, visibleIds),
                               )
                             }
-                            className="min-h-[32px] px-2.5 py-1 rounded-[8px] border border-white/12 bg-[#1A1A22] hover:bg-white/10 text-xs font-semibold text-[#D4D4D8] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                            className="min-h-[32px] px-2.5 py-1 rounded-[8px] os-glass-control text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                           >
                             {allCardsExpanded ? (
                               <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2071,7 +2247,7 @@ export function AdminConsole({
 
                   {selectedBookingIds.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[11px] text-[#A1A1AA]">
+                      <span className="font-mono text-[11px] text-ink-muted">
                         {selectedBookingIds.length} SELECTED
                       </span>
                       {confirmBulkDeleteBookings ? (
@@ -2080,7 +2256,7 @@ export function AdminConsole({
                             type="button"
                             disabled={bulkDeletingBookings}
                             onClick={handleBulkDeleteBookings}
-                            className="min-h-[34px] px-3 py-1 rounded-[9px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                            className="min-h-[34px] px-3 py-1 rounded-[9px] bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
                           >
                             {bulkDeletingBookings
                               ? 'Deleting...'
@@ -2089,7 +2265,7 @@ export function AdminConsole({
                           <button
                             type="button"
                             onClick={() => setConfirmBulkDeleteBookings(false)}
-                            className="min-h-[34px] px-3 py-1 rounded-[9px] border border-white/15 text-xs text-[#A1A1AA] cursor-pointer"
+                            className="min-h-[34px] px-3 py-1 rounded-[9px] os-glass-control text-xs cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -2099,7 +2275,7 @@ export function AdminConsole({
                           <button
                             type="button"
                             onClick={() => setConfirmBulkDeleteBookings(true)}
-                            className="min-h-[34px] px-3 py-1 rounded-[9px] bg-[#E8452C]/15 border border-[#E8452C]/40 text-[#FCA5A5] hover:bg-[#E8452C] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                            className="min-h-[34px] px-3 py-1 rounded-[9px] bg-rose-500/12 border border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             Delete Selected ({selectedBookingIds.length})
@@ -2107,7 +2283,7 @@ export function AdminConsole({
                           <button
                             type="button"
                             onClick={() => setSelectedBookingIds([])}
-                            className="min-h-[34px] px-2.5 py-1 rounded-[9px] border border-white/15 text-xs text-[#A1A1AA] cursor-pointer"
+                            className="min-h-[34px] px-2.5 py-1 rounded-[9px] os-glass-control text-xs cursor-pointer"
                           >
                             Clear
                           </button>
@@ -2154,25 +2330,25 @@ export function AdminConsole({
                   );
                   const dateHeaderBarClass =
                     dateBadge.relativeTag === 'TODAY'
-                      ? 'bg-[#E8452C] text-white'
+                      ? 'os-cta-glow'
                       : dateBadge.relativeTag === 'TOMORROW'
                         ? 'bg-amber-400 text-[#121214]'
                         : dateBadge.relativeTag === 'PAST DUE'
                           ? 'bg-rose-500 text-white'
                           : dateBadge.hasExactDate
-                            ? 'bg-[#F4F4F0] text-[#121214]'
-                            : 'bg-amber-500/25 text-amber-200';
+                            ? 'bg-surface-raised text-ink border-b border-line'
+                            : 'bg-amber-500/20 text-amber-800 dark:text-amber-200';
                   return (
                     <div key={b.id} id={`booking-card-${b.id}`} className="space-y-3">
                       <article
                         data-testid={`booking-card-${b.id}`}
                         data-expanded={isExpanded ? 'true' : 'false'}
-                        className={`rounded-[18px] bg-[#131316] border transition-colors overflow-hidden ${
+                        className={`cockpit-panel rounded-[18px] transition-colors overflow-hidden ${
                           isEditingThis || isSelected
-                            ? 'border-[#E8452C]/65'
+                            ? 'border-accent/65'
                             : dateBadge.relativeTag === 'TODAY'
-                              ? 'border-[#E8452C]/45'
-                              : 'border-white/10'
+                              ? 'border-accent/45'
+                              : ''
                         }`}
                       >
                         {/* Always-Visible Compact Summary Header with Super-Obvious Date Tile */}
@@ -2202,10 +2378,10 @@ export function AdminConsole({
                               <div
                                 className={`w-[74px] sm:w-[82px] shrink-0 rounded-[12px] overflow-hidden border text-center shadow-sm ${
                                   dateBadge.relativeTag === 'TODAY'
-                                    ? 'border-[#E8452C] bg-[#1C1214]'
+                                    ? 'border-accent bg-accent/10'
                                     : dateBadge.relativeTag === 'PAST DUE'
-                                      ? 'border-rose-500/60 bg-[#1B1115]'
-                                      : 'border-white/15 bg-[#1A1A22]'
+                                      ? 'border-rose-500/60 bg-rose-500/10'
+                                      : 'border-line surface-inset'
                                 }`}
                               >
                                 <div
@@ -2216,18 +2392,18 @@ export function AdminConsole({
                                     : dateBadge.monthShort}
                                 </div>
                                 <div className="py-1.5 px-1">
-                                  <div className="font-dot text-2xl sm:text-[26px] leading-none font-extrabold text-white tabular-nums">
+                                  <div className="font-dot text-2xl sm:text-[26px] leading-none font-extrabold text-ink tabular-nums">
                                     {dateBadge.dayNumber}
                                   </div>
-                                  <div className="font-mono text-[9px] font-semibold tracking-wider mt-1 uppercase text-[#A1A1AA]">
+                                  <div className="font-mono text-[9px] font-semibold tracking-wider mt-1 uppercase text-ink-muted">
                                     {dateBadge.relativeTag ? (
                                       <span
                                         className={
                                           dateBadge.relativeTag === 'TODAY'
-                                            ? 'text-[#FF8573]'
+                                            ? 'text-accent-soft'
                                             : dateBadge.relativeTag === 'TOMORROW'
-                                              ? 'text-amber-300'
-                                              : 'text-rose-300'
+                                              ? 'text-amber-600 dark:text-amber-300'
+                                              : 'text-rose-600 dark:text-rose-300'
                                         }
                                       >
                                         {dateBadge.relativeTag}
@@ -2244,38 +2420,38 @@ export function AdminConsole({
                               {/* High-Contrast Date + Time + Rider Summary */}
                               <div className="min-w-0 flex-1 space-y-1">
                                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                                  <span className="text-sm sm:text-base font-bold text-white tracking-tight">
+                                  <span className="text-sm sm:text-base font-bold text-ink tracking-tight">
                                     {dateBadge.fullDateLabel}
                                   </span>
-                                  <span className="font-mono text-xs sm:text-[13px] font-semibold text-[#FDE68A] bg-amber-400/12 border border-amber-400/30 px-2 py-0.5 rounded-[6px] tabular-nums">
+                                  <span className="font-mono text-xs sm:text-[13px] font-semibold text-amber-800 dark:text-amber-200 bg-amber-500/12 border border-amber-500/30 px-2 py-0.5 rounded-[6px] tabular-nums">
                                     {b.preferredWindow}
                                   </span>
                                   {dateBadge.relativeTag && (
                                     <span
                                       className={`font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded-[6px] ${
                                         dateBadge.relativeTag === 'TODAY'
-                                          ? 'bg-[#E8452C] text-white'
+                                          ? 'os-cta-glow'
                                           : dateBadge.relativeTag === 'TOMORROW'
                                             ? 'bg-amber-400 text-[#121214]'
-                                            : 'bg-rose-500/25 text-rose-200 border border-rose-400/50'
+                                            : 'bg-rose-500/20 text-rose-800 dark:text-rose-200 border border-rose-500/45'
                                       }`}
                                     >
                                       {dateBadge.relativeTag}
                                     </span>
                                   )}
                                   {conflictBookingIds.has(b.id) && (
-                                    <span className="font-mono text-[10px] px-2 py-0.5 rounded-[6px] bg-[#E8452C]/25 border border-[#E8452C]/60 text-[#FCA5A5] font-semibold">
+                                    <span className="font-mono text-[10px] px-2 py-0.5 rounded-[6px] bg-rose-500/15 border border-rose-500/50 text-rose-700 dark:text-rose-300 font-semibold">
                                       DUPLICATE SLOT CONFLICT
                                     </span>
                                   )}
                                 </div>
 
-                                <div className="text-sm sm:text-base font-semibold text-[#E4E4E7] group-hover:text-white transition-colors truncate">
+                                <div className="text-sm sm:text-base font-semibold text-ink-secondary group-hover:text-ink transition-colors truncate">
                                   {b.riderName} · {b.scooterModel}
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-[#A1A1AA]">
-                                  <span className="text-[#F4F4F0] font-semibold">
+                                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-ink-muted">
+                                  <span className="text-ink font-semibold">
                                     {b.referenceId}
                                   </span>
                                   <span
@@ -2287,16 +2463,16 @@ export function AdminConsole({
                                     />
                                     {STATUS_LABELS[b.status].toUpperCase()}
                                   </span>
-                                  <span className="text-[#F4F4F0] tabular-nums">
+                                  <span className="text-ink tabular-nums">
                                     {b.estimatedLaborLabel}
                                   </span>
                                   {sentLabel && (
-                                    <span className="text-emerald-400">
+                                    <span className="text-emerald-600 dark:text-emerald-400">
                                       · CONFIRMED {sentLabel.toUpperCase()}
                                     </span>
                                   )}
                                   {!isExpanded && b.serviceTitles.length > 0 && (
-                                    <span className="truncate max-w-[260px] text-[#A1A1AA]">
+                                    <span className="truncate max-w-[260px] text-ink-muted">
                                       · {b.serviceTitles.join(', ')}
                                     </span>
                                   )}
@@ -2317,7 +2493,7 @@ export function AdminConsole({
                               onChange={(e) =>
                                 handleQuickStatusChange(b, e.target.value as BookingStatus)
                               }
-                              className="min-h-[38px] px-3 py-1.5 rounded-[10px] bg-[#1C1C22] border border-white/15 text-[#F4F4F0] text-xs font-semibold cursor-pointer disabled:opacity-50"
+                              className="min-h-[38px] px-3 py-1.5 rounded-[10px] input-inset text-xs font-semibold cursor-pointer disabled:opacity-50"
                             >
                               {BOOKING_STATUSES.map((st) => (
                                 <option key={st} value={st}>
@@ -2340,7 +2516,7 @@ export function AdminConsole({
                                   toggleExpandedBookingId(prev, b.id),
                                 )
                               }
-                              className="min-h-[38px] px-3 py-1.5 rounded-[10px] border border-white/15 bg-[#191920] hover:bg-white/10 text-xs font-semibold text-[#F4F4F0] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                              className="min-h-[38px] px-3 py-1.5 rounded-[10px] os-glass-control text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                             >
                               {isExpanded ? (
                                 <>
@@ -2361,18 +2537,18 @@ export function AdminConsole({
                         {isExpanded && (
                           <div
                             id={`booking-details-${b.id}`}
-                            className="border-t border-white/10 bg-[#0F0F13]/85 px-4 sm:px-5 py-4 space-y-4"
+                            className="border-t border-line surface-inset rounded-none border-x-0 border-b-0 px-4 sm:px-5 py-4 space-y-4"
                           >
-                            <div className="text-xs text-[#A1A1AA] space-y-1">
-                              <p className="text-[#E4E4E7]">
+                            <div className="text-xs text-ink-muted space-y-1">
+                              <p className="text-ink">
                                 {b.contactPhone} · {b.contactEmail} · {b.address}
                               </p>
-                              <p className="text-[#D4D4D8]">
+                              <p className="text-ink-secondary">
                                 Services: {b.serviceTitles.join(', ')}
                               </p>
-                              {b.notes && <p className="text-[#A1A1AA]">Rider note: {b.notes}</p>}
+                              {b.notes && <p className="text-ink-muted">Rider note: {b.notes}</p>}
                               {b.adminNotes && (
-                                <p className="text-[#4A82E8] whitespace-pre-line">
+                                <p className="text-sky-600 dark:text-sky-400 whitespace-pre-line">
                                   Mechanic note: {b.adminNotes}
                                 </p>
                               )}
@@ -2388,14 +2564,14 @@ export function AdminConsole({
                                 const isCurrent = b.status === step;
                                 const activeClasses =
                                   step === 'contacted'
-                                    ? 'bg-sky-500/20 text-sky-300 border-sky-400/50'
+                                    ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/45'
                                     : step === 'confirmed'
-                                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50'
+                                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/45'
                                       : step === 'ongoing'
-                                        ? 'bg-amber-500/20 text-amber-200 border-amber-400/50'
+                                        ? 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-500/45'
                                         : step === 'completed'
-                                          ? 'bg-white/15 text-[#F4F4F0] border-white/35'
-                                          : 'bg-[#E8452C]/22 text-[#FCA5A5] border-[#E8452C]/55';
+                                          ? 'bg-surface-raised text-ink border-line-strong'
+                                          : 'bg-accent/15 text-accent-soft border-accent/50';
                                 return (
                                   <button
                                     key={step}
@@ -2406,14 +2582,14 @@ export function AdminConsole({
                                     className={`min-h-[30px] px-2.5 py-0.5 rounded-[7px] border font-mono text-[11px] font-semibold transition-colors inline-flex items-center gap-1.5 ${
                                       isCurrent
                                         ? `${activeClasses} cursor-default`
-                                        : 'bg-[#191920] border-white/10 text-[#A1A1AA] hover:text-white hover:border-white/30 cursor-pointer disabled:opacity-50'
+                                        : 'bg-surface border-line text-ink-muted hover:text-ink hover:border-line-strong cursor-pointer disabled:opacity-50'
                                     }`}
                                   >
                                     <span
                                       className={`w-1.5 h-1.5 rounded-full ${
                                         isCurrent
                                           ? BOOKING_STATUS_META[step].dotColorClass
-                                          : 'bg-white/25'
+                                          : 'bg-ink-muted/40'
                                       }`}
                                       aria-hidden="true"
                                     />
@@ -2428,8 +2604,8 @@ export function AdminConsole({
                                 onClick={() => handleQuickStatusChange(b, 'needs_reschedule')}
                                 className={`min-h-[30px] px-2.5 py-0.5 rounded-[7px] border font-mono text-[11px] font-semibold transition-colors inline-flex items-center gap-1.5 ${
                                   b.status === 'needs_reschedule'
-                                    ? 'bg-rose-500/20 text-rose-200 border-rose-400/55 cursor-default'
-                                    : 'bg-[#191920] border-rose-400/25 text-rose-300/85 hover:text-rose-100 hover:border-rose-400/60 cursor-pointer disabled:opacity-50'
+                                    ? 'bg-rose-500/15 text-rose-700 dark:text-rose-200 border-rose-500/50 cursor-default'
+                                    : 'bg-surface border-rose-500/30 text-rose-700 dark:text-rose-300 hover:border-rose-500/60 cursor-pointer disabled:opacity-50'
                                 }`}
                               >
                                 <CalendarClock className="w-3 h-3" aria-hidden="true" />
@@ -2438,7 +2614,7 @@ export function AdminConsole({
                             </div>
 
                             {/* Full Action Buttons Row */}
-                            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/8">
+                            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-line">
                               {/* Send Confirmation Button */}
                               <button
                                 type="button"
@@ -2449,10 +2625,10 @@ export function AdminConsole({
                                 }}
                                 className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                                   isConfirmOpen
-                                    ? 'bg-white text-[#121214]'
+                                    ? 'os-glass-control-active text-ink'
                                     : b.status === 'pending' || !b.confirmationSentAt
-                                      ? 'bg-[#E8452C] hover:bg-[#D53A22] text-white'
-                                      : 'border border-white/15 text-[#F4F4F0] hover:bg-white/10'
+                                      ? 'os-cta-glow'
+                                      : 'os-glass-control'
                                 }`}
                               >
                                 <Send className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2473,8 +2649,8 @@ export function AdminConsole({
                                 }}
                                 className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                                   isMessagesOpen
-                                    ? 'bg-white text-[#121214]'
-                                    : 'border border-white/15 text-[#F4F4F0] hover:bg-white/10'
+                                    ? 'os-glass-control-active text-ink'
+                                    : 'os-glass-control'
                                 }`}
                               >
                                 <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2488,10 +2664,10 @@ export function AdminConsole({
                                   setPendingTaskBooking(b);
                                   setActiveTab('tasks');
                                 }}
-                                className="min-h-[38px] px-3.5 py-1.5 rounded-[10px] border border-white/15 text-[#F4F4F0] hover:bg-white/10 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                                className="min-h-[38px] px-3.5 py-1.5 rounded-[10px] os-glass-control text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                               >
                                 <CheckSquare
-                                  className="w-3.5 h-3.5 text-[#E8452C]"
+                                  className="w-3.5 h-3.5 text-accent-soft"
                                   aria-hidden="true"
                                 />
                                 Add to Tasks
@@ -2504,10 +2680,10 @@ export function AdminConsole({
                                   setPendingCalendarBooking(b);
                                   setActiveTab('calendar');
                                 }}
-                                className="min-h-[38px] px-3.5 py-1.5 rounded-[10px] border border-white/15 text-[#F4F4F0] hover:bg-white/10 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                                className="min-h-[38px] px-3.5 py-1.5 rounded-[10px] os-glass-control text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                               >
                                 <CalendarPlus
-                                  className="w-3.5 h-3.5 text-[#E8452C]"
+                                  className="w-3.5 h-3.5 text-accent-soft"
                                   aria-hidden="true"
                                 />
                                 Add to Calendar
@@ -2523,8 +2699,8 @@ export function AdminConsole({
                                 }}
                                 className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold cursor-pointer transition-colors ${
                                   isEditingThis
-                                    ? 'bg-white text-[#121214] ring-2 ring-[#E8452C]/50'
-                                    : 'bg-[#F4F4F0] text-[#121214] hover:bg-white'
+                                    ? 'os-glass-control-active text-ink ring-2 ring-accent/45'
+                                    : 'os-glass-control'
                                 }`}
                               >
                                 {isEditingThis ? 'Close Editor' : 'Edit Details'}
@@ -2535,14 +2711,14 @@ export function AdminConsole({
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteBooking(b.id)}
-                                    className="min-h-[38px] px-3 py-1.5 rounded-[10px] bg-[#E8452C] text-white text-xs font-semibold cursor-pointer"
+                                    className="min-h-[38px] px-3 py-1.5 rounded-[10px] bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
                                   >
                                     Confirm Delete
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setConfirmDeleteBookingId(null)}
-                                    className="min-h-[38px] px-2.5 py-1.5 rounded-[10px] border border-white/15 text-xs text-[#A1A1AA] cursor-pointer"
+                                    className="min-h-[38px] px-2.5 py-1.5 rounded-[10px] os-glass-control text-xs cursor-pointer"
                                   >
                                     Cancel
                                   </button>
@@ -2552,7 +2728,7 @@ export function AdminConsole({
                                   type="button"
                                   aria-label={`Delete booking ${b.referenceId}`}
                                   onClick={() => setConfirmDeleteBookingId(b.id)}
-                                  className="min-h-[38px] min-w-[38px] ml-auto inline-flex items-center justify-center rounded-[10px] border border-white/15 text-[#A1A1AA] hover:text-[#E8452C] hover:border-[#E8452C] cursor-pointer"
+                                  className="min-h-[38px] min-w-[38px] ml-auto inline-flex items-center justify-center rounded-[10px] os-glass-control text-ink-muted hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
                                 >
                                   <Trash2 className="w-4 h-4" aria-hidden="true" />
                                 </button>
@@ -2565,21 +2741,21 @@ export function AdminConsole({
                       {isEditingThis && editingBooking && (
                         <form
                           onSubmit={handleSaveBookingEdit}
-                          className="rounded-[20px] bg-[#F4F4F0] text-[#121214] p-5 sm:p-6 border border-black/15 space-y-5"
+                          className="cockpit-panel rounded-[20px] text-ink p-5 sm:p-6 space-y-5"
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-3">
+                          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
                             <div>
-                              <span className="font-mono text-xs text-[#52525B]">
+                              <span className="font-mono text-xs text-ink-muted">
                                 EDITING BOOKING
                               </span>
-                              <h2 className="text-lg font-semibold">
+                              <h2 className="text-lg font-semibold text-ink">
                                 {editingBooking.referenceId} · {editingBooking.riderName}
                               </h2>
                             </div>
                             <button
                               type="button"
                               onClick={() => setEditingBooking(null)}
-                              className="text-xs font-semibold text-[#52525B] hover:text-[#121214] cursor-pointer"
+                              className="text-xs font-semibold text-ink-muted hover:text-ink cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -2599,7 +2775,7 @@ export function AdminConsole({
                                     status: e.target.value as BookingStatus,
                                   })
                                 }
-                                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                               >
                                 {BOOKING_STATUSES.map((st) => (
                                   <option key={st} value={st}>
@@ -2631,7 +2807,7 @@ export function AdminConsole({
                                     preferredDay: derivedDay ?? editingBooking.preferredDay,
                                   });
                                 }}
-                                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm tabular-nums"
+                                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm tabular-nums"
                               />
                             </div>
 
@@ -2648,7 +2824,7 @@ export function AdminConsole({
                                     preferredDay: e.target.value as OperatingDay,
                                   })
                                 }
-                                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                               >
                                 {ALL_WEEKDAYS.map((day) => (
                                   <option key={day} value={day}>
@@ -2671,7 +2847,7 @@ export function AdminConsole({
                                     preferredWindow: e.target.value as TimeWindow,
                                   })
                                 }
-                                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                               >
                                 {Array.from(
                                   new Set([
@@ -2718,7 +2894,7 @@ export function AdminConsole({
                                     estimatedLaborLabel: e.target.value,
                                   })
                                 }
-                                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                               />
                             </div>
                           </div>
@@ -2741,7 +2917,7 @@ export function AdminConsole({
                                     contactEmail: e.target.value,
                                   })
                                 }
-                                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                               />
                             </div>
 
@@ -2762,7 +2938,7 @@ export function AdminConsole({
                                     contactPhone: e.target.value,
                                   })
                                 }
-                                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                               />
                             </div>
 
@@ -2780,7 +2956,7 @@ export function AdminConsole({
                                 onChange={(e) =>
                                   setEditingBooking({ ...editingBooking, address: e.target.value })
                                 }
-                                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                               />
                             </div>
 
@@ -2801,7 +2977,7 @@ export function AdminConsole({
                                     scooterModel: e.target.value,
                                   })
                                 }
-                                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                               />
                             </div>
                           </div>
@@ -2825,14 +3001,14 @@ export function AdminConsole({
                                   })
                                 }
                                 placeholder="Private parts cost, torque specs, diagnostic findings..."
-                                className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                                className="w-full p-3 rounded-[10px] input-inset text-sm"
                               />
                             </div>
 
                             <div className="space-y-1">
                               <label
                                 htmlFor={`edit-customer-update-${b.id}`}
-                                className="text-xs font-semibold text-[#C82A14]"
+                                className="text-xs font-semibold text-accent-soft"
                               >
                                 Post Scooter Repair Update to Customer (Optional — Live in My
                                 Account)
@@ -2844,7 +3020,7 @@ export function AdminConsole({
                                 value={editCustomerUpdate}
                                 onChange={(e) => setEditCustomerUpdate(e.target.value)}
                                 placeholder="e.g. Replaced rear inner tube, adjusted rear brake caliper, waiting on replacement throttle..."
-                                className="w-full p-3 rounded-[10px] bg-white border border-[#E8452C]/35 text-sm"
+                                className="w-full p-3 rounded-[10px] input-inset border-accent/40 text-sm"
                               />
                             </div>
                           </div>
@@ -2852,7 +3028,7 @@ export function AdminConsole({
                           {editSlotConflict && (
                             <p
                               role="alert"
-                              className="rounded-[10px] bg-[#FEE2E2] border border-[#DC2626]/40 px-3.5 py-2.5 text-xs font-medium text-[#991B1B]"
+                              className="rounded-[10px] bg-rose-500/12 border border-rose-500/40 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-300"
                             >
                               This date and arrival window is already reserved by another active
                               booking. Pick an open date or time window (or set status to Cancelled
@@ -2867,14 +3043,14 @@ export function AdminConsole({
                                 setEditingBooking(null);
                                 setEditCustomerUpdate('');
                               }}
-                              className="min-h-[40px] px-4 py-2 rounded-[10px] border border-black/15 text-xs font-semibold cursor-pointer"
+                              className="min-h-[40px] px-4 py-2 rounded-[10px] os-glass-control text-xs font-semibold cursor-pointer"
                             >
                               Cancel
                             </button>
                             <button
                               type="submit"
                               disabled={savingBooking || editSlotConflict}
-                              className="min-h-[40px] px-5 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+                              className="min-h-[40px] px-5 py-2 rounded-[10px] os-cta-glow disabled:opacity-50 disabled:cursor-not-allowed text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
                             >
                               <Save className="w-3.5 h-3.5" aria-hidden="true" />
                               {savingBooking
@@ -2974,7 +3150,7 @@ export function AdminConsole({
                         id={`booking-block-${blockKey}`}
                         aria-label={title}
                         data-testid={`booking-block-${blockKey}`}
-                        className={`rounded-[20px] bg-[#101014] border overflow-hidden scroll-mt-6 ${borderClass}`}
+                        className={`cockpit-panel rounded-[20px] overflow-hidden scroll-mt-6 ${borderClass}`}
                       >
                         <div
                           className={`flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3.5 ${headerBgClass}`}
@@ -2990,7 +3166,7 @@ export function AdminConsole({
                             }
                             className="flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer group"
                           >
-                            <span className="shrink-0 text-[#A1A1AA] group-hover:text-white transition-colors">
+                            <span className="shrink-0 text-ink-muted group-hover:text-ink transition-colors">
                               {isBlockOpen ? (
                                 <ChevronDown className="w-4 h-4" aria-hidden="true" />
                               ) : (
@@ -3004,7 +3180,7 @@ export function AdminConsole({
                             </span>
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <h2 className="text-sm sm:text-base font-semibold text-[#F4F4F0] tracking-tight">
+                                <h2 className="text-sm sm:text-base font-semibold text-ink tracking-tight">
                                   {title}
                                 </h2>
                                 <span
@@ -3013,7 +3189,7 @@ export function AdminConsole({
                                   {items.length}
                                 </span>
                               </div>
-                              <p className="font-mono text-[11px] text-[#A1A1AA] truncate">
+                              <p className="font-mono text-[11px] text-ink-muted truncate">
                                 {subtitle}
                               </p>
                             </div>
@@ -3028,7 +3204,7 @@ export function AdminConsole({
                                     toggleExpandAllBookings(prev, blockBookingIds),
                                   )
                                 }
-                                className="min-h-[30px] px-2.5 py-1 rounded-[8px] border border-white/12 bg-black/25 hover:bg-white/10 text-[11px] font-semibold text-[#D4D4D8] hover:text-white transition-colors cursor-pointer"
+                                className="min-h-[30px] px-2.5 py-1 rounded-[8px] os-glass-control text-[11px] font-semibold transition-colors cursor-pointer"
                               >
                                 {allBlockCardsExpanded ? 'Collapse Cards' : 'Expand Cards'}
                               </button>
@@ -3042,7 +3218,7 @@ export function AdminConsole({
                                   toggleCollapsedBlockKey(prev, blockKey),
                                 )
                               }
-                              className="min-h-[30px] px-2.5 py-1 rounded-[8px] border border-white/12 bg-black/25 hover:bg-white/10 font-mono text-[11px] font-semibold text-[#F4F4F0] transition-colors cursor-pointer"
+                              className="min-h-[30px] px-2.5 py-1 rounded-[8px] os-glass-control font-mono text-[11px] font-semibold transition-colors cursor-pointer"
                             >
                               {isBlockOpen ? 'Hide' : 'Show'}
                             </button>
@@ -3052,12 +3228,12 @@ export function AdminConsole({
                         {isBlockOpen && (
                           <div
                             id={blockPanelId}
-                            className="border-t border-white/10 p-3.5 sm:p-4 space-y-3 bg-[#0C0C0F]/65"
+                            className="border-t border-line p-3.5 sm:p-4 space-y-3 surface-inset rounded-none border-x-0 border-b-0"
                           >
                             {items.length > 0 ? (
                               items.map(renderBookingCard)
                             ) : (
-                              <p className="py-4 text-center text-xs text-[#71717A]">{emptyText}</p>
+                              <p className="py-4 text-center text-xs text-ink-muted">{emptyText}</p>
                             )}
                           </div>
                         )}
@@ -3084,12 +3260,12 @@ export function AdminConsole({
                             subtitle: `${groupedVisibleBookings.upcomingBreakdown.pending} Pending · ${groupedVisibleBookings.upcomingBreakdown.contacted} Contacted · ${groupedVisibleBookings.upcomingBreakdown.confirmed} Confirmed · Soonest date first`,
                             emptyText: 'No upcoming jobs scheduled right now.',
                             items: groupedVisibleBookings.upcoming,
-                            borderClass: 'border-emerald-400/25',
+                            borderClass: 'border-emerald-500/30',
                             headerBgClass: 'bg-emerald-500/[0.06]',
                             iconBadgeClass:
-                              'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30',
+                              'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30',
                             countBadgeClass:
-                              'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30',
+                              'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-500/30',
                             icon: <Calendar className="w-4 h-4" aria-hidden="true" />,
                           })}
 
@@ -3100,12 +3276,12 @@ export function AdminConsole({
                             subtitle: 'Active repairs in progress, awaiting parts, or multi-visit follow-ups',
                             emptyText: 'No current or ongoing jobs right now.',
                             items: groupedVisibleBookings.ongoing,
-                            borderClass: 'border-amber-400/30',
+                            borderClass: 'border-amber-500/35',
                             headerBgClass: 'bg-amber-500/[0.07]',
                             iconBadgeClass:
-                              'bg-amber-500/15 text-amber-300 border border-amber-400/35',
+                              'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35',
                             countBadgeClass:
-                              'bg-amber-500/20 text-amber-200 border border-amber-400/35',
+                              'bg-amber-500/15 text-amber-800 dark:text-amber-200 border border-amber-500/35',
                             icon: <Wrench className="w-4 h-4" aria-hidden="true" />,
                           })}
 
@@ -3116,12 +3292,12 @@ export function AdminConsole({
                             subtitle: 'Missed appointments waiting for a new time slot or cancellation',
                             emptyText: 'No appointments need rescheduling right now.',
                             items: groupedVisibleBookings.needsReschedule,
-                            borderClass: 'border-rose-400/30',
+                            borderClass: 'border-rose-500/35',
                             headerBgClass: 'bg-rose-500/[0.07]',
                             iconBadgeClass:
-                              'bg-rose-500/15 text-rose-300 border border-rose-400/35',
+                              'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/35',
                             countBadgeClass:
-                              'bg-rose-500/20 text-rose-200 border border-rose-400/35',
+                              'bg-rose-500/15 text-rose-800 dark:text-rose-200 border border-rose-500/35',
                             icon: <CalendarClock className="w-4 h-4" aria-hidden="true" />,
                           })}
                       </div>
@@ -3143,12 +3319,12 @@ export function AdminConsole({
                           subtitle: 'Finished repairs closed under workmanship warranty · Most recent first',
                           emptyText: 'No completed jobs yet.',
                           items: groupedVisibleBookings.completed,
-                          borderClass: 'border-emerald-500/20',
+                          borderClass: 'border-emerald-500/25',
                           headerBgClass: 'bg-emerald-500/[0.04]',
                           iconBadgeClass:
-                            'bg-emerald-500/15 text-emerald-300 border border-emerald-400/25',
+                            'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25',
                           countBadgeClass:
-                            'bg-emerald-500/15 text-emerald-200 border border-emerald-400/25',
+                            'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-500/25',
                           icon: <Check className="w-4 h-4" aria-hidden="true" />,
                         })}
 
@@ -3159,10 +3335,10 @@ export function AdminConsole({
                           subtitle: 'Cancelled requests with released calendar slots · Most recent first',
                           emptyText: 'No cancelled jobs.',
                           items: groupedVisibleBookings.cancelled,
-                          borderClass: 'border-white/12',
-                          headerBgClass: 'bg-white/[0.02]',
-                          iconBadgeClass: 'bg-white/8 text-[#A1A1AA] border border-white/15',
-                          countBadgeClass: 'bg-white/10 text-[#D4D4D8] border border-white/15',
+                          borderClass: 'border-line',
+                          headerBgClass: 'bg-surface-raised/50',
+                          iconBadgeClass: 'surface-inset text-ink-muted',
+                          countBadgeClass: 'surface-inset text-ink-secondary',
                           icon: <Archive className="w-4 h-4" aria-hidden="true" />,
                         })}
                     </div>
@@ -3241,7 +3417,7 @@ export function AdminConsole({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="relative w-full sm:w-80">
                 <Search
-                  className="w-4 h-4 text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2"
+                  className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2"
                   aria-hidden="true"
                 />
                 <input
@@ -3250,14 +3426,14 @@ export function AdminConsole({
                   value={customerSearch}
                   onChange={(e) => setCustomerSearch(e.target.value)}
                   placeholder="Search rider name, email, scooter..."
-                  className="w-full min-h-[40px] pl-9 pr-3 rounded-[10px] bg-[#141418] border border-white/12 text-xs text-[#F4F4F0] placeholder:text-[#71717A]"
+                  className="w-full min-h-[40px] pl-9 pr-3 rounded-[10px] input-inset text-xs"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={handleCreateNewCustomer}
-                className="min-h-[40px] px-4 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs font-semibold inline-flex items-center gap-2 self-start sm:self-auto cursor-pointer"
+                className="min-h-[40px] px-4 py-2 rounded-[10px] os-cta-glow text-xs font-semibold inline-flex items-center gap-2 self-start sm:self-auto cursor-pointer"
               >
                 <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                 Add Customer Profile
@@ -3267,17 +3443,19 @@ export function AdminConsole({
             {editingCustomer && editingCustomerKey === '__new__' && (
               <form
                 onSubmit={handleSaveCustomer}
-                className="rounded-[22px] bg-[#F4F4F0] text-[#121214] p-6 border border-black/15 space-y-4"
+                className="cockpit-panel rounded-[22px] text-ink p-6 space-y-4"
               >
-                <div className="flex items-center justify-between border-b border-black/10 pb-3">
-                  <h2 className="text-lg font-semibold">New Customer Equipment & Contact Profile</h2>
+                <div className="flex items-center justify-between border-b border-line pb-3">
+                  <h2 className="text-lg font-semibold text-ink">
+                    New Customer Equipment &amp; Contact Profile
+                  </h2>
                   <button
                     type="button"
                     onClick={() => {
                       setEditingCustomer(null);
                       setEditingCustomerKey(null);
                     }}
-                    className="text-xs font-semibold text-[#52525B] cursor-pointer"
+                    className="text-xs font-semibold text-ink-muted hover:text-ink cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -3296,7 +3474,7 @@ export function AdminConsole({
                       onChange={(e) =>
                         setEditingCustomer({ ...editingCustomer, name: e.target.value })
                       }
-                      className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                      className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -3311,7 +3489,7 @@ export function AdminConsole({
                       onChange={(e) =>
                         setEditingCustomer({ ...editingCustomer, email: e.target.value })
                       }
-                      className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                      className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -3326,7 +3504,7 @@ export function AdminConsole({
                       onChange={(e) =>
                         setEditingCustomer({ ...editingCustomer, phone: e.target.value })
                       }
-                      className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                      className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                     />
                   </div>
                 </div>
@@ -3343,7 +3521,7 @@ export function AdminConsole({
                       onChange={(e) =>
                         setEditingCustomer({ ...editingCustomer, address: e.target.value })
                       }
-                      className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                      className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -3357,7 +3535,7 @@ export function AdminConsole({
                       onChange={(e) =>
                         setEditingCustomer({ ...editingCustomer, scooterModel: e.target.value })
                       }
-                      className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                      className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                     />
                   </div>
                   <div className="space-y-1">
@@ -3371,14 +3549,14 @@ export function AdminConsole({
                       onChange={(e) =>
                         setEditingCustomer({ ...editingCustomer, serialNumber: e.target.value })
                       }
-                      className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                      className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
                   <label htmlFor="cust-new-notes" className="text-xs font-semibold">
-                    Mechanic Service History & Notes
+                    Mechanic Service History &amp; Notes
                   </label>
                   <textarea
                     id="cust-new-notes"
@@ -3387,7 +3565,7 @@ export function AdminConsole({
                     onChange={(e) =>
                       setEditingCustomer({ ...editingCustomer, mechanicNotes: e.target.value })
                     }
-                    className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                    className="w-full p-3 rounded-[10px] input-inset text-sm"
                   />
                 </div>
 
@@ -3398,14 +3576,14 @@ export function AdminConsole({
                       setEditingCustomer(null);
                       setEditingCustomerKey(null);
                     }}
-                    className="min-h-[40px] px-4 py-2 rounded-[10px] border border-black/15 text-xs font-semibold cursor-pointer"
+                    className="min-h-[40px] px-4 py-2 rounded-[10px] os-glass-control text-xs font-semibold cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={savingCustomer}
-                    className="min-h-[40px] px-5 py-2 rounded-[10px] bg-[#E8452C] text-white text-xs font-semibold cursor-pointer"
+                    className="min-h-[40px] px-5 py-2 rounded-[10px] os-cta-glow text-xs font-semibold cursor-pointer"
                   >
                     {savingCustomer ? 'Saving...' : 'Save Customer Profile'}
                   </button>
@@ -3414,15 +3592,15 @@ export function AdminConsole({
             )}
 
             {aggregatedCustomers.length === 0 ? (
-              <div className="rounded-[20px] bg-[#131316] border border-white/10 p-10 text-center text-sm text-[#A1A1AA]">
+              <div className="cockpit-panel rounded-[20px] p-10 text-center text-sm text-ink-muted">
                 No customer records yet. Customer entries automatically populate from incoming
                 bookings or can be added manually above.
               </div>
             ) : (
               <div className="space-y-4">
                 {/* Bulk Selection Bar for Customers */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-[#141418] border border-white/10 px-4 py-2.5">
-                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#D4D4D8] cursor-pointer">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] surface-inset px-4 py-2.5">
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-ink-secondary cursor-pointer">
                     <input
                       type="checkbox"
                       checked={
@@ -3437,7 +3615,7 @@ export function AdminConsole({
 
                   {selectedCustomerKeys.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[11px] text-[#A1A1AA]">
+                      <span className="font-mono text-[11px] text-ink-muted">
                         {selectedCustomerKeys.length} SELECTED
                       </span>
                       {confirmBulkDeleteCustomers ? (
@@ -3446,7 +3624,7 @@ export function AdminConsole({
                             type="button"
                             disabled={bulkDeletingCustomers}
                             onClick={handleBulkDeleteCustomers}
-                            className="min-h-[34px] px-3 py-1 rounded-[9px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                            className="min-h-[34px] px-3 py-1 rounded-[9px] bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
                           >
                             {bulkDeletingCustomers
                               ? 'Deleting...'
@@ -3455,7 +3633,7 @@ export function AdminConsole({
                           <button
                             type="button"
                             onClick={() => setConfirmBulkDeleteCustomers(false)}
-                            className="min-h-[34px] px-3 py-1 rounded-[9px] border border-white/15 text-xs text-[#A1A1AA] cursor-pointer"
+                            className="min-h-[34px] px-3 py-1 rounded-[9px] os-glass-control text-xs cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -3465,7 +3643,7 @@ export function AdminConsole({
                           <button
                             type="button"
                             onClick={() => setConfirmBulkDeleteCustomers(true)}
-                            className="min-h-[34px] px-3 py-1 rounded-[9px] bg-[#E8452C]/15 border border-[#E8452C]/40 text-[#FCA5A5] hover:bg-[#E8452C] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                            className="min-h-[34px] px-3 py-1 rounded-[9px] bg-rose-500/12 border border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             Delete Selected ({selectedCustomerKeys.length})
@@ -3473,7 +3651,7 @@ export function AdminConsole({
                           <button
                             type="button"
                             onClick={() => setSelectedCustomerKeys([])}
-                            className="min-h-[34px] px-2.5 py-1 rounded-[9px] border border-white/15 text-xs text-[#A1A1AA] cursor-pointer"
+                            className="min-h-[34px] px-2.5 py-1 rounded-[9px] os-glass-control text-xs cursor-pointer"
                           >
                             Clear
                           </button>
@@ -3493,12 +3671,12 @@ export function AdminConsole({
                     return (
                       <div key={cust.key} className="space-y-3">
                         <article
-                          className={`rounded-[18px] bg-[#131316] border p-5 flex flex-col justify-between gap-4 transition-colors ${
-                            isEditingThis || isSelected ? 'border-[#E8452C]/60' : 'border-white/10'
+                          className={`cockpit-panel rounded-[18px] p-5 flex flex-col justify-between gap-4 transition-colors ${
+                            isEditingThis || isSelected ? 'border-accent/60' : ''
                           }`}
                         >
                           <div className="space-y-2">
-                            <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-[#A1A1AA]">
+                            <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-ink-muted">
                               <label className="inline-flex items-center gap-2 cursor-pointer">
                                 <input
                                   type="checkbox"
@@ -3514,26 +3692,28 @@ export function AdminConsole({
                               </label>
                               <span>{cust.hasSavedProfile ? 'SAVED CRM' : 'FROM BOOKING'}</span>
                             </div>
-                            <h3 className="text-base font-semibold text-[#F4F4F0]">{cust.name}</h3>
-                            <p className="text-xs text-[#D4D4D8]">
+                            <h3 className="text-base font-semibold text-ink">{cust.name}</h3>
+                            <p className="text-xs text-ink-secondary">
                               {cust.phone} · {cust.email}
                             </p>
-                            <p className="text-xs text-[#A1A1AA]">
+                            <p className="text-xs text-ink-muted">
                               Scooter: {cust.scooterModel || '—'}
                               {cust.serialNumber ? ` · S/N ${cust.serialNumber}` : ''}
                             </p>
                             {cust.address && (
-                              <p className="text-xs text-[#A1A1AA]">Address: {cust.address}</p>
+                              <p className="text-xs text-ink-muted">Address: {cust.address}</p>
                             )}
                             {cust.mechanicNotes && (
-                              <p className="text-xs text-[#4A82E8]">Notes: {cust.mechanicNotes}</p>
+                              <p className="text-xs text-sky-600 dark:text-sky-400">
+                                Notes: {cust.mechanicNotes}
+                              </p>
                             )}
                           </div>
 
-                          <div className="pt-3 border-t border-white/10 space-y-2.5">
+                          <div className="pt-3 border-t border-line space-y-2.5">
                             {isConfirmingDelete ? (
-                              <div className="rounded-[12px] bg-[#1A1416] border border-[#E8452C]/35 p-3 space-y-2.5">
-                                <p className="text-xs text-[#FCA5A5]">
+                              <div className="rounded-[12px] bg-rose-500/10 border border-rose-500/35 p-3 space-y-2.5">
+                                <p className="text-xs text-rose-700 dark:text-rose-300">
                                   {cust.bookingCount > 0
                                     ? `Delete ${cust.name}? Removing all ${cust.bookingCount} booking${
                                         cust.bookingCount === 1 ? '' : 's'
@@ -3546,7 +3726,7 @@ export function AdminConsole({
                                       type="button"
                                       disabled={isDeletingThis}
                                       onClick={() => handleDeleteCustomer(cust, 'profile_only')}
-                                      className="min-h-[34px] px-3 py-1 rounded-[9px] border border-white/20 text-xs font-semibold text-[#F4F4F0] hover:bg-white/10 disabled:opacity-50 cursor-pointer"
+                                      className="min-h-[34px] px-3 py-1 rounded-[9px] os-glass-control text-xs font-semibold disabled:opacity-50 cursor-pointer"
                                     >
                                       Delete CRM Profile Only
                                     </button>
@@ -3557,7 +3737,7 @@ export function AdminConsole({
                                     onClick={() =>
                                       handleDeleteCustomer(cust, 'customer_and_bookings')
                                     }
-                                    className="min-h-[34px] px-3 py-1 rounded-[9px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                                    className="min-h-[34px] px-3 py-1 rounded-[9px] bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
                                   >
                                     {isDeletingThis
                                       ? 'Deleting...'
@@ -3571,7 +3751,7 @@ export function AdminConsole({
                                     type="button"
                                     disabled={isDeletingThis}
                                     onClick={() => setConfirmDeleteCustomerKey(null)}
-                                    className="min-h-[34px] px-2.5 py-1 rounded-[9px] border border-white/15 text-xs text-[#A1A1AA] cursor-pointer"
+                                    className="min-h-[34px] px-2.5 py-1 rounded-[9px] os-glass-control text-xs cursor-pointer"
                                   >
                                     Cancel
                                   </button>
@@ -3584,8 +3764,8 @@ export function AdminConsole({
                                   onClick={() => handleOpenCustomerEditor(cust)}
                                   className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold cursor-pointer transition-colors ${
                                     isEditingThis
-                                      ? 'bg-white text-[#121214] ring-2 ring-[#E8452C]/50'
-                                      : 'bg-[#F4F4F0] text-[#121214] hover:bg-white'
+                                      ? 'os-glass-control-active text-ink ring-2 ring-accent/45'
+                                      : 'os-glass-control'
                                   }`}
                                 >
                                   {isEditingThis
@@ -3598,7 +3778,7 @@ export function AdminConsole({
                                   type="button"
                                   aria-label={`Delete customer ${cust.name}`}
                                   onClick={() => setConfirmDeleteCustomerKey(cust.key)}
-                                  className="min-h-[38px] px-3 py-1.5 rounded-[10px] border border-white/15 text-xs font-semibold text-[#A1A1AA] hover:text-[#E8452C] hover:border-[#E8452C] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                  className="min-h-[38px] px-3 py-1.5 rounded-[10px] os-glass-control text-xs font-semibold text-ink-muted hover:text-rose-600 dark:hover:text-rose-400 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                   Delete
@@ -3611,14 +3791,14 @@ export function AdminConsole({
                         {isEditingThis && editingCustomer && (
                           <form
                             onSubmit={handleSaveCustomer}
-                            className="rounded-[18px] bg-[#F4F4F0] text-[#121214] p-5 border border-black/15 space-y-4"
+                            className="cockpit-panel rounded-[18px] text-ink p-5 space-y-4"
                           >
-                            <div className="flex items-center justify-between border-b border-black/10 pb-2.5">
+                            <div className="flex items-center justify-between border-b border-line pb-2.5">
                               <div>
-                                <span className="font-mono text-[11px] text-[#52525B]">
+                                <span className="font-mono text-[11px] text-ink-muted">
                                   EDITING CUSTOMER
                                 </span>
-                                <h3 className="text-base font-semibold">
+                                <h3 className="text-base font-semibold text-ink">
                                   {editingCustomer.name || cust.name}
                                 </h3>
                               </div>
@@ -3628,7 +3808,7 @@ export function AdminConsole({
                                   setEditingCustomer(null);
                                   setEditingCustomerKey(null);
                                 }}
-                                className="text-xs font-semibold text-[#52525B] hover:text-[#121214] cursor-pointer"
+                                className="text-xs font-semibold text-ink-muted hover:text-ink cursor-pointer"
                               >
                                 Cancel
                               </button>
@@ -3650,7 +3830,7 @@ export function AdminConsole({
                                   onChange={(e) =>
                                     setEditingCustomer({ ...editingCustomer, name: e.target.value })
                                   }
-                                  className="w-full min-h-[38px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                                  className="w-full min-h-[38px] px-3 rounded-[10px] input-inset text-sm"
                                 />
                               </div>
                               <div className="space-y-1">
@@ -3671,7 +3851,7 @@ export function AdminConsole({
                                       email: e.target.value,
                                     })
                                   }
-                                  className="w-full min-h-[38px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                                  className="w-full min-h-[38px] px-3 rounded-[10px] input-inset text-sm"
                                 />
                               </div>
                               <div className="space-y-1">
@@ -3692,7 +3872,7 @@ export function AdminConsole({
                                       phone: e.target.value,
                                     })
                                   }
-                                  className="w-full min-h-[38px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                                  className="w-full min-h-[38px] px-3 rounded-[10px] input-inset text-sm"
                                 />
                               </div>
                               <div className="space-y-1">
@@ -3712,7 +3892,7 @@ export function AdminConsole({
                                       scooterModel: e.target.value,
                                     })
                                   }
-                                  className="w-full min-h-[38px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                                  className="w-full min-h-[38px] px-3 rounded-[10px] input-inset text-sm"
                                 />
                               </div>
                               <div className="space-y-1">
@@ -3732,7 +3912,7 @@ export function AdminConsole({
                                       address: e.target.value,
                                     })
                                   }
-                                  className="w-full min-h-[38px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                                  className="w-full min-h-[38px] px-3 rounded-[10px] input-inset text-sm"
                                 />
                               </div>
                               <div className="space-y-1">
@@ -3752,7 +3932,7 @@ export function AdminConsole({
                                       serialNumber: e.target.value,
                                     })
                                   }
-                                  className="w-full min-h-[38px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                                  className="w-full min-h-[38px] px-3 rounded-[10px] input-inset text-sm"
                                 />
                               </div>
                             </div>
@@ -3762,7 +3942,7 @@ export function AdminConsole({
                                 htmlFor={`cust-notes-${cust.key}`}
                                 className="text-xs font-semibold"
                               >
-                                Mechanic Service History & Notes
+                                Mechanic Service History &amp; Notes
                               </label>
                               <textarea
                                 id={`cust-notes-${cust.key}`}
@@ -3774,7 +3954,7 @@ export function AdminConsole({
                                     mechanicNotes: e.target.value,
                                   })
                                 }
-                                className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                                className="w-full p-3 rounded-[10px] input-inset text-sm"
                               />
                             </div>
 
@@ -3785,14 +3965,14 @@ export function AdminConsole({
                                   setEditingCustomer(null);
                                   setEditingCustomerKey(null);
                                 }}
-                                className="min-h-[38px] px-4 py-1.5 rounded-[10px] border border-black/15 text-xs font-semibold cursor-pointer"
+                                className="min-h-[38px] px-4 py-1.5 rounded-[10px] os-glass-control text-xs font-semibold cursor-pointer"
                               >
                                 Cancel
                               </button>
                               <button
                                 type="submit"
                                 disabled={savingCustomer}
-                                className="min-h-[38px] px-4 py-1.5 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                                className="min-h-[38px] px-4 py-1.5 rounded-[10px] os-cta-glow text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                               >
                                 <Save className="w-3.5 h-3.5" aria-hidden="true" />
                                 {savingCustomer ? 'Saving...' : 'Save Customer'}
@@ -3816,6 +3996,10 @@ export function AdminConsole({
               settings={settings}
               saving={savingSettings}
               initialSection={siteEditorSection}
+              customDesignPresets={customDesignPresets}
+              savingDesignPreset={savingDesignPreset}
+              onSaveDesignPreset={handleSaveCustomDesignPreset}
+              onDeleteDesignPreset={handleDeleteCustomDesignPreset}
               onSave={handleSaveSiteSettings}
               onNavigate={onNavigate}
               onOpenCodeSnippets={() => setActiveTab('snippets')}
@@ -3825,9 +4009,9 @@ export function AdminConsole({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <div className="font-mono text-xs text-[#A1A1AA]">PRICING & SERVICE CATALOG</div>
-                  <h2 className="text-xl font-semibold text-[#F4F4F0]">
-                    Manage Live Packages & Labor Items
+                  <div className="font-mono text-xs text-ink-muted">PRICING &amp; SERVICE CATALOG</div>
+                  <h2 className="text-xl font-semibold text-ink">
+                    Manage Live Packages &amp; Labor Items
                   </h2>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -3835,7 +4019,7 @@ export function AdminConsole({
                     type="button"
                     onClick={handleSeedDefaults}
                     disabled={savingService}
-                    className="min-h-[40px] px-3.5 py-2 rounded-[10px] border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#F4F4F0] inline-flex items-center gap-2 cursor-pointer"
+                    className="min-h-[40px] px-3.5 py-2 rounded-[10px] os-glass-control text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                     Sync Official Defaults ({SCOOTER_SERVICES.length})
@@ -3843,7 +4027,7 @@ export function AdminConsole({
                   <button
                     type="button"
                     onClick={openNewServiceEditor}
-                    className="min-h-[40px] px-4 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+                    className="min-h-[40px] px-4 py-2 rounded-[10px] os-cta-glow text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     Add Service Item
@@ -3854,10 +4038,10 @@ export function AdminConsole({
               {editingService && editingServiceIsNew && (
                 <form
                   onSubmit={handleSaveService}
-                  className="rounded-[22px] bg-[#F4F4F0] text-[#121214] p-6 border border-black/15 space-y-4"
+                  className="cockpit-panel rounded-[22px] text-ink p-6 space-y-4"
                 >
-                  <div className="flex items-center justify-between border-b border-black/10 pb-3">
-                    <h3 className="text-lg font-semibold">
+                  <div className="flex items-center justify-between border-b border-line pb-3">
+                    <h3 className="text-lg font-semibold text-ink">
                       {editingService.title || 'New Service Item'}
                     </h3>
                     <button
@@ -3866,7 +4050,7 @@ export function AdminConsole({
                         setEditingService(null);
                         setEditingServiceIsNew(false);
                       }}
-                      className="text-xs font-semibold text-[#52525B] cursor-pointer"
+                      className="text-xs font-semibold text-ink-muted hover:text-ink cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -3885,7 +4069,7 @@ export function AdminConsole({
                         onChange={(e) =>
                           setEditingService({ ...editingService, title: e.target.value })
                         }
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                        className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                       />
                     </div>
                     <div className="space-y-1">
@@ -3901,7 +4085,7 @@ export function AdminConsole({
                         onChange={(e) =>
                           setEditingService({ ...editingService, price: Number(e.target.value) })
                         }
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm tabular-nums"
+                        className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm tabular-nums"
                       />
                     </div>
                     <div className="space-y-1">
@@ -3917,7 +4101,7 @@ export function AdminConsole({
                             pricingType: e.target.value as PricingType,
                           })
                         }
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                        className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                       >
                         <option value="fixed">Fixed Price ($65)</option>
                         <option value="from">Starting From (from $175)</option>
@@ -3938,7 +4122,7 @@ export function AdminConsole({
                         onChange={(e) =>
                           setEditingService({ ...editingService, shortLabel: e.target.value })
                         }
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                        className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                       />
                     </div>
                     <div className="space-y-1">
@@ -3954,7 +4138,7 @@ export function AdminConsole({
                             category: e.target.value as Exclude<ServiceCategory, 'all'>,
                           })
                         }
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                        className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                       >
                         <option value="packages">Packages</option>
                         <option value="standup">Stand-Up Labor</option>
@@ -3978,7 +4162,7 @@ export function AdminConsole({
                             durationMinutes: Number(e.target.value),
                           })
                         }
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm tabular-nums"
+                        className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm tabular-nums"
                       />
                     </div>
                     <div className="space-y-1 flex flex-col justify-end">
@@ -4007,7 +4191,7 @@ export function AdminConsole({
                       onChange={(e) =>
                         setEditingService({ ...editingService, summary: e.target.value })
                       }
-                      className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                      className="w-full p-3 rounded-[10px] input-inset text-sm"
                     />
                   </div>
 
@@ -4020,7 +4204,7 @@ export function AdminConsole({
                       rows={3}
                       value={includesDraftText}
                       onChange={(e) => setIncludesDraftText(e.target.value)}
-                      className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                      className="w-full p-3 rounded-[10px] input-inset text-sm"
                     />
                   </div>
 
@@ -4031,14 +4215,14 @@ export function AdminConsole({
                         setEditingService(null);
                         setEditingServiceIsNew(false);
                       }}
-                      className="min-h-[40px] px-4 py-2 rounded-[10px] border border-black/15 text-xs font-semibold cursor-pointer"
+                      className="min-h-[40px] px-4 py-2 rounded-[10px] os-glass-control text-xs font-semibold cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={savingService}
-                      className="min-h-[40px] px-5 py-2 rounded-[10px] bg-[#E8452C] text-white text-xs font-semibold cursor-pointer"
+                      className="min-h-[40px] px-5 py-2 rounded-[10px] os-cta-glow text-xs font-semibold cursor-pointer"
                     >
                       {savingService ? 'Saving...' : 'Save Service'}
                     </button>
@@ -4053,34 +4237,34 @@ export function AdminConsole({
                   return (
                     <div key={svc.id} className="space-y-3">
                       <div
-                        className={`rounded-[18px] bg-[#131316] border p-5 flex flex-col justify-between gap-4 transition-colors ${
-                          isEditingThis ? 'border-[#E8452C]/60' : 'border-white/10'
+                        className={`cockpit-panel rounded-[18px] p-5 flex flex-col justify-between gap-4 transition-colors ${
+                          isEditingThis ? 'border-accent/60' : ''
                         }`}
                       >
                         <div className="space-y-1.5">
-                          <div className="flex items-center justify-between font-mono text-[11px] text-[#A1A1AA]">
+                          <div className="flex items-center justify-between font-mono text-[11px] text-ink-muted">
                             <span>
                               {svc.index} · {svc.categoryLabel}
                             </span>
-                            <span className={svc.active ? 'text-[#F4F4F0]' : 'text-[#E8452C]'}>
+                            <span className={svc.active ? 'text-ink' : 'text-accent-soft'}>
                               {svc.active ? 'VISIBLE' : 'HIDDEN'}
                             </span>
                           </div>
-                          <h3 className="text-base font-semibold text-[#F4F4F0]">{svc.title}</h3>
-                          <div className="font-dot text-2xl font-bold text-[#F4F4F0] tabular-nums">
+                          <h3 className="text-base font-semibold text-ink">{svc.title}</h3>
+                          <div className="font-dot text-2xl font-bold text-ink tabular-nums">
                             {formatServicePrice(svc)}
                           </div>
-                          <p className="text-xs text-[#A1A1AA] line-clamp-2">{svc.summary}</p>
+                          <p className="text-xs text-ink-muted line-clamp-2">{svc.summary}</p>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/10">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-line">
                           <button
                             type="button"
                             onClick={() => openServiceEditor(svc)}
                             className={`min-h-[36px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold cursor-pointer transition-colors ${
                               isEditingThis
-                                ? 'bg-white text-[#121214] ring-2 ring-[#E8452C]/50'
-                                : 'bg-[#F4F4F0] text-[#121214] hover:bg-white'
+                                ? 'os-glass-control-active text-ink ring-2 ring-accent/45'
+                                : 'os-glass-control'
                             }`}
                           >
                             {isEditingThis ? 'Close Editor' : 'Edit Price / Details'}
@@ -4105,14 +4289,14 @@ export function AdminConsole({
                                     );
                                   }
                                 }}
-                                className="min-h-[36px] px-2.5 py-1 rounded-[9px] bg-[#E8452C] text-white text-xs font-semibold cursor-pointer"
+                                className="min-h-[36px] px-2.5 py-1 rounded-[9px] bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
                               >
                                 Confirm Delete
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteServiceId(null)}
-                                className="min-h-[36px] px-2.5 py-1 rounded-[9px] border border-white/15 text-xs text-[#A1A1AA] cursor-pointer"
+                                className="min-h-[36px] px-2.5 py-1 rounded-[9px] os-glass-control text-xs cursor-pointer"
                               >
                                 Cancel
                               </button>
@@ -4122,7 +4306,7 @@ export function AdminConsole({
                               type="button"
                               aria-label={`Delete ${svc.title}`}
                               onClick={() => setConfirmDeleteServiceId(svc.id)}
-                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[10px] border border-white/15 text-[#A1A1AA] hover:text-[#E8452C] hover:border-[#E8452C] cursor-pointer"
+                              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[10px] os-glass-control text-ink-muted hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
@@ -4133,16 +4317,16 @@ export function AdminConsole({
                       {isEditingThis && editingService && (
                         <form
                           onSubmit={handleSaveService}
-                          className="rounded-[18px] bg-[#F4F4F0] text-[#121214] p-4 sm:p-5 border border-black/15 space-y-3.5"
+                          className="cockpit-panel rounded-[18px] text-ink p-4 sm:p-5 space-y-3.5"
                         >
-                          <div className="flex items-center justify-between border-b border-black/10 pb-2.5">
-                            <span className="font-mono text-[11px] text-[#52525B]">
+                          <div className="flex items-center justify-between border-b border-line pb-2.5">
+                            <span className="font-mono text-[11px] text-ink-muted">
                               EDITING SERVICE
                             </span>
                             <button
                               type="button"
                               onClick={() => setEditingService(null)}
-                              className="text-xs font-semibold text-[#52525B] hover:text-[#121214] cursor-pointer"
+                              className="text-xs font-semibold text-ink-muted hover:text-ink cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -4163,7 +4347,7 @@ export function AdminConsole({
                               onChange={(e) =>
                                 setEditingService({ ...editingService, title: e.target.value })
                               }
-                              className="w-full min-h-[38px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                              className="w-full min-h-[38px] px-3 rounded-[10px] input-inset text-sm"
                             />
                           </div>
 
@@ -4187,7 +4371,7 @@ export function AdminConsole({
                                     price: Number(e.target.value),
                                   })
                                 }
-                                className="w-full min-h-[38px] px-3 rounded-[10px] bg-white border border-black/15 text-sm tabular-nums"
+                                className="w-full min-h-[38px] px-3 rounded-[10px] input-inset text-sm tabular-nums"
                               />
                             </div>
                             <div className="space-y-1">
@@ -4206,7 +4390,7 @@ export function AdminConsole({
                                     pricingType: e.target.value as PricingType,
                                   })
                                 }
-                                className="w-full min-h-[38px] px-2.5 rounded-[10px] bg-white border border-black/15 text-sm"
+                                className="w-full min-h-[38px] px-2.5 rounded-[10px] input-inset text-sm"
                               >
                                 <option value="fixed">Fixed ($)</option>
                                 <option value="from">From ($)</option>
@@ -4233,7 +4417,7 @@ export function AdminConsole({
                                     shortLabel: e.target.value,
                                   })
                                 }
-                                className="w-full min-h-[38px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                                className="w-full min-h-[38px] px-3 rounded-[10px] input-inset text-sm"
                               />
                             </div>
                             <div className="space-y-1">
@@ -4255,7 +4439,7 @@ export function AdminConsole({
                                     durationMinutes: Number(e.target.value),
                                   })
                                 }
-                                className="w-full min-h-[38px] px-3 rounded-[10px] bg-white border border-black/15 text-sm tabular-nums"
+                                className="w-full min-h-[38px] px-3 rounded-[10px] input-inset text-sm tabular-nums"
                               />
                             </div>
                           </div>
@@ -4277,7 +4461,7 @@ export function AdminConsole({
                                     category: e.target.value as Exclude<ServiceCategory, 'all'>,
                                   })
                                 }
-                                className="w-full min-h-[38px] px-2.5 rounded-[10px] bg-white border border-black/15 text-sm"
+                                className="w-full min-h-[38px] px-2.5 rounded-[10px] input-inset text-sm"
                               >
                                 <option value="packages">Packages</option>
                                 <option value="standup">Stand-Up Labor</option>
@@ -4315,7 +4499,7 @@ export function AdminConsole({
                               onChange={(e) =>
                                 setEditingService({ ...editingService, summary: e.target.value })
                               }
-                              className="w-full p-2.5 rounded-[10px] bg-white border border-black/15 text-sm"
+                              className="w-full p-2.5 rounded-[10px] input-inset text-sm"
                             />
                           </div>
 
@@ -4331,7 +4515,7 @@ export function AdminConsole({
                               rows={3}
                               value={includesDraftText}
                               onChange={(e) => setIncludesDraftText(e.target.value)}
-                              className="w-full p-2.5 rounded-[10px] bg-white border border-black/15 text-sm"
+                              className="w-full p-2.5 rounded-[10px] input-inset text-sm"
                             />
                           </div>
 
@@ -4339,14 +4523,14 @@ export function AdminConsole({
                             <button
                               type="button"
                               onClick={() => setEditingService(null)}
-                              className="min-h-[36px] px-3.5 py-1.5 rounded-[10px] border border-black/15 text-xs font-semibold cursor-pointer"
+                              className="min-h-[36px] px-3.5 py-1.5 rounded-[10px] os-glass-control text-xs font-semibold cursor-pointer"
                             >
                               Cancel
                             </button>
                             <button
                               type="submit"
                               disabled={savingService}
-                              className="min-h-[36px] px-4 py-1.5 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                              className="min-h-[36px] px-4 py-1.5 rounded-[10px] os-cta-glow text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <Save className="w-3.5 h-3.5" aria-hidden="true" />
                               {savingService ? 'Saving...' : 'Save Service'}
@@ -4400,40 +4584,6 @@ export function AdminConsole({
             onFeedback={showToast}
             onError={setDataError}
             onNavigate={onNavigate}
-          />
-        )}
-
-        {/* TAB 6B: SHOP AGENT (AUTO MANUALS, BLOG & ACTIVE JOBS CO-PILOT) */}
-        {activeTab === 'agent' && (
-          <AdminAgentPanel
-            user={user}
-            bookings={bookings}
-            blogPosts={adminBlogPosts}
-            errorCodes={adminErrorCodes}
-            pSettings={adminPSettings}
-            todayDateKey={todayDateKey}
-            businessName={settings.businessName}
-            onFeedback={showToast}
-            onError={setDataError}
-            onNavigate={onNavigate}
-            onJumpToBooking={(booking) => {
-              const targetSubTab = getBookingSubTabForStatus(booking.status);
-              const blockKey = getBookingBlockKeyForStatus(booking.status);
-              setBookingsSubTab(targetSubTab);
-              setStatusFilter('all');
-              setBookingSearch('');
-              setCollapsedBookingBlocks((prev) => prev.filter((k) => k !== blockKey));
-              setExpandedBookingIds((prev) =>
-                prev.includes(booking.id) ? prev : [...prev, booking.id],
-              );
-              setActiveTab('bookings');
-              scrollToBookingCard(booking.id);
-            }}
-            onSendBookingToTasks={(booking) => {
-              setPendingTaskBooking(booking);
-              setActiveTab('tasks');
-            }}
-            onOpenBlogTab={() => setActiveTab('blog')}
           />
         )}
 

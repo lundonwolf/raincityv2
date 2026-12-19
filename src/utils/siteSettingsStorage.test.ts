@@ -16,6 +16,7 @@ test('partitionSiteSettingsForFirestore covers every SiteSettings key exactly on
     'themeSurfaceContrast',
     'themeCornerRadius',
     'themeGlowIntensity',
+    'themeSchemaVersion',
   ]);
   const mainLogicalKeys = Object.keys(partitioned.main).filter((k) => !THEME_FLAT_KEYS.has(k));
   const allPartitionKeys = [
@@ -32,11 +33,12 @@ test('partitionSiteSettingsForFirestore covers every SiteSettings key exactly on
 
   const expectedKeys = Object.keys(DEFAULT_SITE_SETTINGS).sort();
   assert.deepEqual([...uniqueKeys].sort(), expectedKeys);
-  assert.equal(partitioned.typography.timeFont, 'doto');
-  assert.equal(partitioned.typography.h1Font, 'oxanium');
+  assert.equal(partitioned.typography.timeFont, 'jetbrains-mono');
+  assert.equal(partitioned.typography.h1Font, 'outfit');
   assert.equal(partitioned.main.themeSurfaceContrast, 'balanced');
   assert.equal(partitioned.main.themeCornerRadius, 'balanced');
-  assert.equal(partitioned.main.themeGlowIntensity, 'subtle');
+  assert.equal(partitioned.main.themeGlowIntensity, 'off');
+  assert.equal(partitioned.main.themeSchemaVersion, 2);
 });
 
 test('partitionSiteSettingsForFirestore enforces required minLengths and preserves numeric 0', () => {
@@ -65,7 +67,7 @@ test('partitionSiteSettingsForFirestore enforces required minLengths and preserv
   assert.equal(partitioned.main.hourlyRate, 0);
   assert.equal(partitioned.main.warrantyDays, 0);
   assert.equal(partitioned.main.googlePlaceId, 'ChIJ-z3T_XkQkFQRHDocmda248A');
-  assert.equal(partitioned.main.colorPalette, 'crimson-carbon');
+  assert.equal(partitioned.main.colorPalette, 'porcelain-slate');
   assert.deepEqual(partitioned.availability.blackoutDates, ['2026-12-24', '2026-12-25']);
   assert.equal(partitioned.availability.bookingLeadDays, 0);
 });
@@ -92,7 +94,7 @@ test('mergeSiteSettingsDocs preserves legacy fields on siteSettings/main before 
   assert.equal(merged.pricingHeadline, 'No hidden fees or surprises');
   assert.equal(merged.heroSubcopy, 'Custom hero copy from legacy main doc.');
   assert.equal(merged.hourlyRate, 50);
-  assert.equal(merged.colorPalette, 'crimson-carbon');
+  assert.equal(merged.colorPalette, 'porcelain-slate');
   assert.deepEqual(merged.operatingDays, DEFAULT_SITE_SETTINGS.operatingDays);
   assert.deepEqual(merged.blackoutDates, []);
   assert.equal(merged.bookingLeadDays, 3);
@@ -134,7 +136,7 @@ test('mergeSiteSettingsDocs prefers split sub-documents over legacy fields on ma
   assert.equal(merged.typography.h1Font, 'orbitron');
   assert.equal(merged.typography.timeFont, 'share-tech-mono');
   assert.equal(merged.typography.paragraphFont, 'manrope');
-  assert.equal(merged.typography.h2Font, 'oxanium');
+  assert.equal(merged.typography.h2Font, 'outfit');
 });
 
 test('trimRequiredStr and clampFiniteNumber handle edge values safely', () => {

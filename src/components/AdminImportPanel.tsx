@@ -244,16 +244,16 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
   return (
     <div className="space-y-6">
       {/* Step 1: Replit PostgreSQL Export Instructions */}
-      <div className="rounded-[22px] bg-[#F4F4F0] text-[#121214] p-6 sm:p-7 border border-black/10 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-black/10 pb-4">
+      <div className="rounded-[22px] cockpit-panel text-ink p-6 sm:p-7 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
           <div className="space-y-1">
-            <div className="font-mono text-xs text-[#52525B] inline-flex items-center gap-1.5">
-              <Database className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+            <div className="font-mono text-xs text-ink-muted inline-flex items-center gap-1.5">
+              <Database className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
               STEP 1 · EXPORT FROM REPLIT POSTGRESQL
             </div>
-            <h2 className="text-xl font-semibold">Pull your tables out of Replit as CSV or JSON</h2>
+            <h2 className="text-xl font-semibold text-ink">Pull your tables out of Replit as CSV or JSON</h2>
           </div>
-          <span className="font-mono text-[11px] text-[#52525B]">
+          <span className="font-mono text-[11px] text-ink-muted">
             Also works with Replit Database UI → Export CSV
           </span>
         </div>
@@ -262,22 +262,22 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
           {REPLIT_SQL_COMMANDS.map((item) => (
             <div
               key={item.id}
-              className="rounded-[14px] bg-white border border-black/10 p-4 flex flex-col justify-between gap-3"
+              className="rounded-[14px] bg-surface-raised border border-line p-4 flex flex-col justify-between gap-3"
             >
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#121214] leading-snug">{item.label}</p>
-                <pre className="rounded-[10px] bg-[#121214] text-[#F4F4F0] p-3 text-[11px] font-mono overflow-x-auto whitespace-pre-wrap break-all">
+                <p className="text-xs font-semibold text-ink leading-snug">{item.label}</p>
+                <pre className="rounded-[10px] surface-inset text-ink p-3 text-[11px] font-mono overflow-x-auto whitespace-pre-wrap break-all">
                   {item.command}
                 </pre>
               </div>
               <button
                 type="button"
                 onClick={() => handleCopyCommand(item.id, item.command)}
-                className="self-start min-h-[34px] px-3 py-1 rounded-[8px] border border-black/15 hover:bg-black/5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="self-start min-h-[34px] px-3 py-1 rounded-[8px] os-glass-control text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {copiedId === item.id ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+                    <Check className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
                     Copied
                   </>
                 ) : (
@@ -293,12 +293,12 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
       </div>
 
       {/* Step 2: Select Destination & Upload / Paste */}
-      <div className="rounded-[22px] bg-[#131316] border border-white/10 p-6 sm:p-7 space-y-5">
+      <div className="rounded-[22px] cockpit-panel p-6 sm:p-7 space-y-5">
         <div className="space-y-1">
-          <div className="font-mono text-xs text-[#A1A1AA]">
+          <div className="font-mono text-xs text-ink-muted">
             STEP 2 · UPLOAD OR PASTE YOUR EXPORT
           </div>
-          <h2 className="text-xl font-semibold text-[#F4F4F0]">
+          <h2 className="text-xl font-semibold text-ink">
             Choose target collection and load CSV or JSON
           </h2>
         </div>
@@ -313,12 +313,12 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
                 onClick={() => handleEntityChange(opt.id)}
                 className={`rounded-[14px] p-4 border text-left space-y-1.5 transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-[#F4F4F0] text-[#121214] border-[#E8452C]'
-                    : 'bg-[#18181C] text-[#F4F4F0] border-white/10 hover:border-white/25'
+                    ? 'bg-surface-raised text-ink border-accent ring-2 ring-accent/25'
+                    : 'surface-inset text-ink border-line hover:border-line-strong'
                 }`}
               >
                 <div className="text-sm font-semibold">{opt.label}</div>
-                <p className={`text-xs leading-relaxed ${isSelected ? 'text-[#3F3F46]' : 'text-[#A1A1AA]'}`}>
+                <p className={`text-xs leading-relaxed ${isSelected ? 'text-ink-secondary' : 'text-ink-muted'}`}>
                   {opt.hint}
                 </p>
               </button>
@@ -328,7 +328,7 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="flex flex-wrap items-center gap-3">
-            <label className="min-h-[42px] px-4 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer">
+            <label className="min-h-[42px] px-4 py-2 rounded-[10px] os-cta-glow text-xs font-semibold inline-flex items-center gap-2 cursor-pointer">
               <Upload className="w-3.5 h-3.5" aria-hidden="true" />
               Upload .csv or .json File
               <input
@@ -339,8 +339,8 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
               />
             </label>
             {sourceFilename && (
-              <span className="font-mono text-xs text-[#D4D4D8] inline-flex items-center gap-1.5">
-                <FileSpreadsheet className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+              <span className="font-mono text-xs text-ink-secondary inline-flex items-center gap-1.5">
+                <FileSpreadsheet className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
                 {sourceFilename}
               </span>
             )}
@@ -350,7 +350,7 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
             <button
               type="button"
               onClick={handleClear}
-              className="min-h-[38px] px-3 py-1.5 rounded-[10px] border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#A1A1AA] hover:text-[#F4F4F0] inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[38px] px-3 py-1.5 rounded-[10px] os-glass-control text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               Clear Data
@@ -359,7 +359,7 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="replit-raw-export" className="text-xs font-semibold text-[#D4D4D8] block">
+          <label htmlFor="replit-raw-export" className="text-xs font-semibold text-ink-secondary block">
             Or paste raw CSV / JSON directly below
           </label>
           <textarea
@@ -377,21 +377,21 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
                   ? 'id,name,email,phone,address,scooter_model,serial_number,mechanic_notes'
                   : 'id,title,category,pricing_type,price,duration_minutes,summary'
             }
-            className="w-full p-3.5 rounded-[12px] bg-[#0B0B0D] border border-white/12 text-xs font-mono text-[#F4F4F0] placeholder:text-[#52525B]"
+            className="w-full p-3.5 rounded-[12px] input-inset text-xs font-mono"
           />
         </div>
       </div>
 
       {/* Step 3: Column Mapping & Live Preview */}
       {parsed.rows.length > 0 && (
-        <div className="rounded-[22px] bg-[#F4F4F0] text-[#121214] p-6 sm:p-7 border border-black/10 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-black/10 pb-4">
+        <div className="rounded-[22px] cockpit-panel text-ink p-6 sm:p-7 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
             <div className="space-y-1">
-              <div className="font-mono text-xs text-[#52525B]">
+              <div className="font-mono text-xs text-ink-muted">
                 STEP 3 · VERIFY COLUMN MAPPING ({parsed.format.toUpperCase()} · {parsed.rows.length}{' '}
                 ROW{parsed.rows.length === 1 ? '' : 'S'})
               </div>
-              <h2 className="text-xl font-semibold">
+              <h2 className="text-xl font-semibold text-ink">
                 {validCount} ready to import
                 {invalidResults.length > 0 ? ` · ${invalidResults.length} skipped` : ''}
               </h2>
@@ -401,7 +401,7 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
               type="button"
               onClick={handleRunImport}
               disabled={importing || validCount === 0}
-              className="min-h-[44px] px-5 py-2.5 rounded-[12px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-5 py-2.5 rounded-[12px] os-cta-glow disabled:opacity-50 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
             >
               {importing ? (
                 <>
@@ -424,10 +424,10 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
               <div key={field.key} className="space-y-1">
                 <label
                   htmlFor={`map-${entity}-${field.key}`}
-                  className="text-[11px] font-semibold text-[#27272A] block"
+                  className="text-[11px] font-semibold text-ink-secondary block"
                 >
                   {field.label}
-                  {field.required && <span className="text-[#E8452C]"> *</span>}
+                  {field.required && <span className="text-accent-soft"> *</span>}
                 </label>
                 <select
                   id={`map-${entity}-${field.key}`}
@@ -435,7 +435,7 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
                   onChange={(e) =>
                     setMappingOverrides((prev) => ({ ...prev, [field.key]: e.target.value }))
                   }
-                  className="w-full min-h-[38px] px-2.5 rounded-[10px] bg-white border border-black/15 text-xs font-mono"
+                  className="w-full min-h-[38px] px-2.5 rounded-[10px] input-inset text-xs font-mono"
                 >
                   <option value="">— Not mapped / auto-default —</option>
                   {parsed.headers.map((header) => (
@@ -451,7 +451,7 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
           {invalidResults.length > 0 && (
             <div
               role="alert"
-              className="rounded-[12px] bg-[#E8452C]/10 border border-[#E8452C]/35 p-4 text-xs text-[#7F1D1D] space-y-1"
+              className="rounded-[12px] bg-rose-500/10 border border-rose-500/35 p-4 text-xs text-rose-700 dark:text-rose-300 space-y-1"
             >
               <div className="font-semibold inline-flex items-center gap-1.5">
                 <AlertCircle className="w-4 h-4" aria-hidden="true" />
@@ -470,10 +470,10 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
           {importSummary && (
             <div
               role="status"
-              className="rounded-[14px] bg-[#121214] text-[#F4F4F0] p-4 text-xs space-y-2"
+              className="rounded-[14px] surface-inset text-ink p-4 text-xs space-y-2"
             >
               <div className="font-semibold flex items-center gap-2">
-                <Check className="w-4 h-4 text-[#E8452C]" aria-hidden="true" />
+                <Check className="w-4 h-4 text-accent-soft" aria-hidden="true" />
                 Imported {importSummary.succeeded} record
                 {importSummary.succeeded === 1 ? '' : 's'} into Firestore
                 {importSummary.failed.length > 0
@@ -481,7 +481,7 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
                   : ' with zero errors.'}
               </div>
               {importSummary.failed.length > 0 && (
-                <div className="text-[#FCA5A5] font-mono text-[11px] space-y-1">
+                <div className="text-rose-600 dark:text-rose-300 font-mono text-[11px] space-y-1">
                   {importSummary.failed.slice(0, 5).map((f) => (
                     <div key={f.rowNumber}>
                       Row {f.rowNumber}: {f.message}
@@ -494,14 +494,14 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
 
           {/* Preview Table (First 8 Mapped Rows) */}
           <div className="space-y-2">
-            <div className="font-mono text-[11px] text-[#52525B]">
+            <div className="font-mono text-[11px] text-ink-muted">
               PREVIEWING FIRST {Math.min(8, activeResults.length)} OF {activeResults.length}{' '}
               NORMALIZED RECORDS
             </div>
-            <div className="overflow-x-auto rounded-[12px] border border-black/10 bg-white">
-              <table className="w-full text-left border-collapse text-xs">
+            <div className="overflow-x-auto rounded-[12px] border border-line bg-surface-raised">
+              <table className="w-full text-left border-collapse text-xs text-ink">
                 <thead>
-                  <tr className="border-b border-black/10 bg-black/[0.03] font-mono text-[10px] text-[#52525B]">
+                  <tr className="border-b border-line surface-inset font-mono text-[10px] text-ink-muted">
                     <th className="py-2.5 px-3">ROW</th>
                     {entity === 'bookings' && (
                       <>
@@ -533,10 +533,10 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
                     )}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/10">
+                <tbody className="divide-y divide-line">
                   {entity === 'bookings' &&
                     mappedBookings.slice(0, 8).map((row) => (
-                      <tr key={row.rowIndex} className={row.valid ? '' : 'bg-[#E8452C]/5'}>
+                      <tr key={row.rowIndex} className={row.valid ? '' : 'bg-rose-500/5'}>
                         <td className="py-2.5 px-3 font-mono text-[11px]">#{row.rowIndex + 1}</td>
                         {row.data ? (
                           <>
@@ -545,7 +545,7 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
                             </td>
                             <td className="py-2.5 px-3">
                               <div className="font-semibold">{row.data.riderName}</div>
-                              <div className="text-[11px] text-[#52525B]">
+                              <div className="text-[11px] text-ink-muted">
                                 {row.data.contactEmail}
                               </div>
                             </td>
@@ -561,7 +561,7 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
                             </td>
                           </>
                         ) : (
-                          <td colSpan={6} className="py-2.5 px-3 text-[#7F1D1D]">
+                          <td colSpan={6} className="py-2.5 px-3 text-rose-700 dark:text-rose-300">
                             Skipped: {row.errors.join(' ')}
                           </td>
                         )}
@@ -570,7 +570,7 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
 
                   {entity === 'customers' &&
                     mappedCustomers.slice(0, 8).map((row) => (
-                      <tr key={row.rowIndex} className={row.valid ? '' : 'bg-[#E8452C]/5'}>
+                      <tr key={row.rowIndex} className={row.valid ? '' : 'bg-rose-500/5'}>
                         <td className="py-2.5 px-3 font-mono text-[11px]">#{row.rowIndex + 1}</td>
                         {row.data ? (
                           <>
@@ -583,7 +583,7 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
                             </td>
                           </>
                         ) : (
-                          <td colSpan={5} className="py-2.5 px-3 text-[#7F1D1D]">
+                          <td colSpan={5} className="py-2.5 px-3 text-rose-700 dark:text-rose-300">
                             Skipped: {row.errors.join(' ')}
                           </td>
                         )}
@@ -592,7 +592,7 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
 
                   {entity === 'services' &&
                     mappedServices.slice(0, 8).map((row) => (
-                      <tr key={row.rowIndex} className={row.valid ? '' : 'bg-[#E8452C]/5'}>
+                      <tr key={row.rowIndex} className={row.valid ? '' : 'bg-rose-500/5'}>
                         <td className="py-2.5 px-3 font-mono text-[11px]">#{row.rowIndex + 1}</td>
                         {row.data ? (
                           <>
@@ -607,7 +607,7 @@ export function AdminImportPanel({ services, onImportComplete }: AdminImportPane
                             </td>
                           </>
                         ) : (
-                          <td colSpan={5} className="py-2.5 px-3 text-[#7F1D1D]">
+                          <td colSpan={5} className="py-2.5 px-3 text-rose-700 dark:text-rose-300">
                             Skipped: {row.errors.join(' ')}
                           </td>
                         )}

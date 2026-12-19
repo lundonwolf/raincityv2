@@ -123,8 +123,12 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
       rules.includes("'heroImageUrl'") &&
       rules.includes("'heroImageAlt'") &&
       rules.includes("'colorPalette'") &&
+      rules.includes("'porcelain-slate'") &&
+      rules.includes("'warm-stone'") &&
       rules.includes("'crimson-carbon'") &&
       rules.includes("'volt-cobalt'") &&
+      rules.includes("'themeSchemaVersion'") &&
+      rules.includes('data.themeSchemaVersion is number && data.themeSchemaVersion >= 1 && data.themeSchemaVersion <= 10') &&
       rules.includes("'h1Font'") &&
       rules.includes("'timeFont'") &&
       rules.includes('^[a-z0-9]+(-[a-z0-9]+)*$'),
@@ -172,6 +176,96 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.match(rules, /match \/pageViews\/\{pageKey\}[\s\S]*allow create: if isValidId\(pageKey\)[\s\S]*isValidPageView\(incoming\(\)\)[\s\S]*incoming\(\)\.views == 1[\s\S]*incoming\(\)\.createdAt == request\.time;/);
   assert.match(rules, /match \/pageViews\/\{pageKey\}[\s\S]*allow update: if isValidId\(pageKey\)[\s\S]*isValidPageView\(incoming\(\)\)[\s\S]*incoming\(\)\.views == existing\(\)\.views \+ 1[\s\S]*\|\| isAdmin\(\)/);
   assert.match(rules, /match \/pageViews\/\{pageKey\}[\s\S]*allow delete: if isVerifiedUser\(\) && isValidId\(pageKey\) && isAdmin\(\);/);
+
+  // 21. Theme & Layout Preset Framework enforces all 42 palettes, all 23 layoutArchitecture values, 23 built-in ID reservations, and admin-only writes
+  for (const paletteId of [
+    'reframe-editorial',
+    'braun-spec-paper',
+    'polestar-gallery',
+    'linear-obsidian',
+    'nothing-glyph',
+    'cowboy-nocturne',
+    'cupertino-glass',
+    'rivian-forest',
+    'stripe-alabaster',
+    'apple-titanium',
+    'swiss-bauhaus',
+    'jpl-mission',
+    'aesop-parchment',
+    'porsche-chalk',
+    'vercel-carbon',
+    'monocle-newsprint',
+    'ios-liquid-glass',
+    'skeuomorph-atelier',
+    'spotify-obsidian',
+    'notion-paper',
+    'switch-neon',
+    'airbnb-rausch',
+  ]) {
+    assert.ok(rules.includes(`'${paletteId}'`), `Expected palette ${paletteId} in rules`);
+  }
+  assert.ok(rules.includes("'layoutArchitecture'") && rules.includes('function isValidLayoutArchitectureId('));
+  for (const layoutId of [
+    'cockpit',
+    'reframe-spatial',
+    'braun-spec',
+    'polestar-gallery',
+    'linear-os',
+    'nothing-cad',
+    'cowboy-noir',
+    'macos-cupertino',
+    'rivian-expedition',
+    'stripe-ledger',
+    'apple-pro',
+    'swiss-poster',
+    'nasa-telemetry',
+    'aesop-atelier',
+    'porsche-gt',
+    'vercel-mono',
+    'monocle-broadsheet',
+    'ios-glass',
+    'skeuomorph-leather',
+    'spotify-encore',
+    'notion-wiki',
+    'switch-console',
+    'airbnb-concierge',
+  ]) {
+    assert.ok(rules.includes(`'${layoutId}'`), `Expected layoutArchitecture ${layoutId} in rules`);
+  }
+  assert.ok(rules.includes("'activeDesignPresetId'"));
+  assert.ok(rules.includes('function isValidDesignPreset('));
+  assert.ok(rules.includes('function isBuiltInDesignPresetId('));
+  for (const builtInId of [
+    'silver-cockpit',
+    'reframe-hk',
+    'teenage-braun',
+    'polestar-showroom',
+    'linear-raycast',
+    'nothing-tech',
+    'cowboy-urban',
+    'macos-cupertino',
+    'rivian-adventure',
+    'stripe-fintech',
+    'apple-titanium',
+    'swiss-international',
+    'nasa-jpl',
+    'aesop-editorial',
+    'porsche-motorsport',
+    'vercel-geist',
+    'monocle-chronicle',
+    'ios-liquid-glass',
+    'skeuomorphic-studio',
+    'spotify-encore',
+    'notion-workspace',
+    'nintendo-switch',
+    'airbnb-belong',
+  ]) {
+    assert.ok(rules.includes(`'${builtInId}'`), `Expected reserved preset ID ${builtInId} in rules`);
+  }
+  assert.ok(rules.includes('!isBuiltInDesignPresetId(presetId)') && rules.includes('!isBuiltInDesignPresetId(data.id)'));
+  assert.match(rules, /match \/designPresets\/\{presetId\}[\s\S]*allow create: if isVerifiedUser\(\) && isValidId\(presetId\)[\s\S]*isValidDesignPreset\(incoming\(\)\)[\s\S]*isAdmin\(\);/);
+  assert.match(rules, /match \/designPresets\/\{presetId\}[\s\S]*allow update: if isVerifiedUser\(\) && isValidId\(presetId\)[\s\S]*isValidDesignPreset\(incoming\(\)\)[\s\S]*incoming\(\)\.id == existing\(\)\.id[\s\S]*affectedKeys\(\)\.hasOnly\([\s\S]*isAdmin\(\);/);
+  assert.match(rules, /match \/designPresets\/\{presetId\}[\s\S]*allow delete: if isVerifiedUser\(\) && isValidId\(presetId\)[\s\S]*isAdmin\(\);/);
 
   // Ensure no validator or booking update rule approaches Firestore's 1,000-expression runtime ceiling
   for (const m of rules.matchAll(/function (isValid[A-Za-z0-9_]+)\([\s\S]*?^\s{4}\}/gm)) {

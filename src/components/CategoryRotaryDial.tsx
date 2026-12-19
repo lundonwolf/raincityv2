@@ -197,9 +197,9 @@ export function CategoryRotaryDial({
 
   return (
     <div className="flex flex-col sm:flex-row items-center gap-5 sm:gap-6 w-full">
-      {/* Circular Scooter Throttle Rotary Dial with Spring Resistance & Tension Ring */}
+      {/* Tactile Rotary Selector with Recessed Socket & Travel Ring */}
       <div className="relative w-[166px] h-[160px] shrink-0 flex items-center justify-center select-none">
-        {/* Progressive Coil-Spring Tension Arc SVG around the CNC bezel */}
+        {/* 240° travel arc around the recessed bezel */}
         <svg
           width="124"
           height="124"
@@ -208,25 +208,25 @@ export function CategoryRotaryDial({
           aria-hidden="true"
           className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
         >
-          {/* Ghosted 240° throttle travel track */}
+          {/* Ghosted 240° travel track */}
           <circle
             cx="62"
             cy="62"
             r={TENSION_RING_RADIUS}
-            stroke="rgba(226, 238, 255, 0.14)"
+            stroke="var(--theme-border-strong)"
             strokeWidth="3"
             strokeLinecap="round"
             strokeDasharray={`${TENSION_ARC_SWEEP} ${TENSION_RING_CIRCUMFERENCE}`}
             transform="rotate(150 62 62)"
           />
-          {/* Illuminated tension load arc */}
+          {/* Active travel arc */}
           <circle
             cx="62"
             cy="62"
             r={TENSION_RING_RADIUS}
             stroke="var(--cockpit-accent)"
             strokeWidth={isDragging ? 3.5 : 2.5}
-            strokeOpacity={isDragging ? 0.55 + tension * 0.45 : 0.65}
+            strokeOpacity={isDragging ? 0.65 + tension * 0.35 : 0.8}
             strokeLinecap="round"
             strokeDasharray={TENSION_RING_CIRCUMFERENCE}
             strokeDashoffset={tensionStrokeDashoffset}
@@ -235,9 +235,6 @@ export function CategoryRotaryDial({
               transition: isDragging
                 ? 'stroke-dashoffset 55ms cubic-bezier(0.25, 0.85, 0.4, 1), stroke-opacity 120ms ease'
                 : 'stroke-dashoffset 320ms cubic-bezier(0.22, 1.38, 0.36, 1), stroke-opacity 180ms ease',
-              filter: isDragging
-                ? `drop-shadow(0 0 ${4 + tension * 7}px rgba(var(--cockpit-accent-rgb), 0.7))`
-                : 'none',
             }}
           />
         </svg>
@@ -262,8 +259,8 @@ export function CategoryRotaryDial({
               <span
                 className={`block rounded-full transition-all duration-150 ${
                   isCurrent
-                    ? 'w-2.5 h-2.5 bg-accent shadow-[0_0_8px_rgba(var(--cockpit-accent-rgb),0.85)]'
-                    : 'w-1.5 h-1.5 bg-[#64748B] hover:bg-[#EEF4FF]'
+                    ? 'w-2.5 h-2.5 bg-accent'
+                    : 'w-1.5 h-1.5 bg-ink-muted/55 hover:bg-ink'
                 }`}
               />
             </button>
@@ -297,27 +294,27 @@ export function CategoryRotaryDial({
             style={{
               transform: `rotate(${displayAngle}deg) scale(${isDragging ? 0.962 - tension * 0.018 : 1})`,
             }}
-            className={`throttle-knob w-full h-full rounded-full border border-[#E2EEFF]/20 shadow-[inset_0_2px_6px_rgba(226,238,255,0.12),0_6px_14px_rgba(0,0,0,0.65)] flex flex-col items-center justify-start pt-2 touch-none select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${
+            className={`throttle-knob w-full h-full rounded-full flex flex-col items-center justify-start pt-2 touch-none select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${
               isDragging ? 'cursor-grabbing' : 'cursor-grab'
             }`}
           >
-            <span className="w-1.5 h-3.5 rounded-full bg-accent shadow-[0_0_8px_rgba(var(--cockpit-accent-rgb),0.9)]" />
-            <span className="mt-2 w-6 h-6 rounded-full border border-[#E2EEFF]/15 bg-[#05080F]/90" />
+            <span className="w-1.5 h-3.5 rounded-full bg-accent" />
+            <span className="mt-2 w-6 h-6 rounded-full surface-inset" />
           </div>
         </div>
 
-        <span className="absolute bottom-0 font-mono text-[10px] text-[#94A3B8]">
+        <span className="absolute bottom-0 font-mono text-[10px] text-ink-muted">
           {isDragging ? (atEndStop ? 'Max stop' : 'Spring load') : 'Drag to rotate'}
         </span>
       </div>
 
-      {/* Category Readout + Luminous Stop Selector */}
+      {/* Category Readout + Segmented Stop Selector */}
       <div className="flex-1 min-w-0 w-full space-y-3 text-center sm:text-left">
         <div className="flex flex-wrap items-baseline justify-center sm:justify-between gap-2">
-          <h2 className="text-xl font-light tracking-tight text-[#F4F8FF] leading-snug">
+          <h2 className="text-xl font-semibold tracking-tight text-ink leading-snug">
             {activeOption?.label ?? 'All Services'}
           </h2>
-          <span className="font-mono text-xs text-[#94A3B8] tabular-nums">
+          <span className="font-mono text-xs text-ink-muted tabular-nums">
             {activeOption?.count ?? 0}{' '}
             {(activeOption?.count ?? 0) === 1 ? 'service' : 'services'}
           </span>
@@ -326,7 +323,7 @@ export function CategoryRotaryDial({
         <div
           role="group"
           aria-label="Service category dial stops"
-          className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1.5"
+          className="surface-inset p-1 rounded-[12px] inline-flex flex-wrap items-center justify-center sm:justify-start gap-1"
         >
           {options.map((option, idx) => {
             const isCurrent = idx === activeIndex;
@@ -339,10 +336,10 @@ export function CategoryRotaryDial({
                   triggerDetentPulse();
                   onSelectCategory(option.id);
                 }}
-                className={`relative py-1.5 text-xs whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                className={`px-3 py-1.5 rounded-[8px] text-xs whitespace-nowrap shrink-0 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   isCurrent
-                    ? 'text-[#F4F8FF] font-medium after:content-[""] after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:rounded-full after:bg-accent after:shadow-[0_0_10px_rgba(var(--cockpit-accent-rgb),0.9)]'
-                    : 'text-[#94A3B8] font-light hover:text-[#F4F8FF]'
+                    ? 'hw-key font-medium text-ink'
+                    : 'text-ink-muted hover:text-ink border border-transparent'
                 }`}
               >
                 {option.shortLabel}
@@ -356,7 +353,7 @@ export function CategoryRotaryDial({
             <button
               type="button"
               onClick={onOpenMenu}
-              className="group inline-flex items-center gap-1.5 text-xs font-medium text-accent-soft hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              className="group inline-flex items-center gap-1.5 text-xs font-semibold text-accent-soft hover:text-ink transition-colors cursor-pointer whitespace-nowrap"
             >
               Open {activeOption?.label ?? 'Service'} Window
               <ArrowRight

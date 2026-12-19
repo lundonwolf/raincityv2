@@ -144,18 +144,18 @@ export function RescheduleReminderEmailDialog({
         aria-modal="true"
         aria-labelledby="reschedule-reminder-title"
         data-testid="reschedule-reminder-email-dialog"
-        className="w-full max-w-2xl rounded-[22px] bg-[#F4F4F0] text-[#121214] border-2 border-[#E11D48] p-5 sm:p-6 shadow-2xl space-y-4 my-auto"
+        className="w-full max-w-2xl rounded-[22px] cockpit-panel text-ink border-2 border-rose-500/70 p-5 sm:p-6 shadow-2xl space-y-4 my-auto"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-black/10 pb-3.5">
+        <div className="flex items-start justify-between gap-3 border-b border-line pb-3.5">
           <div className="space-y-1">
-            <div className="font-mono text-[11px] font-semibold text-[#BE123C] uppercase tracking-wider inline-flex items-center gap-1.5">
+            <div className="font-mono text-[11px] font-semibold text-rose-700 dark:text-rose-300 uppercase tracking-wider inline-flex items-center gap-1.5">
               <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
               Needs Reschedule · Apology &amp; Reminder Email · {booking.referenceId}
             </div>
-            <h2 id="reschedule-reminder-title" className="text-lg sm:text-xl font-semibold">
+            <h2 id="reschedule-reminder-title" className="text-lg sm:text-xl font-semibold text-ink">
               Send Missed-Appointment Reminder to {booking.riderName}?
             </h2>
-            <p className="text-xs text-[#52525B]">
+            <p className="text-xs text-ink-muted">
               Missed window: {scheduleLabel} · {booking.preferredWindow} · {booking.scooterModel}
             </p>
           </div>
@@ -164,36 +164,36 @@ export function RescheduleReminderEmailDialog({
             disabled={isWorking}
             onClick={onCancel}
             aria-label="Cancel status change"
-            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[10px] border border-black/15 text-[#52525B] hover:text-[#121214] disabled:opacity-50 cursor-pointer shrink-0"
+            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[10px] os-glass-control disabled:opacity-50 cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
         {/* Recipient & Email Preview */}
-        <div className="rounded-[14px] bg-white border border-black/12 p-4 space-y-3 text-xs">
+        <div className="rounded-[14px] bg-surface-raised border border-line p-4 space-y-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-semibold text-[#121214]">
-              <Mail className="w-4 h-4 text-[#BE123C] shrink-0" aria-hidden="true" />
+            <div className="flex items-center gap-2 font-semibold text-ink">
+              <Mail className="w-4 h-4 text-rose-700 dark:text-rose-300 shrink-0" aria-hidden="true" />
               <span>
                 Customer Reminder To: <span className="font-mono">{booking.contactEmail}</span>
               </span>
             </div>
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[#52525B]">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
               Releases old slot lock
             </span>
           </div>
 
-          <div className="text-[11px] font-mono text-[#52525B] border-y border-black/8 py-2">
-            <strong className="text-[#121214]">Subject:</strong> {reminderBundle.subject}
+          <div className="text-[11px] font-mono text-ink-muted border-y border-line py-2">
+            <strong className="text-ink">Subject:</strong> {reminderBundle.subject}
           </div>
 
-          <pre className="text-xs text-[#27272A] whitespace-pre-wrap font-sans leading-relaxed max-h-48 overflow-y-auto bg-[#FAFAF8] rounded-[10px] p-3 border border-black/8">
+          <pre className="text-xs text-ink-secondary whitespace-pre-wrap font-sans leading-relaxed max-h-48 overflow-y-auto surface-inset rounded-[10px] p-3">
             {reminderBundle.emailBody}
           </pre>
 
-          <div className="pt-1 flex flex-col sm:flex-row sm:items-center gap-2.5 border-t border-black/8">
-            <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#121214] cursor-pointer shrink-0">
+          <div className="pt-1 flex flex-col sm:flex-row sm:items-center gap-2.5 border-t border-line">
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer shrink-0">
               <input
                 type="checkbox"
                 checked={sendOwnerCopy}
@@ -216,8 +216,8 @@ export function RescheduleReminderEmailDialog({
                 setError('');
               }}
               placeholder="iglenn@raincityscooter.com"
-              className={`flex-1 min-h-[34px] px-2.5 rounded-[8px] bg-white border text-xs font-semibold text-[#121214] disabled:opacity-50 ${
-                isOwnerEmailValid ? 'border-black/15' : 'border-[#E11D48]'
+              className={`flex-1 min-h-[34px] px-2.5 rounded-[8px] input-inset text-xs font-semibold disabled:opacity-50 ${
+                isOwnerEmailValid ? '' : 'border-rose-500'
               }`}
             />
           </div>
@@ -227,7 +227,7 @@ export function RescheduleReminderEmailDialog({
         <div className="space-y-1.5">
           <label
             htmlFor="reschedule-custom-note"
-            className="text-xs font-semibold text-[#121214]"
+            className="text-xs font-semibold text-ink"
           >
             Optional Personal Apology / Scheduling Note (included in the email &amp; customer timeline)
           </label>
@@ -238,23 +238,23 @@ export function RescheduleReminderEmailDialog({
             disabled={isWorking}
             onChange={(e) => setCustomNote(e.target.value)}
             placeholder="e.g. Sorry we ran into an earlier delay — I have openings this weekend if you'd like priority!"
-            className="w-full min-h-[40px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm"
+            className="w-full min-h-[40px] px-3.5 rounded-[10px] input-inset text-sm"
           />
         </div>
 
         {/* Connect Gmail Banner if session token needs refresh */}
         {!isGmailConnected && (
-          <div className="rounded-[14px] bg-amber-50 border border-amber-300 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-[14px] bg-amber-500/12 border border-amber-500/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5 text-xs">
               <AlertTriangle
-                className="w-4 h-4 text-amber-700 shrink-0 mt-0.5"
+                className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5"
                 aria-hidden="true"
               />
               <div className="space-y-0.5">
-                <div className="font-semibold text-amber-950">
+                <div className="font-semibold text-amber-900 dark:text-amber-200">
                   Connect Gmail to send this reminder
                 </div>
-                <p className="text-amber-900">
+                <p className="text-amber-800 dark:text-amber-200/90">
                   Sign in with Google once per browser session so the app can send this apology and
                   reschedule/cancel email directly from your Gmail account.
                 </p>
@@ -272,20 +272,20 @@ export function RescheduleReminderEmailDialog({
         {error && (
           <div
             role="alert"
-            className="rounded-[12px] bg-[#E11D48]/12 border border-[#E11D48]/35 p-3 text-xs text-[#9F1239]"
+            className="rounded-[12px] bg-rose-500/12 border border-rose-500/35 p-3 text-xs text-rose-800 dark:text-rose-200"
           >
             {error}
           </div>
         )}
 
         {/* Action Buttons */}
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-black/10">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-line">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={isWorking}
               onClick={onCancel}
-              className="min-h-[40px] px-4 py-2 rounded-[10px] border border-black/15 bg-white hover:bg-black/5 text-xs font-semibold text-[#121214] disabled:opacity-50 cursor-pointer"
+              className="min-h-[40px] px-4 py-2 rounded-[10px] os-glass-control text-xs font-semibold disabled:opacity-50 cursor-pointer"
             >
               Cancel
             </button>
@@ -293,7 +293,7 @@ export function RescheduleReminderEmailDialog({
               type="button"
               disabled={isWorking}
               onClick={handleSkipEmail}
-              className="min-h-[40px] px-3.5 py-2 rounded-[10px] text-xs font-semibold text-[#52525B] hover:text-[#121214] hover:bg-black/5 inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="min-h-[40px] px-3.5 py-2 rounded-[10px] text-xs font-semibold text-ink-muted hover:text-ink hover:bg-surface-inset inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
               {submitting === 'skip' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -308,7 +308,7 @@ export function RescheduleReminderEmailDialog({
             type="button"
             disabled={isWorking || !isGmailConnected || !isOwnerEmailValid}
             onClick={handleSendReminder}
-            className="min-h-[42px] px-4 py-2 rounded-[10px] bg-[#BE123C] hover:bg-[#9F1239] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="min-h-[42px] px-4 py-2 rounded-[10px] bg-rose-700 hover:bg-rose-800 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             {submitting === 'send' ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />

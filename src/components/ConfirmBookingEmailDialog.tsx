@@ -141,17 +141,17 @@ export function ConfirmBookingEmailDialog({
         aria-modal="true"
         aria-labelledby="auto-confirm-email-title"
         data-testid="confirm-booking-email-dialog"
-        className="w-full max-w-xl rounded-[22px] bg-[#F4F4F0] text-[#121214] border-2 border-[#E8452C] p-5 sm:p-6 shadow-2xl space-y-4 my-auto"
+        className="w-full max-w-xl rounded-[22px] cockpit-panel text-ink border-2 border-accent p-5 sm:p-6 shadow-2xl space-y-4 my-auto"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-black/10 pb-3.5">
+        <div className="flex items-start justify-between gap-3 border-b border-line pb-3.5">
           <div className="space-y-1">
-            <div className="font-mono text-[11px] font-semibold text-[#E8452C] uppercase tracking-wider">
+            <div className="font-mono text-[11px] font-semibold text-accent-soft uppercase tracking-wider">
               Confirm Booking &amp; Send Emails · {booking.referenceId}
             </div>
-            <h2 id="auto-confirm-email-title" className="text-lg sm:text-xl font-semibold">
+            <h2 id="auto-confirm-email-title" className="text-lg sm:text-xl font-semibold text-ink">
               Confirm {booking.riderName} &amp; Email Both Parties?
             </h2>
-            <p className="text-xs text-[#52525B]">
+            <p className="text-xs text-ink-muted">
               {scheduleLabel} · {booking.preferredWindow} · {booking.scooterModel}
             </p>
           </div>
@@ -160,36 +160,36 @@ export function ConfirmBookingEmailDialog({
             disabled={isWorking}
             onClick={onCancel}
             aria-label="Cancel booking confirmation"
-            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[10px] border border-black/15 text-[#52525B] hover:text-[#121214] disabled:opacity-50 cursor-pointer shrink-0"
+            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[10px] os-glass-control disabled:opacity-50 cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
         {/* Exact Recipients Summary */}
-        <div className="rounded-[14px] bg-white border border-black/12 p-4 space-y-3 text-xs">
-          <div className="flex items-center gap-2 font-semibold text-[#121214]">
-            <Mail className="w-4 h-4 text-[#E8452C] shrink-0" aria-hidden="true" />
+        <div className="rounded-[14px] bg-surface-raised border border-line p-4 space-y-3 text-xs">
+          <div className="flex items-center gap-2 font-semibold text-ink">
+            <Mail className="w-4 h-4 text-accent-soft shrink-0" aria-hidden="true" />
             <span>Two Gmail confirmation emails will be sent automatically:</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="rounded-[10px] bg-[#F4F4F0] border border-black/10 p-3 space-y-1">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-[#52525B]">
+            <div className="rounded-[10px] surface-inset p-3 space-y-1">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">
                 1. Customer Confirmation
               </div>
-              <div className="font-semibold text-[#121214] break-all">
+              <div className="font-semibold text-ink break-all">
                 {booking.contactEmail}
               </div>
-              <div className="text-[11px] text-[#52525B]">
+              <div className="text-[11px] text-ink-muted">
                 Appointment details, window, &amp; warranty info
               </div>
             </div>
 
-            <div className="rounded-[10px] bg-[#F4F4F0] border border-black/10 p-3 space-y-1">
+            <div className="rounded-[10px] surface-inset p-3 space-y-1">
               <label
                 htmlFor="confirm-owner-copy-email"
-                className="block font-mono text-[10px] uppercase tracking-wider text-[#52525B]"
+                className="block font-mono text-[10px] uppercase tracking-wider text-ink-muted"
               >
                 2. Your Copy (Shop Inbox)
               </label>
@@ -203,18 +203,18 @@ export function ConfirmBookingEmailDialog({
                   setError('');
                 }}
                 placeholder="iglenn@raincityscooter.com"
-                className={`w-full min-h-[32px] px-2.5 rounded-[8px] bg-white border text-xs font-semibold text-[#121214] ${
-                  isOwnerEmailValid ? 'border-black/15' : 'border-[#E8452C]'
+                className={`w-full min-h-[32px] px-2.5 rounded-[8px] input-inset text-xs font-semibold ${
+                  isOwnerEmailValid ? '' : 'border-accent'
                 }`}
               />
-              <div className="text-[11px] text-[#52525B]">
+              <div className="text-[11px] text-ink-muted">
                 Full rider contact, address &amp; notes
               </div>
             </div>
           </div>
 
-          <div className="text-[11px] font-mono text-[#52525B] pt-1 border-t border-black/8">
-            <strong className="text-[#121214]">Subject:</strong> {customerBundle.subject}
+          <div className="text-[11px] font-mono text-ink-muted pt-1 border-t border-line">
+            <strong className="text-ink">Subject:</strong> {customerBundle.subject}
           </div>
         </div>
 
@@ -222,7 +222,7 @@ export function ConfirmBookingEmailDialog({
         <div className="space-y-1.5">
           <label
             htmlFor="auto-confirm-mechanic-note"
-            className="text-xs font-semibold text-[#121214]"
+            className="text-xs font-semibold text-ink"
           >
             Optional Note for Rider (included in both emails &amp; customer timeline)
           </label>
@@ -233,23 +233,23 @@ export function ConfirmBookingEmailDialog({
             disabled={isWorking}
             onChange={(e) => setCustomNote(e.target.value)}
             placeholder="e.g. I will text 15 minutes before arrival."
-            className="w-full min-h-[40px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm"
+            className="w-full min-h-[40px] px-3.5 rounded-[10px] input-inset text-sm"
           />
         </div>
 
         {/* Connect Gmail Banner if session token needs refresh */}
         {!isGmailConnected && (
-          <div className="rounded-[14px] bg-amber-50 border border-amber-300 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-[14px] bg-amber-500/12 border border-amber-500/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5 text-xs">
               <AlertTriangle
-                className="w-4 h-4 text-amber-700 shrink-0 mt-0.5"
+                className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5"
                 aria-hidden="true"
               />
               <div className="space-y-0.5">
-                <div className="font-semibold text-amber-950">
+                <div className="font-semibold text-amber-900 dark:text-amber-200">
                   Reconnect Gmail for this session
                 </div>
-                <p className="text-amber-900">
+                <p className="text-amber-800 dark:text-amber-200/90">
                   Sign in with Google once per browser session so the app can send both
                   confirmation emails from your Gmail account.
                 </p>
@@ -267,20 +267,20 @@ export function ConfirmBookingEmailDialog({
         {error && (
           <div
             role="alert"
-            className="rounded-[12px] bg-[#E8452C]/12 border border-[#E8452C]/35 p-3 text-xs text-[#991B1B]"
+            className="rounded-[12px] bg-red-500/12 border border-red-500/35 p-3 text-xs text-red-800 dark:text-[#FCA5A5]"
           >
             {error}
           </div>
         )}
 
         {/* Action Buttons */}
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-black/10">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-line">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={isWorking}
               onClick={onCancel}
-              className="min-h-[40px] px-4 py-2 rounded-[10px] border border-black/15 bg-white hover:bg-black/5 text-xs font-semibold text-[#121214] disabled:opacity-50 cursor-pointer"
+              className="min-h-[40px] px-4 py-2 rounded-[10px] os-glass-control text-xs font-semibold disabled:opacity-50 cursor-pointer"
             >
               Cancel
             </button>
@@ -288,7 +288,7 @@ export function ConfirmBookingEmailDialog({
               type="button"
               disabled={isWorking}
               onClick={handleSkipEmail}
-              className="min-h-[40px] px-3.5 py-2 rounded-[10px] text-xs font-semibold text-[#52525B] hover:text-[#121214] hover:bg-black/5 inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="min-h-[40px] px-3.5 py-2 rounded-[10px] text-xs font-semibold text-ink-muted hover:text-ink hover:bg-surface-inset inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
               {submitting === 'skip' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -303,7 +303,7 @@ export function ConfirmBookingEmailDialog({
             type="button"
             disabled={isWorking || !isGmailConnected || !cleanOwnerEmail || !isOwnerEmailValid}
             onClick={handleSendBoth}
-            className="min-h-[42px] px-4 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="min-h-[42px] px-4 py-2 rounded-[10px] os-cta-glow disabled:opacity-50 disabled:cursor-not-allowed text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             {submitting === 'send' ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />

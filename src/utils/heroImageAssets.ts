@@ -37,5 +37,11 @@ export function resolveHeroImageSrc(heroImageUrl: string | undefined | null): st
   if (clean in HERO_PRESET_ASSET_MAP) {
     return HERO_PRESET_ASSET_MAP[clean as HeroImagePresetId];
   }
+  if (clean.startsWith('/src/assets/images/')) {
+    if (clean.includes('mobile_workshop_van')) return mobileWorkshopVanImg;
+    if (clean.includes('scooter_hub_brake_detail')) return scooterHubBrakeImg;
+    return DEFAULT_HERO_IMAGE_SRC;
+  }
   return clean;
 }
+

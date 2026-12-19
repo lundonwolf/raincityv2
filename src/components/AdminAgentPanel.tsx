@@ -106,7 +106,7 @@ function renderFormattedAgentText(text: string) {
     return parts.map((part, idx) => {
       if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
         return (
-          <strong key={idx} className="font-semibold text-[#F4F4F0]">
+          <strong key={idx} className="font-semibold text-ink">
             {part.slice(2, -2)}
           </strong>
         );
@@ -115,7 +115,7 @@ function renderFormattedAgentText(text: string) {
         return (
           <code
             key={idx}
-            className="font-mono text-xs px-1.5 py-0.5 rounded bg-white/8 text-[#E4E4E7]"
+            className="font-mono text-xs px-1.5 py-0.5 rounded surface-inset text-ink-secondary"
           >
             {part.slice(1, -1)}
           </code>
@@ -126,7 +126,7 @@ function renderFormattedAgentText(text: string) {
   };
 
   return (
-    <div className="space-y-3 text-sm text-[#D4D4D8] leading-relaxed">
+    <div className="space-y-3 text-sm text-ink-secondary leading-relaxed">
       {paragraphs.map((block, bIdx) => {
         const lines = block
           .split('\n')
@@ -136,7 +136,7 @@ function renderFormattedAgentText(text: string) {
 
         if (lines.length === 1 && /^#{1,3}\s+/.test(lines[0])) {
           return (
-            <h4 key={bIdx} className="text-sm font-semibold text-[#F4F4F0] pt-1">
+            <h4 key={bIdx} className="text-sm font-semibold text-ink pt-1">
               {lines[0].replace(/^#{1,3}\s+/, '')}
             </h4>
           );
@@ -145,7 +145,7 @@ function renderFormattedAgentText(text: string) {
         const isBulletList = lines.every((l) => /^[-*•]\s+/.test(l.trim()) || /^\d+\.\s+/.test(l.trim()));
         if (isBulletList) {
           return (
-            <ul key={bIdx} className="space-y-1.5 pl-4 list-disc marker:text-[#71717A]">
+            <ul key={bIdx} className="space-y-1.5 pl-4 list-disc marker:text-ink-muted">
               {lines.map((line, lIdx) => (
                 <li key={lIdx}>{renderInline(line.trim().replace(/^(?:[-*•]|\d+\.)\s+/, ''))}</li>
               ))}
@@ -693,13 +693,13 @@ export function AdminAgentPanel({
   return (
     <div className="space-y-6" data-testid="admin-shop-agent-panel">
       {/* Top Operations Summary & Mode Controls */}
-      <div className="rounded-[16px] bg-[#141418] border border-white/10 p-5 space-y-5">
+      <div className="rounded-[16px] cockpit-panel p-5 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="text-xl font-semibold text-[#F4F4F0] tracking-tight">
+            <h2 className="text-xl font-semibold text-ink tracking-tight">
               Shop Agent · Manuals, Blog & Active Jobs
             </h2>
-            <p className="text-xs text-[#A1A1AA]">
+            <p className="text-xs text-ink-muted">
               Researches scooter manuals and specs for the blog, embeds server PDFs, and tracks active customer repair jobs.
             </p>
           </div>
@@ -709,15 +709,15 @@ export function AdminAgentPanel({
             <div
               role="group"
               aria-label="Action saving mode"
-              className="inline-flex items-center gap-1 p-1 rounded-[10px] bg-[#0B0B0E] border border-white/10"
+              className="inline-flex items-center gap-1 p-1 rounded-[10px] surface-inset"
             >
               <button
                 type="button"
                 onClick={() => setAutoApplyMode(true)}
                 className={`min-h-[34px] px-3 py-1 rounded-[7px] text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   autoApplyMode
-                    ? 'bg-[#F4F4F0] text-[#121214]'
-                    : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+                    ? 'os-glass-control-active text-ink'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 Auto-save changes
@@ -727,8 +727,8 @@ export function AdminAgentPanel({
                 onClick={() => setAutoApplyMode(false)}
                 className={`min-h-[34px] px-3 py-1 rounded-[7px] text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   !autoApplyMode
-                    ? 'bg-[#F4F4F0] text-[#121214]'
-                    : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+                    ? 'os-glass-control-active text-ink'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 Review before saving
@@ -739,15 +739,15 @@ export function AdminAgentPanel({
             <div
               role="group"
               aria-label="Default manual publish status"
-              className="inline-flex items-center gap-1 p-1 rounded-[10px] bg-[#0B0B0E] border border-white/10"
+              className="inline-flex items-center gap-1 p-1 rounded-[10px] surface-inset"
             >
               <button
                 type="button"
                 onClick={() => setDefaultPublishStatus('published')}
                 className={`min-h-[34px] px-3 py-1 rounded-[7px] text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   defaultPublishStatus === 'published'
-                    ? 'bg-[#E8452C] text-white'
-                    : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+                    ? 'os-cta-glow text-white'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 Publish live
@@ -757,8 +757,8 @@ export function AdminAgentPanel({
                 onClick={() => setDefaultPublishStatus('draft')}
                 className={`min-h-[34px] px-3 py-1 rounded-[7px] text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   defaultPublishStatus === 'draft'
-                    ? 'bg-[#F4F4F0] text-[#121214]'
-                    : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+                    ? 'os-glass-control-active text-ink'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 Save as draft
@@ -768,34 +768,34 @@ export function AdminAgentPanel({
         </div>
 
         {/* High-Density Tabular Metrics Row */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-4 border-t border-white/10">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-4 border-t border-line">
           <div>
-            <p className="text-xs text-[#A1A1AA]">Ongoing Repairs</p>
-            <p className="text-2xl font-semibold text-[#F4F4F0] font-mono tabular-nums mt-0.5">
+            <p className="text-xs text-ink-muted">Ongoing Repairs</p>
+            <p className="text-2xl font-semibold text-ink font-mono tabular-nums mt-0.5">
               {brief.ongoingJobs.length}
             </p>
           </div>
           <div>
-            <p className="text-xs text-[#A1A1AA]">Today&apos;s Route ({todayDateKey})</p>
-            <p className="text-2xl font-semibold text-[#F4F4F0] font-mono tabular-nums mt-0.5">
+            <p className="text-xs text-ink-muted">Today&apos;s Route ({todayDateKey})</p>
+            <p className="text-2xl font-semibold text-ink font-mono tabular-nums mt-0.5">
               {brief.todayJobs.length}
             </p>
           </div>
           <div>
-            <p className="text-xs text-[#A1A1AA]">Needs Confirmation / Overdue</p>
-            <p className="text-2xl font-semibold text-[#F4F4F0] font-mono tabular-nums mt-0.5">
+            <p className="text-xs text-ink-muted">Needs Confirmation / Overdue</p>
+            <p className="text-2xl font-semibold text-ink font-mono tabular-nums mt-0.5">
               {brief.pendingReviewJobs.length + brief.overdueActiveJobs.length}
             </p>
           </div>
           <div>
-            <p className="text-xs text-[#A1A1AA]">Manuals &amp; Guides in Blog</p>
-            <p className="text-2xl font-semibold text-[#F4F4F0] font-mono tabular-nums mt-0.5">
+            <p className="text-xs text-ink-muted">Manuals &amp; Guides in Blog</p>
+            <p className="text-2xl font-semibold text-ink font-mono tabular-nums mt-0.5">
               {brief.manualPostCount + brief.guidePostCount}
             </p>
           </div>
           <div>
-            <p className="text-xs text-[#A1A1AA]">Booked Models Missing Manual</p>
-            <p className="text-2xl font-semibold text-[#F4F4F0] font-mono tabular-nums mt-0.5">
+            <p className="text-xs text-ink-muted">Booked Models Missing Manual</p>
+            <p className="text-2xl font-semibold text-ink font-mono tabular-nums mt-0.5">
               {brief.undocumentedBookedModels.length}
             </p>
           </div>
@@ -807,13 +807,13 @@ export function AdminAgentPanel({
         {/* LEFT COLUMN (5 cols): Active Jobs Co-Pilot + Automatic Manual Queue */}
         <div className="xl:col-span-5 space-y-6">
           {/* Card 1: Active Jobs & Dispatch Tracker */}
-          <div className="rounded-[16px] bg-[#141418] border border-white/10 p-5 space-y-4">
+          <div className="rounded-[16px] cockpit-panel p-5 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-base font-semibold text-[#F4F4F0]">
+                <h3 className="text-base font-semibold text-ink">
                   Customer Bookings &amp; Active Jobs
                 </h3>
-                <p className="text-xs text-[#A1A1AA] mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Prep van tools, log field notes, or write anonymized repair logs.
                 </p>
               </div>
@@ -825,7 +825,7 @@ export function AdminAgentPanel({
                     `Give me a concise mechanic dispatch brief for today (${todayDateKey}): summarize my ongoing repairs, today's scheduled appointments, any overdue or unconfirmed bookings needing follow-up, and the specific tires, parts, and tools I should load in the van.`,
                   )
                 }
-                className="min-h-[36px] px-3 py-1.5 rounded-[10px] bg-white/8 hover:bg-white/14 text-xs font-medium text-[#F4F4F0] whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-50"
+                className="min-h-[36px] px-3 py-1.5 rounded-[10px] os-glass-control text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-50"
               >
                 Brief My Jobs
               </button>
@@ -835,7 +835,7 @@ export function AdminAgentPanel({
             <div
               role="tablist"
               aria-label="Job queue filter"
-              className="flex items-center gap-1 p-1 rounded-[10px] bg-[#0B0B0E] border border-white/10"
+              className="flex items-center gap-1 p-1 rounded-[10px] surface-inset"
             >
               <button
                 type="button"
@@ -844,8 +844,8 @@ export function AdminAgentPanel({
                 onClick={() => setJobFocusTab('active')}
                 className={`flex-1 min-h-[34px] px-2.5 py-1 rounded-[7px] text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   jobFocusTab === 'active'
-                    ? 'bg-[#1F1F26] text-[#F4F4F0]'
-                    : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+                    ? 'os-glass-control-active text-ink'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 Ongoing &amp; Upcoming ({brief.ongoingJobs.length + brief.todayJobs.length + brief.upcomingConfirmedJobs.length})
@@ -857,8 +857,8 @@ export function AdminAgentPanel({
                 onClick={() => setJobFocusTab('attention')}
                 className={`flex-1 min-h-[34px] px-2.5 py-1 rounded-[7px] text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   jobFocusTab === 'attention'
-                    ? 'bg-[#1F1F26] text-[#F4F4F0]'
-                    : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+                    ? 'os-glass-control-active text-ink'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 Needs Attention ({brief.pendingReviewJobs.length + brief.overdueActiveJobs.length})
@@ -870,8 +870,8 @@ export function AdminAgentPanel({
                 onClick={() => setJobFocusTab('completed')}
                 className={`flex-1 min-h-[34px] px-2.5 py-1 rounded-[7px] text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   jobFocusTab === 'completed'
-                    ? 'bg-[#1F1F26] text-[#F4F4F0]'
-                    : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+                    ? 'os-glass-control-active text-ink'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 Completed ({brief.recentCompletedJobs.length})
@@ -879,25 +879,25 @@ export function AdminAgentPanel({
             </div>
 
             {displayedJobs.length === 0 ? (
-              <div className="py-6 text-center space-y-1.5 border-t border-white/8">
-                <p className="text-xs font-medium text-[#D4D4D8]">
+              <div className="py-6 text-center space-y-1.5 border-t border-line">
+                <p className="text-xs font-medium text-ink-secondary">
                   No bookings in this view right now.
                 </p>
-                <p className="text-xs text-[#71717A]">
+                <p className="text-xs text-ink-muted">
                   Switch tabs above or ask the agent to summarize all recent customer jobs.
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-white/8 border-t border-white/8 max-h-[420px] overflow-y-auto pr-1">
+              <div className="divide-y divide-line border-t border-line max-h-[420px] overflow-y-auto pr-1">
                 {displayedJobs.map((job) => (
                   <div key={job.id} className="py-3.5 space-y-2">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#F4F4F0] truncate">
+                        <p className="text-sm font-semibold text-ink truncate">
                           {job.scooterModel || 'Electric Scooter'}{' '}
-                          <span className="font-normal text-[#A1A1AA]">· {job.riderName}</span>
+                          <span className="font-normal text-ink-muted">· {job.riderName}</span>
                         </p>
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#A1A1AA] mt-0.5 font-mono tabular-nums">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted mt-0.5 font-mono tabular-nums">
                           <span>{job.referenceId}</span>
                           <span aria-hidden="true">·</span>
                           <span>{BOOKING_STATUS_LABELS[job.status]}</span>
@@ -918,7 +918,7 @@ export function AdminAgentPanel({
                         type="button"
                         onClick={() => onJumpToBooking(job)}
                         aria-label={`Open booking ${job.referenceId}`}
-                        className="text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F0] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                        className="text-xs font-medium text-ink-muted hover:text-ink inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         Open
                         <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -926,7 +926,7 @@ export function AdminAgentPanel({
                     </div>
 
                     {job.notes && (
-                      <p className="text-xs text-[#A1A1AA] line-clamp-2">
+                      <p className="text-xs text-ink-muted line-clamp-2">
                         Issue: {job.notes}
                       </p>
                     )}
@@ -940,7 +940,7 @@ export function AdminAgentPanel({
                             `Prep me for job ${job.referenceId} (${job.scooterModel} for ${job.riderName}, services: ${job.serviceTitles.join(', ') || 'inspection'}, customer notes: "${job.notes || 'none'}"). Give me likely root causes, exact tire/battery/torque specs to verify, and tools/parts to bring.`,
                           )
                         }
-                        className="min-h-[30px] px-2.5 py-1 rounded-[8px] bg-white/6 hover:bg-white/12 text-xs text-[#E4E4E7] whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-50"
+                        className="min-h-[30px] px-2.5 py-1 rounded-[8px] os-glass-control text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         Prep &amp; Specs
                       </button>
@@ -954,7 +954,7 @@ export function AdminAgentPanel({
                               `On job ${job.referenceId} (${job.scooterModel}), mark status as ongoing and append mechanic note: `,
                             );
                           }}
-                          className="min-h-[30px] px-2.5 py-1 rounded-[8px] bg-white/6 hover:bg-white/12 text-xs text-[#E4E4E7] whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-50"
+                          className="min-h-[30px] px-2.5 py-1 rounded-[8px] os-glass-control text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-50"
                         >
                           Log Note / Status
                         </button>
@@ -968,7 +968,7 @@ export function AdminAgentPanel({
                             buildRepairJobWriteupPrompt(job, defaultPublishStatus),
                           )
                         }
-                        className="min-h-[30px] px-2.5 py-1 rounded-[8px] bg-white/6 hover:bg-white/12 text-xs text-[#E4E4E7] whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-50"
+                        className="min-h-[30px] px-2.5 py-1 rounded-[8px] os-glass-control text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         Write Repair Blog
                       </button>
@@ -977,7 +977,7 @@ export function AdminAgentPanel({
                         type="button"
                         onClick={() => onSendBookingToTasks(job)}
                         aria-label={`Create task from booking ${job.referenceId}`}
-                        className="min-h-[30px] px-2.5 py-1 rounded-[8px] bg-white/6 hover:bg-white/12 text-xs text-[#A1A1AA] hover:text-[#F4F4F0] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                        className="min-h-[30px] px-2.5 py-1 rounded-[8px] os-glass-control text-xs inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                       >
                         <ClipboardList className="w-3 h-3" aria-hidden="true" />
                         Task
@@ -990,21 +990,21 @@ export function AdminAgentPanel({
           </div>
 
           {/* Card 2: Automatic User Manuals & Guide Publisher */}
-          <div className="rounded-[16px] bg-[#141418] border border-white/10 p-5 space-y-4">
+          <div className="rounded-[16px] cockpit-panel p-5 space-y-4">
             <div className="space-y-1">
-              <h3 className="text-base font-semibold text-[#F4F4F0]">
+              <h3 className="text-base font-semibold text-ink">
                 Automatic Manual &amp; Guide Publisher
               </h3>
-              <p className="text-xs text-[#A1A1AA]">
+              <p className="text-xs text-ink-muted">
                 Researches official user manuals, tire PSI, torque charts, and error codes, attaches matching server PDFs ({serverPdfs.length} on disk), and saves to the Blog.
               </p>
             </div>
 
             {/* Auto-detected Booked Models Missing Manuals */}
             {brief.undocumentedBookedModels.length > 0 && (
-              <div className="space-y-2.5 pt-2 border-t border-white/10">
+              <div className="space-y-2.5 pt-2 border-t border-line">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-[#D4D4D8]">
+                  <p className="text-xs font-semibold text-ink-secondary">
                     Booked Scooters Missing a Blog Manual
                   </p>
                   {brief.undocumentedBookedModels.length > 1 && (
@@ -1016,24 +1016,24 @@ export function AdminAgentPanel({
                           brief.undocumentedBookedModels.slice(0, 4).map((m) => m.model),
                         )
                       }
-                      className="text-xs font-semibold text-[#E8452C] hover:underline whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                      className="text-xs font-semibold text-accent hover:underline whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
                     >
                       Auto-Add Top {Math.min(4, brief.undocumentedBookedModels.length)}
                     </button>
                   )}
                 </div>
 
-                <div className="divide-y divide-white/8">
+                <div className="divide-y divide-line">
                   {brief.undocumentedBookedModels.slice(0, 6).map((item) => (
                     <div
                       key={item.normalizedKey}
                       className="py-2.5 flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[#F4F4F0] truncate">
+                        <p className="text-xs font-semibold text-ink truncate">
                           {item.model}
                         </p>
-                        <p className="text-[11px] text-[#A1A1AA] font-mono tabular-nums truncate">
+                        <p className="text-[11px] text-ink-muted font-mono tabular-nums truncate">
                           {item.bookingCount} booking{item.bookingCount === 1 ? '' : 's'}
                           {item.matchingPdf ? ` · Server PDF matched (${item.matchingPdf.name})` : ''}
                         </p>
@@ -1042,7 +1042,7 @@ export function AdminAgentPanel({
                         type="button"
                         disabled={busy}
                         onClick={() => void handleRunManualBatchQueue([item.model])}
-                        className="min-h-[32px] px-3 py-1 rounded-[8px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-50"
+                        className="min-h-[32px] px-3 py-1 rounded-[8px] os-cta-glow text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         Add Manual
                       </button>
@@ -1053,10 +1053,10 @@ export function AdminAgentPanel({
             )}
 
             {/* Custom Batch Queue Input */}
-            <div className="space-y-2.5 pt-2 border-t border-white/10">
+            <div className="space-y-2.5 pt-2 border-t border-line">
               <label
                 htmlFor="agent-manual-queue-input"
-                className="block text-xs font-semibold text-[#D4D4D8]"
+                className="block text-xs font-semibold text-ink-secondary"
               >
                 Scooter Models or Workshop Topics (One per line or comma-separated)
               </label>
@@ -1066,12 +1066,12 @@ export function AdminAgentPanel({
                 value={manualQueueText}
                 onChange={(e) => setManualQueueText(e.target.value)}
                 placeholder={'Segway Ninebot Max G2\nKaabo Mantis King GT\nNami Klima Tire PSI & Torque Manual'}
-                className="w-full rounded-[10px] bg-[#0B0B0E] border border-white/12 px-3 py-2 text-xs text-[#F4F4F0] placeholder:text-[#71717A] focus:outline-none focus:border-[#E8452C]"
+                className="w-full rounded-[10px] input-inset px-3 py-2 text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent"
               />
 
               {batchStatus && (
-                <div className="flex items-center gap-2 text-xs text-[#E4E4E7] font-mono tabular-nums">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E8452C] shrink-0" aria-hidden="true" />
+                <div className="flex items-center gap-2 text-xs text-ink-secondary font-mono tabular-nums">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-accent shrink-0" aria-hidden="true" />
                   <span className="truncate">
                     Processing {batchStatus.currentIndex}/{batchStatus.total}: {batchStatus.currentLabel}
                   </span>
@@ -1079,7 +1079,7 @@ export function AdminAgentPanel({
               )}
 
               <div className="flex items-center justify-between gap-3">
-                <span className="text-xs text-[#A1A1AA] font-mono tabular-nums">
+                <span className="text-xs text-ink-muted font-mono tabular-nums">
                   {parsedCustomQueue.length > 0
                     ? `${parsedCustomQueue.length} item${parsedCustomQueue.length === 1 ? '' : 's'} queued`
                     : 'Up to 8 manuals per batch'}
@@ -1088,7 +1088,7 @@ export function AdminAgentPanel({
                   type="button"
                   disabled={busy || parsedCustomQueue.length === 0}
                   onClick={() => void handleRunManualBatchQueue(parsedCustomQueue)}
-                  className="min-h-[36px] px-4 py-1.5 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-45"
+                  className="min-h-[36px] px-4 py-1.5 rounded-[10px] os-cta-glow text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-45"
                 >
                   <Play className="w-3.5 h-3.5" aria-hidden="true" />
                   Research &amp; Add to Blog
@@ -1099,14 +1099,14 @@ export function AdminAgentPanel({
         </div>
 
         {/* RIGHT COLUMN (7 cols): Live Multi-Turn Agent Console & Proof-of-Work Feed */}
-        <div className="xl:col-span-7 rounded-[16px] bg-[#141418] border border-white/10 flex flex-col min-h-[640px]">
+        <div className="xl:col-span-7 rounded-[16px] cockpit-panel flex flex-col min-h-[640px]">
           {/* Console Header */}
-          <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3">
+          <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-semibold text-[#F4F4F0]">
+              <h3 className="text-base font-semibold text-ink">
                 Workshop Command Console
               </h3>
-              <p className="text-xs text-[#A1A1AA]">
+              <p className="text-xs text-ink-muted">
                 Ask to add manuals, research error codes or P-settings, summarize routes, or update customer bookings.
               </p>
             </div>
@@ -1115,7 +1115,7 @@ export function AdminAgentPanel({
                 type="button"
                 disabled={busy}
                 onClick={() => setFeed([])}
-                className="min-h-[34px] px-3 py-1 rounded-[8px] border border-white/12 text-xs font-medium text-[#A1A1AA] hover:text-[#F4F4F0] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                className="min-h-[34px] px-3 py-1 rounded-[8px] os-glass-control text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 Clear Session
@@ -1128,10 +1128,10 @@ export function AdminAgentPanel({
             {feed.length === 0 ? (
               <div className="py-8 space-y-5">
                 <div className="space-y-1.5">
-                  <p className="text-sm font-semibold text-[#F4F4F0]">
+                  <p className="text-sm font-semibold text-ink">
                     Ready for workshop instructions
                   </p>
-                  <p className="text-xs text-[#A1A1AA] max-w-xl leading-relaxed">
+                  <p className="text-xs text-ink-muted max-w-xl leading-relaxed">
                     Choose a quick workflow below, trigger a job or manual from the left panel, or type any request below.
                   </p>
                 </div>
@@ -1164,10 +1164,10 @@ export function AdminAgentPanel({
                       type="button"
                       disabled={busy}
                       onClick={() => void runAgentInstruction(starter.prompt)}
-                      className="text-left p-3.5 rounded-[12px] bg-[#0B0B0E] hover:bg-white/6 border border-white/10 transition-colors space-y-1 cursor-pointer disabled:opacity-50"
+                      className="text-left p-3.5 rounded-[12px] surface-inset hover:bg-surface-raised transition-colors space-y-1 cursor-pointer disabled:opacity-50"
                     >
-                      <p className="text-xs font-semibold text-[#F4F4F0]">{starter.title}</p>
-                      <p className="text-xs text-[#A1A1AA] line-clamp-2">{starter.prompt}</p>
+                      <p className="text-xs font-semibold text-ink">{starter.title}</p>
+                      <p className="text-xs text-ink-muted line-clamp-2">{starter.prompt}</p>
                     </button>
                   ))}
                 </div>
@@ -1177,11 +1177,11 @@ export function AdminAgentPanel({
                 if (entry.role === 'user') {
                   return (
                     <div key={entry.id} className="flex justify-end">
-                      <div className="max-w-[85%] rounded-[12px] bg-[#1F1F26] border border-white/10 px-4 py-3 space-y-1">
-                        <p className="text-xs text-[#A1A1AA] font-mono tabular-nums">
+                      <div className="max-w-[85%] rounded-[12px] bg-surface-raised border border-line px-4 py-3 space-y-1">
+                        <p className="text-xs text-ink-muted font-mono tabular-nums">
                           Admin · {entry.createdAtLabel}
                         </p>
-                        <p className="text-sm text-[#F4F4F0] whitespace-pre-wrap">{entry.text}</p>
+                        <p className="text-sm text-ink whitespace-pre-wrap">{entry.text}</p>
                       </div>
                     </div>
                   );
@@ -1192,9 +1192,9 @@ export function AdminAgentPanel({
                 return (
                   <div
                     key={entry.id}
-                    className="rounded-[12px] bg-[#0B0B0E] border border-white/10 p-4 space-y-4"
+                    className="rounded-[12px] surface-inset p-4 space-y-4"
                   >
-                    <div className="flex items-center justify-between gap-2 text-xs text-[#A1A1AA] font-mono tabular-nums">
+                    <div className="flex items-center justify-between gap-2 text-xs text-ink-muted font-mono tabular-nums">
                       <span>Shop Agent · {entry.createdAtLabel}</span>
                       {entry.thoughtSummaries && entry.thoughtSummaries.length > 0 && (
                         <button
@@ -1207,7 +1207,7 @@ export function AdminAgentPanel({
                                 : [...prev, entry.id],
                             )
                           }
-                          className="inline-flex items-center gap-1 text-xs text-[#A1A1AA] hover:text-[#F4F4F0] cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs text-ink-muted hover:text-ink cursor-pointer"
                         >
                           {reasoningExpanded ? (
                             <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1221,16 +1221,16 @@ export function AdminAgentPanel({
 
                     {/* Dynamic Proof-of-Work Steps */}
                     {entry.proofSteps && entry.proofSteps.length > 0 && (
-                      <div className="space-y-1.5 pb-3 border-b border-white/8">
+                      <div className="space-y-1.5 pb-3 border-b border-line">
                         {entry.proofSteps.map((step, sIdx) => (
                           <div
                             key={sIdx}
-                            className="flex items-start gap-2 text-xs text-[#A1A1AA]"
+                            className="flex items-start gap-2 text-xs text-ink-muted"
                           >
                             {step.kind === 'search' || step.kind === 'url_fetch' ? (
-                              <Globe className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+                              <Globe className="w-3.5 h-3.5 mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
                             ) : (
-                              <Wrench className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+                              <Wrench className="w-3.5 h-3.5 mt-0.5 shrink-0 text-ink-muted" aria-hidden="true" />
                             )}
                             <span className="leading-snug">{step.label}</span>
                           </div>
@@ -1240,7 +1240,7 @@ export function AdminAgentPanel({
 
                     {/* Expandable Reasoning Disclosure */}
                     {reasoningExpanded && entry.thoughtSummaries && entry.thoughtSummaries.length > 0 && (
-                      <div className="rounded-[10px] bg-[#141418] border border-white/8 p-3 space-y-2 text-xs text-[#A1A1AA]">
+                      <div className="rounded-[10px] bg-surface-raised border border-line p-3 space-y-2 text-xs text-ink-muted">
                         {entry.thoughtSummaries.map((t, idx) => (
                           <p key={idx} className="whitespace-pre-line leading-relaxed">
                             {t}
@@ -1253,7 +1253,7 @@ export function AdminAgentPanel({
                     {entry.errorText && (
                       <div
                         role="alert"
-                        className="rounded-[10px] bg-[#E8452C]/12 border border-[#E8452C]/35 p-3 text-xs text-[#FCA5A5]"
+                        className="rounded-[10px] bg-rose-500/12 border border-rose-500/35 p-3 text-xs text-rose-700 dark:text-rose-300"
                       >
                         {entry.errorText}
                       </div>
@@ -1264,8 +1264,8 @@ export function AdminAgentPanel({
 
                     {/* Executed or Pending Firestore Actions */}
                     {entry.actions && entry.actions.length > 0 && (
-                      <div className="space-y-2.5 pt-2 border-t border-white/8">
-                        <p className="text-xs font-semibold text-[#D4D4D8]">
+                      <div className="space-y-2.5 pt-2 border-t border-line">
+                        <p className="text-xs font-semibold text-ink-secondary">
                           Workshop Database Actions ({entry.actions.length})
                         </p>
 
@@ -1282,23 +1282,23 @@ export function AdminAgentPanel({
                           return (
                             <div
                               key={action.callId}
-                              className="rounded-[10px] bg-[#141418] border border-white/10 p-3.5 space-y-2.5"
+                              className="rounded-[10px] bg-surface-raised border border-line p-3.5 space-y-2.5"
                             >
                               <div className="flex flex-wrap items-start justify-between gap-2">
                                 <div className="space-y-0.5 min-w-0">
-                                  <p className="text-xs font-semibold text-[#F4F4F0]">
+                                  <p className="text-xs font-semibold text-ink">
                                     {action.label}
                                   </p>
-                                  <p className="text-xs text-[#A1A1AA]">{action.summary}</p>
+                                  <p className="text-xs text-ink-muted">{action.summary}</p>
                                   {action.kind === 'blog_post' && (
-                                    <p className="text-[11px] text-[#A1A1AA] font-mono tabular-nums">
+                                    <p className="text-[11px] text-ink-muted font-mono tabular-nums">
                                       {BLOG_CATEGORY_META[action.draft.category].label} · /blog/{action.draft.slug}
                                       {action.draft.manualUrl ? ` · PDF/Manual attached` : ''}
                                     </p>
                                   )}
                                 </div>
 
-                                <span className="text-xs font-mono tabular-nums text-[#A1A1AA] shrink-0">
+                                <span className="text-xs font-mono tabular-nums text-ink-muted shrink-0">
                                   {actState.status === 'applied' && 'Saved'}
                                   {actState.status === 'applying' && 'Saving...'}
                                   {actState.status === 'pending_review' && 'Awaiting Review'}
@@ -1311,8 +1311,8 @@ export function AdminAgentPanel({
                                 <p
                                   className={`text-xs ${
                                     actState.status === 'failed'
-                                      ? 'text-[#FCA5A5]'
-                                      : 'text-emerald-300'
+                                      ? 'text-rose-600 dark:text-rose-300'
+                                      : 'text-emerald-600 dark:text-emerald-300'
                                   }`}
                                 >
                                   {actState.status === 'applied' && (
@@ -1334,13 +1334,13 @@ export function AdminAgentPanel({
                                           : [...prev, action.callId],
                                       )
                                     }
-                                    className="text-xs text-[#A1A1AA] hover:text-[#F4F4F0] inline-flex items-center gap-1 cursor-pointer"
+                                    className="text-xs text-ink-muted hover:text-ink inline-flex items-center gap-1 cursor-pointer"
                                   >
                                     <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                                     {previewOpen ? 'Hide article markdown' : 'Inspect article markdown'}
                                   </button>
                                   {previewOpen && (
-                                    <pre className="mt-2 max-h-56 overflow-y-auto rounded-[8px] bg-[#0B0B0E] border border-white/8 p-3 text-[11px] font-mono text-[#D4D4D8] whitespace-pre-wrap">
+                                    <pre className="mt-2 max-h-56 overflow-y-auto rounded-[8px] surface-inset p-3 text-[11px] font-mono text-ink-secondary whitespace-pre-wrap">
                                       {action.draft.content}
                                     </pre>
                                   )}
@@ -1354,14 +1354,14 @@ export function AdminAgentPanel({
                                     <button
                                       type="button"
                                       onClick={() => void handleApplyPendingAction(entry.id, action.callId)}
-                                      className="min-h-[32px] px-3 py-1 rounded-[8px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+                                      className="min-h-[32px] px-3 py-1 rounded-[8px] os-cta-glow text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                                     >
                                       Apply Action
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => handleSkipPendingAction(entry.id, action.callId)}
-                                      className="min-h-[32px] px-3 py-1 rounded-[8px] border border-white/12 text-xs text-[#A1A1AA] hover:text-[#F4F4F0] whitespace-nowrap shrink-0 cursor-pointer"
+                                      className="min-h-[32px] px-3 py-1 rounded-[8px] os-glass-control text-xs whitespace-nowrap shrink-0 cursor-pointer"
                                     >
                                       Skip
                                     </button>
@@ -1376,7 +1376,7 @@ export function AdminAgentPanel({
                                         onClick={() =>
                                           onNavigate(`/blog/${actState.savedSlug!}`)
                                         }
-                                        className="min-h-[30px] px-2.5 py-1 rounded-[8px] bg-white/8 hover:bg-white/14 text-xs font-medium text-[#F4F4F0] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                                        className="min-h-[30px] px-2.5 py-1 rounded-[8px] os-glass-control text-xs font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                                       >
                                         <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                                         View Live Blog Post
@@ -1385,7 +1385,7 @@ export function AdminAgentPanel({
                                     <button
                                       type="button"
                                       onClick={onOpenBlogTab}
-                                      className="min-h-[30px] px-2.5 py-1 rounded-[8px] border border-white/12 text-xs text-[#A1A1AA] hover:text-[#F4F4F0] whitespace-nowrap shrink-0 cursor-pointer"
+                                      className="min-h-[30px] px-2.5 py-1 rounded-[8px] os-glass-control text-xs whitespace-nowrap shrink-0 cursor-pointer"
                                     >
                                       Open in Blog Manager
                                     </button>
@@ -1396,7 +1396,7 @@ export function AdminAgentPanel({
                                   <button
                                     type="button"
                                     onClick={() => onJumpToBooking(matchedBooking)}
-                                    className="min-h-[30px] px-2.5 py-1 rounded-[8px] bg-white/8 hover:bg-white/14 text-xs font-medium text-[#F4F4F0] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                                    className="min-h-[30px] px-2.5 py-1 rounded-[8px] os-glass-control text-xs font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                                   >
                                     Jump to Booking {matchedBooking.referenceId}
                                     <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1411,8 +1411,8 @@ export function AdminAgentPanel({
 
                     {/* Grounded Web Citations */}
                     {entry.sources && entry.sources.length > 0 && (
-                      <div className="pt-2 border-t border-white/8 space-y-1.5">
-                        <p className="text-xs font-medium text-[#A1A1AA]">
+                      <div className="pt-2 border-t border-line space-y-1.5">
+                        <p className="text-xs font-medium text-ink-muted">
                           Verified Web Sources
                         </p>
                         <div className="flex flex-wrap gap-x-4 gap-y-1.5">
@@ -1422,7 +1422,7 @@ export function AdminAgentPanel({
                               href={src.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-xs text-[#D4D4D8] hover:text-white underline underline-offset-2 inline-flex items-center gap-1 max-w-[280px] truncate"
+                              className="text-xs text-ink-secondary hover:text-ink underline underline-offset-2 inline-flex items-center gap-1 max-w-[280px] truncate"
                             >
                               <span className="truncate">{src.title}</span>
                               <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -1437,8 +1437,8 @@ export function AdminAgentPanel({
             )}
 
             {busy && (
-              <div className="rounded-[12px] bg-[#0B0B0E] border border-white/10 p-4 flex items-center gap-3 text-xs text-[#D4D4D8]">
-                <Loader2 className="w-4 h-4 animate-spin text-[#E8452C] shrink-0" aria-hidden="true" />
+              <div className="rounded-[12px] surface-inset p-4 flex items-center gap-3 text-xs text-ink-secondary">
+                <Loader2 className="w-4 h-4 animate-spin text-accent shrink-0" aria-hidden="true" />
                 <span>{busyStepLabel || 'Working...'}</span>
               </div>
             )}
@@ -1449,7 +1449,7 @@ export function AdminAgentPanel({
           {/* Command Input Bar */}
           <form
             onSubmit={(e) => void handlePromptSubmit(e)}
-            className="p-4 border-t border-white/10 bg-[#101014] rounded-b-[16px]"
+            className="p-4 border-t border-line bg-surface-raised/60 rounded-b-[16px]"
           >
             <label htmlFor="shop-agent-command-input" className="sr-only">
               Ask the Shop Agent
@@ -1469,12 +1469,12 @@ export function AdminAgentPanel({
                   }
                 }}
                 placeholder="Example: Add a user manual & tire PSI guide for Kaabo Mantis King GT, or mark RCS-1042 ongoing and log new brake pads..."
-                className="flex-1 rounded-[10px] bg-[#0B0B0E] border border-white/12 px-3.5 py-2.5 text-sm text-[#F4F4F0] placeholder:text-[#71717A] focus:outline-none focus:border-[#E8452C] resize-none"
+                className="flex-1 rounded-[10px] input-inset px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent resize-none"
               />
               <button
                 type="submit"
                 disabled={busy || !promptInput.trim()}
-                className="min-h-[44px] px-4 py-2.5 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-45"
+                className="min-h-[44px] px-4 py-2.5 rounded-[10px] os-cta-glow text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-45"
               >
                 {busy ? (
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

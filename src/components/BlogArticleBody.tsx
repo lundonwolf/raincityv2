@@ -49,28 +49,28 @@ function renderInlineTokens(
     switch (token.type) {
       case 'bold':
         return (
-          <strong key={idx} className="font-semibold text-[#F8FAFC]">
+          <strong key={idx} className="font-semibold text-ink">
             {renderInlineTokens(token.children, onNavigate)}
           </strong>
         );
 
       case 'italic':
         return (
-          <em key={idx} className="italic text-[#E2E8F0]">
+          <em key={idx} className="italic text-ink-secondary">
             {renderInlineTokens(token.children, onNavigate)}
           </em>
         );
 
       case 'underline':
         return (
-          <u key={idx} className="underline decoration-accent-soft/80 underline-offset-4 text-[#F8FAFC]">
+          <u key={idx} className="underline decoration-accent-soft/80 underline-offset-4 text-ink">
             {renderInlineTokens(token.children, onNavigate)}
           </u>
         );
 
       case 'strike':
         return (
-          <del key={idx} className="line-through text-[#94A3B8]">
+          <del key={idx} className="line-through text-ink-muted">
             {renderInlineTokens(token.children, onNavigate)}
           </del>
         );
@@ -79,7 +79,7 @@ function renderInlineTokens(
         return (
           <mark
             key={idx}
-            className="rounded px-1.5 py-0.5 bg-accent/22 text-[#F8FAFC] font-medium"
+            className="rounded px-1.5 py-0.5 bg-accent/15 text-ink font-medium"
           >
             {renderInlineTokens(token.children, onNavigate)}
           </mark>
@@ -89,7 +89,7 @@ function renderInlineTokens(
         return (
           <code
             key={idx}
-            className="font-mono text-[0.875em] tabular-nums text-accent-soft bg-white/[0.06] border border-[#E2EEFF]/12 rounded px-1.5 py-0.5"
+            className="font-mono text-[0.875em] tabular-nums text-accent-soft surface-inset rounded px-1.5 py-0.5"
           >
             {token.value}
           </code>
@@ -99,7 +99,7 @@ function renderInlineTokens(
         return (
           <kbd
             key={idx}
-            className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md bg-[#111827] border border-[#E2EEFF]/25 border-b-2 font-mono text-[0.8em] font-semibold text-[#F8FAFC] shadow-xs align-baseline"
+            className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md bg-surface-card border border-line-strong border-b-2 font-mono text-[0.8em] font-semibold text-ink shadow-xs align-baseline"
           >
             {token.value}
           </kbd>
@@ -107,14 +107,14 @@ function renderInlineTokens(
 
       case 'sup':
         return (
-          <sup key={idx} className="text-[0.75em] font-mono text-[#E2E8F0]">
+          <sup key={idx} className="text-[0.75em] font-mono text-ink-secondary">
             {token.value}
           </sup>
         );
 
       case 'sub':
         return (
-          <sub key={idx} className="text-[0.75em] font-mono text-[#E2E8F0]">
+          <sub key={idx} className="text-[0.75em] font-mono text-ink-secondary">
             {token.value}
           </sub>
         );
@@ -133,7 +133,7 @@ function renderInlineTokens(
             onClick={handleClick}
             target={token.external ? '_blank' : undefined}
             rel={token.external ? 'noopener noreferrer' : undefined}
-            className="text-accent-soft hover:text-[#F8FAFC] underline decoration-accent-soft/50 underline-offset-4 transition-colors inline-flex items-baseline gap-1"
+            className="text-accent-soft hover:text-ink underline decoration-accent-soft/50 underline-offset-4 transition-colors inline-flex items-baseline gap-1"
           >
             <span>{renderInlineTokens(token.children, onNavigate)}</span>
             {token.external && (
@@ -172,12 +172,12 @@ function ResilientPhoto({
         type="button"
         onClick={onOpen}
         aria-label={`Inspect photo: ${resolved.alt}`}
-        className={`group relative block w-full overflow-hidden rounded-xl border border-[#E2EEFF]/12 bg-[#070B12] ${aspectClass} text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
+        className={`group relative block w-full overflow-hidden rounded-xl border border-line bg-surface-well ${aspectClass} text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
       >
         {failed ? (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-4 text-center bg-gradient-to-br from-[#0F172A] via-[#0B1220] to-[#05080F]">
+          <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-4 text-center surface-well">
             <ImageIcon className="w-5 h-5 text-accent-soft" aria-hidden="true" />
-            <span className="text-xs text-[#94A3B8] line-clamp-2">{resolved.alt}</span>
+            <span className="text-xs text-ink-muted line-clamp-2">{resolved.alt}</span>
           </div>
         ) : (
           <img
@@ -188,12 +188,12 @@ function ResilientPhoto({
             className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
           />
         )}
-        <span className="absolute right-2.5 bottom-2.5 w-8 h-8 rounded-lg bg-[#05080F]/80 border border-white/15 text-[#F8FAFC] flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
+        <span className="absolute right-2.5 bottom-2.5 w-8 h-8 rounded-lg bg-black/75 border border-white/20 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
           <ZoomIn className="w-4 h-4" aria-hidden="true" />
         </span>
       </button>
       {item.caption && (
-        <figcaption className="text-xs text-[#94A3B8] leading-snug">
+        <figcaption className="text-xs text-ink-muted leading-snug">
           {item.caption}
         </figcaption>
       )}
@@ -217,8 +217,8 @@ function InteractiveChecklist({
   const completedCount = checkedMap.filter(Boolean).length;
 
   return (
-    <div className="rounded-xl bg-canvas-elevated border border-[#E2EEFF]/12 p-4 sm:p-5 space-y-3 max-w-[68ch]">
-      <div className="flex items-center justify-between gap-2 text-xs font-mono text-[#94A3B8]">
+    <div className="rounded-xl surface-inset p-4 sm:p-5 space-y-3 max-w-[68ch]">
+      <div className="flex items-center justify-between gap-2 text-xs font-mono text-ink-muted">
         <span>Interactive Checklist</span>
         <span className="tabular-nums text-accent-soft">
           {completedCount} / {items.length} checked
@@ -241,8 +241,8 @@ function InteractiveChecklist({
                 <span
                   className={`text-sm sm:text-[15px] leading-relaxed transition-colors ${
                     isChecked
-                      ? 'line-through text-[#64748B]'
-                      : 'text-[#E2E8F0] group-hover:text-white'
+                      ? 'line-through text-ink-muted'
+                      : 'text-ink-secondary group-hover:text-ink'
                   }`}
                 >
                   {renderInline(item.text, onNavigate)}
@@ -274,14 +274,14 @@ function CollapsibleBlock({
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
-    <div className="rounded-xl bg-canvas-elevated border border-[#E2EEFF]/14 overflow-hidden">
+    <div className="rounded-xl os-glass overflow-hidden">
       <button
         type="button"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="w-full min-h-[48px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4 text-left hover:bg-white/[0.03] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+        className="w-full min-h-[48px] px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4 text-left hover:bg-surface-inset/50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
       >
-        <span className="text-sm sm:text-[15px] font-semibold text-[#F8FAFC]">
+        <span className="text-sm sm:text-[15px] font-semibold text-ink">
           {renderInline(summary, onNavigate)}
         </span>
         <ChevronDown
@@ -292,7 +292,7 @@ function CollapsibleBlock({
         />
       </button>
       {isOpen && (
-        <div className="px-4 sm:px-5 pb-5 pt-2 border-t border-[#E2EEFF]/10 space-y-4">
+        <div className="px-4 sm:px-5 pb-5 pt-3 border-t border-line surface-inset space-y-4">
           <BlogBlockList
             blocks={blocks}
             tocHeadings={tocHeadings}
@@ -320,15 +320,15 @@ function CodeBlockCard({ language, lines }: { language?: string; lines: string[]
   };
 
   return (
-    <div className="rounded-xl bg-[#070B12] border border-[#E2EEFF]/12 overflow-hidden">
-      <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-[#E2EEFF]/10 bg-white/[0.02]">
-        <span className="font-mono text-[11px] text-[#94A3B8]">
+    <div className="rounded-xl surface-inset overflow-hidden">
+      <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-line bg-surface-card/70">
+        <span className="font-mono text-[11px] text-ink-muted">
           {language ? language.toUpperCase() : 'SPECS / CODE'}
         </span>
         <button
           type="button"
           onClick={handleCopy}
-          className="min-h-[28px] px-2 py-1 rounded-md hover:bg-white/[0.07] text-[11px] font-mono text-[#CBD5E1] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          className="min-h-[28px] px-2 py-1 rounded-md hover:bg-surface-well text-[11px] font-mono text-ink-secondary inline-flex items-center gap-1.5 cursor-pointer transition-colors"
         >
           {copied ? (
             <>
@@ -343,7 +343,7 @@ function CodeBlockCard({ language, lines }: { language?: string; lines: string[]
           )}
         </button>
       </div>
-      <pre className="p-4 sm:p-5 overflow-x-auto font-mono text-xs sm:text-[13px] leading-relaxed text-[#E2E8F0] tabular-nums">
+      <pre className="p-4 sm:p-5 overflow-x-auto font-mono text-xs sm:text-[13px] leading-relaxed text-ink tabular-nums">
         <code>{raw}</code>
       </pre>
     </div>
@@ -360,32 +360,32 @@ const CALLOUT_STYLES: Record<
   }
 > = {
   quote: {
-    container: 'bg-white/[0.03] border-[#E2EEFF]/14',
-    labelColor: 'text-[#94A3B8]',
+    container: 'surface-inset',
+    labelColor: 'text-ink-muted',
     defaultTitle: 'Workshop Note',
     Icon: Info,
   },
   note: {
-    container: 'bg-white/[0.04] border-[#E2EEFF]/16',
-    labelColor: 'text-[#CBD5E1]',
+    container: 'surface-inset',
+    labelColor: 'text-ink-secondary',
     defaultTitle: 'Note',
     Icon: Info,
   },
   tip: {
-    container: 'bg-accent/[0.09] border-accent/35',
+    container: 'bg-accent/[0.08] border-accent/30',
     labelColor: 'text-accent-soft',
     defaultTitle: 'Shop Tip',
     Icon: Lightbulb,
   },
   warning: {
-    container: 'bg-amber-500/[0.08] border-amber-400/35',
-    labelColor: 'text-amber-300',
+    container: 'bg-amber-500/[0.09] border-amber-500/35',
+    labelColor: 'text-amber-800 dark:text-amber-300',
     defaultTitle: 'Caution',
     Icon: AlertTriangle,
   },
   danger: {
-    container: 'bg-rose-500/[0.09] border-rose-400/35',
-    labelColor: 'text-rose-300',
+    container: 'bg-rose-500/[0.09] border-rose-500/35',
+    labelColor: 'text-rose-800 dark:text-rose-300',
     defaultTitle: 'Safety Warning',
     Icon: ShieldAlert,
   },
@@ -418,7 +418,7 @@ function BlogBlockList({
               <nav
                 key={index}
                 aria-label="Table of contents"
-                className="rounded-xl bg-canvas-elevated border border-[#E2EEFF]/12 p-4 sm:p-5 space-y-2.5 max-w-[68ch]"
+                className="rounded-xl surface-inset p-4 sm:p-5 space-y-2.5 max-w-[68ch]"
               >
                 <div className="flex items-center gap-2 font-mono text-xs text-accent-soft">
                   <ListTree className="w-3.5 h-3.5" aria-hidden="true" />
@@ -428,7 +428,7 @@ function BlogBlockList({
                   {tocHeadings.map((heading) => (
                     <li
                       key={heading.id}
-                      className={heading.level === 3 ? 'pl-4 text-xs text-[#94A3B8]' : 'text-[#E2E8F0]'}
+                      className={heading.level === 3 ? 'pl-4 text-xs text-ink-muted' : 'text-ink-secondary'}
                     >
                       <a
                         href={`#${heading.id}`}
@@ -444,14 +444,14 @@ function BlogBlockList({
           }
 
           case 'hr':
-            return <hr key={index} className="border-t border-[#E2EEFF]/12 my-6" />;
+            return <hr key={index} className="border-t border-line my-6" />;
 
           case 'h2':
             return (
               <h2
                 key={index}
                 id={block.id}
-                className="scroll-mt-24 text-xl sm:text-2xl font-semibold tracking-tight text-[#F8FAFC] pt-4 first:pt-0 text-balance max-w-[68ch]"
+                className="scroll-mt-24 text-xl sm:text-2xl font-semibold tracking-tight text-ink pt-4 first:pt-0 text-balance max-w-[68ch]"
               >
                 {renderInline(block.text, onNavigate)}
               </h2>
@@ -462,7 +462,7 @@ function BlogBlockList({
               <h3
                 key={index}
                 id={block.id}
-                className="scroll-mt-24 text-base sm:text-lg font-semibold tracking-tight text-[#EEF4FF] pt-2 first:pt-0 max-w-[68ch]"
+                className="scroll-mt-24 text-base sm:text-lg font-semibold tracking-tight text-ink pt-2 first:pt-0 max-w-[68ch]"
               >
                 {renderInline(block.text, onNavigate)}
               </h3>
@@ -473,7 +473,7 @@ function BlogBlockList({
               <h4
                 key={index}
                 id={block.id}
-                className="scroll-mt-24 text-sm sm:text-[15px] font-semibold text-[#E2E8F0] pt-1 first:pt-0 max-w-[68ch]"
+                className="scroll-mt-24 text-sm sm:text-[15px] font-semibold text-ink pt-1 first:pt-0 max-w-[68ch]"
               >
                 {renderInline(block.text, onNavigate)}
               </h4>
@@ -481,7 +481,7 @@ function BlogBlockList({
 
           case 'paragraph':
             return (
-              <p key={index} className="text-[#CBD5E1] max-w-[68ch]">
+              <p key={index} className="text-ink-secondary max-w-[68ch]">
                 {renderInline(block.text, onNavigate)}
               </p>
             );
@@ -527,16 +527,16 @@ function BlogBlockList({
             return (
               <div
                 key={index}
-                className="rounded-xl border border-[#E2EEFF]/12 bg-[#070B12] overflow-x-auto"
+                className="rounded-xl os-glass overflow-x-auto"
               >
                 <table className="w-full min-w-[460px] border-collapse text-sm">
                   <thead>
-                    <tr className="border-b border-[#E2EEFF]/12 bg-white/[0.03]">
+                    <tr className="border-b border-line surface-inset">
                       {block.headers.map((header, colIdx) => (
                         <th
                           key={colIdx}
                           scope="col"
-                          className={`px-4 py-3 font-mono text-xs font-semibold text-[#EEF4FF] whitespace-nowrap ${alignmentClass(
+                          className={`px-4 py-3 font-mono text-xs font-semibold text-ink whitespace-nowrap ${alignmentClass(
                             block.alignments[colIdx] ?? 'left',
                           )}`}
                         >
@@ -545,13 +545,13 @@ function BlogBlockList({
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2EEFF]/8">
+                  <tbody className="divide-y divide-line">
                     {block.rows.map((row, rowIdx) => (
-                      <tr key={rowIdx} className="hover:bg-white/[0.02] transition-colors">
+                      <tr key={rowIdx} className="hover:bg-surface-inset/50 transition-colors">
                         {row.map((cell, colIdx) => (
                           <td
                             key={colIdx}
-                            className={`px-4 py-3 text-[#CBD5E1] tabular-nums align-top ${alignmentClass(
+                            className={`px-4 py-3 text-ink-secondary tabular-nums align-top ${alignmentClass(
                               block.alignments[colIdx] ?? 'left',
                             )}`}
                           >
@@ -616,7 +616,7 @@ function BlogBlockList({
           case 'columns':
             return (
               <div key={index} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="rounded-xl bg-canvas-elevated border border-[#E2EEFF]/12 p-5 space-y-3">
+                <div className="rounded-xl os-glass p-5 space-y-3">
                   <BlogBlockList
                     blocks={block.left}
                     tocHeadings={tocHeadings}
@@ -624,7 +624,7 @@ function BlogBlockList({
                     onOpenLightbox={onOpenLightbox}
                   />
                 </div>
-                <div className="rounded-xl bg-canvas-elevated border border-[#E2EEFF]/12 p-5 space-y-3">
+                <div className="rounded-xl os-glass p-5 space-y-3">
                   <BlogBlockList
                     blocks={block.right}
                     tocHeadings={tocHeadings}
@@ -641,12 +641,12 @@ function BlogBlockList({
                 key={index}
                 className={`grid grid-cols-1 sm:grid-cols-2 ${
                   block.items.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
-                } gap-3 rounded-xl bg-canvas-elevated border border-[#E2EEFF]/12 p-4 sm:p-5`}
+                } gap-3 rounded-xl surface-inset p-4 sm:p-5`}
               >
                 {block.items.map((spec, specIdx) => (
                   <div key={specIdx} className="space-y-1">
-                    <dt className="font-mono text-[11px] text-[#94A3B8]">{spec.label}</dt>
-                    <dd className="text-sm font-semibold text-[#F8FAFC] tabular-nums">
+                    <dt className="font-mono text-[11px] text-ink-muted">{spec.label}</dt>
+                    <dd className="text-sm font-semibold text-ink tabular-nums">
                       {renderInline(spec.value, onNavigate)}
                     </dd>
                   </div>
@@ -664,7 +664,7 @@ function BlogBlockList({
             return (
               <aside
                 key={index}
-                className={`rounded-xl border p-4 sm:p-5 space-y-2.5 text-sm text-[#E2E8F0] leading-relaxed ${style.container}`}
+                className={`rounded-xl border p-4 sm:p-5 space-y-2.5 text-sm text-ink-secondary leading-relaxed ${style.container}`}
               >
                 {headingText && (
                   <div className={`flex items-center gap-2 font-mono text-xs font-semibold ${style.labelColor}`}>
@@ -691,7 +691,7 @@ function BlogBlockList({
           case 'video':
             return (
               <figure key={index} className="space-y-2">
-                <div className="rounded-xl overflow-hidden border border-[#E2EEFF]/12 bg-[#070B12] aspect-video">
+                <div className="rounded-xl overflow-hidden border border-line bg-surface-well aspect-video">
                   <iframe
                     src={block.embedUrl}
                     title={block.caption || 'Embedded workshop video'}
@@ -702,7 +702,7 @@ function BlogBlockList({
                   />
                 </div>
                 {block.caption && (
-                  <figcaption className="text-xs text-[#94A3B8]">{block.caption}</figcaption>
+                  <figcaption className="text-xs text-ink-muted">{block.caption}</figcaption>
                 )}
               </figure>
             );
@@ -795,7 +795,7 @@ export function BlogArticleBody({ content, onNavigate }: BlogArticleBodyProps) {
   }, [lightbox]);
 
   if (blocks.length === 0) {
-    return <p className="text-sm text-[#94A3B8] italic">No article content yet.</p>;
+    return <p className="text-sm text-ink-muted italic">No article content yet.</p>;
   }
 
   const activeLightboxItem = lightbox ? lightbox.items[lightbox.index] : null;
@@ -809,7 +809,7 @@ export function BlogArticleBody({ content, onNavigate }: BlogArticleBodyProps) {
 
   return (
     <>
-      <div className="space-y-5 text-[15px] sm:text-base leading-[1.72] text-[#CBD5E1]">
+      <div className="space-y-5 text-[15px] sm:text-base leading-[1.72] text-ink-secondary">
         <BlogBlockList
           blocks={blocks}
           tocHeadings={tocHeadings}
@@ -818,7 +818,7 @@ export function BlogArticleBody({ content, onNavigate }: BlogArticleBodyProps) {
         />
       </div>
 
-      {/* Fullscreen Photo Gallery Lightbox */}
+      {/* Fullscreen Photo Gallery Lightbox (always dark scrim) */}
       {lightbox && activeLightboxItem && activeLightboxResolved && (
         <div
           role="dialog"
@@ -832,7 +832,7 @@ export function BlogArticleBody({ content, onNavigate }: BlogArticleBodyProps) {
             className="w-full max-w-5xl flex flex-col items-center gap-4"
           >
             <div className="w-full flex items-center justify-between gap-4">
-              <div className="font-mono text-xs text-[#CBD5E1] tabular-nums">
+              <div className="font-mono text-xs text-slate-300 tabular-nums">
                 {lightbox.items.length > 1
                   ? `Photo ${lightbox.index + 1} of ${lightbox.items.length}`
                   : 'Photo Viewer'}
@@ -873,7 +873,7 @@ export function BlogArticleBody({ content, onNavigate }: BlogArticleBodyProps) {
                 src={activeLightboxResolved.src}
                 alt={activeLightboxResolved.alt}
                 referrerPolicy="no-referrer"
-                className="max-h-[72vh] max-w-full rounded-xl border border-white/15 object-contain bg-[#070B12]"
+                className="max-h-[72vh] max-w-full rounded-xl border border-white/15 object-contain bg-black/60"
               />
 
               {lightbox.items.length > 1 && (
@@ -893,7 +893,7 @@ export function BlogArticleBody({ content, onNavigate }: BlogArticleBodyProps) {
             </div>
 
             {(activeLightboxItem.caption || activeLightboxItem.alt) && (
-              <p className="text-sm text-[#E2E8F0] text-center max-w-2xl">
+              <p className="text-sm text-slate-200 text-center max-w-2xl">
                 {activeLightboxItem.caption || activeLightboxItem.alt}
               </p>
             )}

@@ -1,4 +1,9 @@
 import {
+  DEFAULT_DESIGN_PRESET_ID,
+  DEFAULT_LAYOUT_ARCHITECTURE,
+  type LayoutArchitectureId,
+} from '../utils/designPresets.ts';
+import {
   DEFAULT_THEME_CUSTOMIZATION,
   DEFAULT_THEME_PALETTE_ID,
   type ThemeCustomization,
@@ -92,8 +97,10 @@ export interface SiteSettings {
   privacyIntroNote: string;
   // AI Assistant custom knowledge
   aiCustomInstructions: string;
-  // Footer & Appearance
+  // Footer, Layout Architecture & Theme Framework
   footerNote: string;
+  layoutArchitecture: LayoutArchitectureId;
+  activeDesignPresetId: string;
   colorPalette: ThemePaletteId;
   themeCustomization: ThemeCustomization;
   typography: TypographySettings;
@@ -359,6 +366,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     'Rain City Scooter collects only information reasonably required to schedule mobile visits, perform safe repairs, maintain warranty records, and communicate with you:',
   aiCustomInstructions: '',
   footerNote: '',
+  layoutArchitecture: DEFAULT_LAYOUT_ARCHITECTURE,
+  activeDesignPresetId: DEFAULT_DESIGN_PRESET_ID,
   colorPalette: DEFAULT_THEME_PALETTE_ID,
   themeCustomization: { ...DEFAULT_THEME_CUSTOMIZATION },
   typography: { ...DEFAULT_TYPOGRAPHY_SETTINGS },

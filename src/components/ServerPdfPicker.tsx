@@ -225,15 +225,15 @@ export function ServerPdfPicker({
   return (
     <div
       data-testid="server-pdf-picker"
-      className="rounded-xl border border-white/12 bg-[#0D1017] text-[#F4F4F0] p-3 sm:p-4 space-y-3"
+      className="rounded-xl surface-inset text-ink p-3 sm:p-4 space-y-3"
     >
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <FolderOpen className="w-4 h-4 shrink-0 text-accent-soft" aria-hidden="true" />
           <div className="min-w-0">
-            <div className="text-xs font-semibold truncate">Server PDF Library</div>
-            <p className="text-[11px] text-[#94A3B8]">
+            <div className="text-xs font-semibold text-ink truncate">Server PDF Library</div>
+            <p className="text-[11px] text-ink-muted">
               {sourceMode === 'live-api'
                 ? 'Live listing from your server /assets, /pdfs, /docs, and /uploads folders.'
                 : 'Showing static manifest & saved server PDFs. Type any uploaded filename below to load it immediately.'}
@@ -244,7 +244,7 @@ export function ServerPdfPicker({
           type="button"
           onClick={() => void loadPdfs()}
           disabled={loading}
-          className="min-h-[30px] px-2.5 rounded-lg border border-white/15 hover:bg-white/10 text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
+          className="min-h-[30px] px-2.5 rounded-lg os-glass-control text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           Refresh
@@ -252,8 +252,8 @@ export function ServerPdfPicker({
       </div>
 
       {/* Direct server filename loader */}
-      <div className="rounded-lg border border-white/10 bg-[#0A0C10] p-2.5 space-y-2">
-        <div className="text-[11px] font-medium text-[#CBD5E1]">
+      <div className="rounded-lg bg-surface-raised border border-line p-2.5 space-y-2">
+        <div className="text-[11px] font-medium text-ink-secondary">
           Load a PDF you uploaded to the server directly by filename
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
@@ -261,7 +261,7 @@ export function ServerPdfPicker({
             aria-label="Server PDF folder"
             value={manualFolder}
             onChange={(e) => setManualFolder(e.target.value as ServerPdfFolder)}
-            className="min-h-[34px] px-2.5 rounded-lg border border-white/15 bg-[#13161E] font-mono text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+            className="min-h-[34px] px-2.5 rounded-lg input-inset font-mono text-xs"
           >
             <option value="assets">/assets/</option>
             <option value="pdfs">/pdfs/</option>
@@ -274,13 +274,13 @@ export function ServerPdfPicker({
             onChange={(e) => setManualFilename(e.target.value)}
             onKeyDown={handleManualKeyDown}
             placeholder="ninebot-g30-manual.pdf"
-            className="flex-1 min-h-[34px] px-3 rounded-lg border border-white/15 bg-[#13161E] font-mono text-xs text-[#F4F4F0] placeholder:text-[#64748B] focus:outline-none focus:border-accent"
+            className="flex-1 min-h-[34px] px-3 rounded-lg input-inset font-mono text-xs"
           />
           <button
             type="button"
             disabled={checkingManual || !manualFilename.trim()}
             onClick={() => void handleLoadManualPdf()}
-            className="min-h-[34px] px-3 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 whitespace-nowrap"
+            className="min-h-[34px] px-3 rounded-lg os-cta-glow text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 whitespace-nowrap"
           >
             {checkingManual ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -294,7 +294,9 @@ export function ServerPdfPicker({
           <p
             role={manualFeedback.tone === 'error' ? 'alert' : 'status'}
             className={`text-[11px] ${
-              manualFeedback.tone === 'error' ? 'text-[#FCA5A5]' : 'text-emerald-300'
+              manualFeedback.tone === 'error'
+                ? 'text-red-700 dark:text-[#FCA5A5]'
+                : 'text-emerald-700 dark:text-emerald-300'
             }`}
           >
             {manualFeedback.message}
@@ -320,10 +322,10 @@ export function ServerPdfPicker({
                 key={tab.id}
                 type="button"
                 onClick={() => setFolderFilter(tab.id)}
-                className={`min-h-[28px] px-2.5 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${
+                className={`min-h-[28px] px-2.5 rounded-md text-[11px] font-medium cursor-pointer transition-colors ${
                   active
-                    ? 'bg-accent border-accent text-white font-semibold'
-                    : 'border-white/12 text-[#CBD5E1] hover:bg-white/10'
+                    ? 'os-cta-glow font-semibold'
+                    : 'os-glass-control text-ink-muted hover:text-ink'
                 }`}
               >
                 {tab.label} ({folderCounts[tab.id]})
@@ -334,7 +336,7 @@ export function ServerPdfPicker({
 
         <div className="relative sm:w-52">
           <Search
-            className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#64748B]"
+            className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
             aria-hidden="true"
           />
           <input
@@ -342,20 +344,20 @@ export function ServerPdfPicker({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter PDFs by name..."
-            className="w-full min-h-[30px] pl-8 pr-3 rounded-lg border border-white/15 bg-[#0A0C10] text-xs text-[#F4F4F0] placeholder:text-[#64748B] focus:outline-none focus:border-accent"
+            className="w-full min-h-[30px] pl-8 pr-3 rounded-lg input-inset text-xs"
           />
         </div>
       </div>
 
       {/* PDF Catalog List */}
       {loading ? (
-        <div className="py-6 flex items-center justify-center gap-2 text-xs text-[#94A3B8]">
+        <div className="py-6 flex items-center justify-center gap-2 text-xs text-ink-muted">
           <Loader2 className="w-4 h-4 animate-spin text-accent-soft" aria-hidden="true" />
           Scanning server PDF folders...
         </div>
       ) : filteredPdfs.length === 0 ? (
-        <div className="py-5 px-3 text-center rounded-lg border border-dashed border-white/12 text-xs text-[#94A3B8] space-y-1">
-          <p className="font-medium text-[#CBD5E1]">No PDF files found in this folder yet.</p>
+        <div className="py-5 px-3 text-center rounded-lg border border-dashed border-line-strong text-xs text-ink-muted space-y-1">
+          <p className="font-medium text-ink-secondary">No PDF files found in this folder yet.</p>
           <p className="text-[11px]">
             Upload a <span className="font-mono">.pdf</span> into your server&apos;s{' '}
             <span className="font-mono">assets/</span> or <span className="font-mono">pdfs/</span>{' '}
@@ -365,7 +367,7 @@ export function ServerPdfPicker({
         </div>
       ) : (
         <div className="space-y-1.5">
-          <div className="text-[11px] text-[#94A3B8]">{actionHint}</div>
+          <div className="text-[11px] text-ink-muted">{actionHint}</div>
           <div
             className={`grid grid-cols-1 ${
               compact ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'
@@ -378,8 +380,8 @@ export function ServerPdfPicker({
                   key={pdf.url}
                   className={`group relative rounded-lg border p-2.5 transition-colors flex items-center gap-2.5 ${
                     isSelected
-                      ? 'border-accent bg-accent/15 ring-1 ring-accent'
-                      : 'border-white/10 bg-[#13161E] hover:border-white/25 hover:bg-white/[0.04]'
+                      ? 'border-accent bg-accent/12 ring-1 ring-accent'
+                      : 'border-line bg-surface-card hover:border-line-strong'
                   }`}
                 >
                   <button
@@ -391,10 +393,10 @@ export function ServerPdfPicker({
                       <FileText className="w-4 h-4 text-accent-soft" aria-hidden="true" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-xs font-medium text-[#F8FAFC] truncate" title={pdf.name}>
+                      <div className="text-xs font-medium text-ink truncate" title={pdf.name}>
                         {pdf.name}
                       </div>
-                      <div className="font-mono text-[10px] text-[#94A3B8] truncate">
+                      <div className="font-mono text-[10px] text-ink-muted truncate">
                         {pdf.folderLabel}
                         {pdf.sizeBytes > 0 ? ` · ${formatFileSize(pdf.sizeBytes)}` : ''}
                       </div>
@@ -410,7 +412,7 @@ export function ServerPdfPicker({
                       title="Remove pinned PDF from saved list"
                       aria-label={`Remove ${pdf.name} from saved list`}
                       onClick={() => handleRemoveSavedPdf(pdf.url)}
-                      className="p-1 rounded text-[#94A3B8] hover:text-[#FCA5A5] hover:bg-white/10 cursor-pointer shrink-0"
+                      className="p-1 rounded text-ink-muted hover:text-red-700 dark:hover:text-[#FCA5A5] hover:bg-surface-inset cursor-pointer shrink-0"
                     >
                       <X className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>

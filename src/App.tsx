@@ -3,6 +3,28 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { APIProvider } from '@vis.gl/react-google-maps';
 import { TopBar } from './components/TopBar';
 import { HomePage } from './components/HomePage';
+import { ReframeSpatialHome } from './components/ReframeSpatialHome';
+import { BraunSpecHome } from './components/layouts/BraunSpecHome';
+import { PolestarShowroomHome } from './components/layouts/PolestarShowroomHome';
+import { LinearOsHome } from './components/layouts/LinearOsHome';
+import { NothingCadHome } from './components/layouts/NothingCadHome';
+import { CowboyNoirHome } from './components/layouts/CowboyNoirHome';
+import { MacosCupertinoHome } from './components/layouts/MacosCupertinoHome';
+import { RivianExpeditionHome } from './components/layouts/RivianExpeditionHome';
+import { StripeLedgerHome } from './components/layouts/StripeLedgerHome';
+import { AppleProHome } from './components/layouts/AppleProHome';
+import { SwissPosterHome } from './components/layouts/SwissPosterHome';
+import { NasaTelemetryHome } from './components/layouts/NasaTelemetryHome';
+import { AesopAtelierHome } from './components/layouts/AesopAtelierHome';
+import { PorscheGtHome } from './components/layouts/PorscheGtHome';
+import { VercelMonoHome } from './components/layouts/VercelMonoHome';
+import { MonocleBroadsheetHome } from './components/layouts/MonocleBroadsheetHome';
+import { IosLiquidGlassHome } from './components/layouts/IosLiquidGlassHome';
+import { SkeuomorphStudioHome } from './components/layouts/SkeuomorphStudioHome';
+import { SpotifyEncoreHome } from './components/layouts/SpotifyEncoreHome';
+import { NotionWikiHome } from './components/layouts/NotionWikiHome';
+import { NintendoSwitchHome } from './components/layouts/NintendoSwitchHome';
+import { AirbnbConciergeHome } from './components/layouts/AirbnbConciergeHome';
 import { ServiceMatrix } from './components/ServiceMatrix';
 import { RiderProof } from './components/RiderProof';
 import { BookingConsole, type ConfirmedBooking } from './components/BookingConsole';
@@ -25,6 +47,7 @@ import { auth } from './lib/firebase';
 import {
   subscribeBookingById,
   subscribeCodeSnippets,
+  subscribeDesignPresets,
   subscribePublishedBlogPosts,
   subscribePublishedErrorCodes,
   subscribePublishedPSettings,
@@ -39,6 +62,14 @@ import {
   type AppRoute,
 } from './types/routes';
 import { STARTER_BLOG_POSTS, type BlogPostRecord } from './utils/blogUtils';
+import {
+  applyDesignPresetToState,
+  applyLayoutArchitectureToDocument,
+  detectMatchingDesignPresetId,
+  mergeDesignPresets,
+  readCachedCustomDesignPresets,
+  type DesignPresetRecord,
+} from './utils/designPresets';
 import { STARTER_ERROR_CODES, type ErrorCodeRecord } from './utils/errorCodeDb';
 import { STARTER_P_SETTINGS, type PSettingRecord } from './utils/pSettingsDb';
 import {
@@ -101,6 +132,35 @@ export default function App() {
   );
   const [signedInUser, setSignedInUser] = useState<User | null>(null);
   const [removedBookingNotice, setRemovedBookingNotice] = useState('');
+  const [customDesignPresets, setCustomDesignPresets] = useState<DesignPresetRecord[]>(
+    () => initialBootstrap.customDesignPresets,
+  );
+  const [visitorPresetOverride, setVisitorPresetOverride] = useState<DesignPresetRecord | null>(
+    null,
+  );
+
+  // Reset temporary visitor preset preview whenever the live admin-configured preset/layout/palette changes
+  useEffect(() => {
+    setVisitorPresetOverride(null);
+  }, [settings.colorPalette, settings.layoutArchitecture, settings.activeDesignPresetId]);
+
+  const availableDesignPresets = useMemo(
+    () => mergeDesignPresets(customDesignPresets),
+    [customDesignPresets],
+  );
+
+  const publicSettings = useMemo<SiteSettings>(
+    () =>
+      visitorPresetOverride
+        ? applyDesignPresetToState(settings, visitorPresetOverride)
+        : settings,
+    [settings, visitorPresetOverride],
+  );
+
+  const activePublicPresetId = useMemo(
+    () => detectMatchingDesignPresetId(publicSettings, availableDesignPresets),
+    [publicSettings, availableDesignPresets],
+  );
 
   // Listen for Google Maps Platform Demo Key quota exhaustion events at top-level app state
   useEffect(() => {
@@ -193,6 +253,9 @@ export default function App() {
       setCodeSnippets(nextSnippets);
       setCodeSnippetsFromFirestore(fromFirestore);
     });
+    const unsubPresets = subscribeDesignPresets((nextPresets) => {
+      setCustomDesignPresets(nextPresets);
+    });
     return () => {
       unsubSettings();
       unsubSeo();
@@ -201,23 +264,32 @@ export default function App() {
       unsubErrorCodes();
       unsubPSettings();
       unsubSnippets();
+      unsubPresets();
     };
   }, []);
 
-  // Persist live Firestore settings & services locally as an instant offline/timeout fallback
+  // Persist live Firestore settings, services & custom presets locally as an instant offline/timeout fallback
   useEffect(() => {
     if (!hasLiveFirestoreSync) return;
-    writeClientSiteCache(settings, services);
-  }, [hasLiveFirestoreSync, settings, services]);
+    writeClientSiteCache(settings, services, customDesignPresets);
+  }, [hasLiveFirestoreSync, settings, services, customDesignPresets]);
 
-  // Apply the active admin-configured cockpit color palette, theme controls & element typography to :root CSS custom properties
+  // Apply the active layout architecture, palette, theme controls & element typography to :root
   useEffect(() => {
-    applyThemePaletteToDocument(settings.colorPalette, settings.themeCustomization);
-  }, [settings.colorPalette, settings.themeCustomization]);
+    applyLayoutArchitectureToDocument(
+      publicSettings.layoutArchitecture,
+      publicSettings.colorPalette,
+    );
+    applyThemePaletteToDocument(publicSettings.colorPalette, publicSettings.themeCustomization);
+  }, [
+    publicSettings.layoutArchitecture,
+    publicSettings.colorPalette,
+    publicSettings.themeCustomization,
+  ]);
 
   useEffect(() => {
-    applyTypographyToDocument(settings.typography);
-  }, [settings.typography]);
+    applyTypographyToDocument(publicSettings.typography);
+  }, [publicSettings.typography]);
 
   // Prune any deleted or deactivated service IDs from cached selection when live catalog updates
   useEffect(() => {
@@ -331,7 +403,7 @@ export default function App() {
   const hasMapsApiKey = GOOGLE_MAPS_API_KEY.length > 0;
 
   const appShell = (
-    <div id="top" className="min-h-screen flex flex-col bg-canvas text-[#EEF4FF] transition-colors duration-200">
+    <div id="top" className="min-h-screen flex flex-col bg-canvas text-ink transition-colors duration-200">
       <GlobalSnippetsHost
         snippets={codeSnippets}
         headVerificationTags={seoSettings.headVerificationTags}
@@ -358,13 +430,13 @@ export default function App() {
       <TopBar
         currentRoute={currentRoute}
         selectedCount={estimate.selectedServices.length}
-        settings={settings}
+        settings={publicSettings}
         onNavigate={navigate}
       />
 
-      {settings.announcement.trim().length > 0 && (
-        <div className="bg-canvas-elevated border-b border-[#E2EEFF]/10 py-2 px-4 text-center font-mono text-xs text-[#CBD5E1]">
-          {settings.announcement}
+      {publicSettings.announcement.trim().length > 0 && (
+        <div className="surface-inset border-b border-line py-2 px-4 text-center font-mono text-xs text-ink-secondary">
+          {publicSettings.announcement}
         </div>
       )}
 
@@ -372,29 +444,340 @@ export default function App() {
         placement="top_banner"
         snippets={codeSnippets}
         currentRoute={currentRoute}
+        colorPalette={publicSettings.colorPalette}
       />
 
       <main className="flex-1">
-        {currentRoute === '/' && (
-          <HomePage
-            services={services}
-            settings={settings}
-            codeSnippets={codeSnippets}
-            blogPosts={blogPosts}
-            errorCodes={errorCodes}
-            selectedServiceIds={selectedServiceIds}
-            activeCategory={activeServiceCategory}
-            onSelectCategory={setActiveServiceCategory}
-            onInspectService={handleInspectService}
-            onToggleService={handleToggleService}
-            onNavigate={navigate}
-          />
-        )}
+        {currentRoute === '/' &&
+          (publicSettings.layoutArchitecture === 'reframe-spatial' ? (
+            <ReframeSpatialHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              availablePresets={availableDesignPresets}
+              activePresetId={activePublicPresetId}
+              onSelectPresetPreview={setVisitorPresetOverride}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'braun-spec' ? (
+            <BraunSpecHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'polestar-gallery' ? (
+            <PolestarShowroomHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'linear-os' ? (
+            <LinearOsHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'nothing-cad' ? (
+            <NothingCadHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'cowboy-noir' ? (
+            <CowboyNoirHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'macos-cupertino' ? (
+            <MacosCupertinoHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'rivian-expedition' ? (
+            <RivianExpeditionHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'stripe-ledger' ? (
+            <StripeLedgerHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'apple-pro' ? (
+            <AppleProHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'swiss-poster' ? (
+            <SwissPosterHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'nasa-telemetry' ? (
+            <NasaTelemetryHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'aesop-atelier' ? (
+            <AesopAtelierHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'porsche-gt' ? (
+            <PorscheGtHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'vercel-mono' ? (
+            <VercelMonoHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'monocle-broadsheet' ? (
+            <MonocleBroadsheetHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'ios-glass' ? (
+            <IosLiquidGlassHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'skeuomorph-leather' ? (
+            <SkeuomorphStudioHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'spotify-encore' ? (
+            <SpotifyEncoreHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'notion-wiki' ? (
+            <NotionWikiHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'switch-console' ? (
+            <NintendoSwitchHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'airbnb-concierge' ? (
+            <AirbnbConciergeHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : (
+            <HomePage
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ))}
 
         {currentRoute === '/pricing' && (
           <ServiceMatrix
             services={services}
-            settings={settings}
+            settings={publicSettings}
             selectedServiceIds={selectedServiceIds}
             activeCategory={activeServiceCategory}
             initialFocusedServiceId={focusedServiceId}
@@ -411,14 +794,14 @@ export default function App() {
             errorCodes={errorCodes}
             pSettings={pSettings}
             activeSlug={parseBlogSlugFromPath(currentRoute)}
-            settings={settings}
+            settings={publicSettings}
             onNavigate={navigate}
           />
         )}
 
         {currentRoute === '/reviews' && (
           <RiderProof
-            settings={settings}
+            settings={publicSettings}
             codeSnippets={codeSnippets}
             onNavigate={navigate}
           />
@@ -427,7 +810,7 @@ export default function App() {
         {currentRoute === '/book' && (
           <BookingConsole
             services={services}
-            settings={settings}
+            settings={publicSettings}
             codeSnippets={codeSnippets}
             selectedServiceIds={selectedServiceIds}
             estimate={estimate}
@@ -449,7 +832,7 @@ export default function App() {
           currentRoute === '/privacy') && (
           <PolicyPages
             activePolicy={currentRoute}
-            settings={settings}
+            settings={publicSettings}
             services={services}
             onNavigate={navigate}
           />
@@ -457,7 +840,7 @@ export default function App() {
 
         {currentRoute === '/account' && (
           <CustomerAccountPortal
-            settings={settings}
+            settings={publicSettings}
             confirmedBooking={confirmedBooking}
             onClearConfirmedBooking={() => setConfirmedBooking(null)}
             onNavigate={navigate}
@@ -468,9 +851,15 @@ export default function App() {
           <AdminConsole
             services={services}
             settings={settings}
+            activeThemeSettings={publicSettings}
+            availablePresets={availableDesignPresets}
+            activePresetId={activePublicPresetId}
+            onSelectPresetPreview={setVisitorPresetOverride}
             seoSettings={seoSettings}
             codeSnippets={codeSnippets}
             codeSnippetsFromFirestore={codeSnippetsFromFirestore}
+            customDesignPresets={customDesignPresets}
+            onCustomDesignPresetsChange={setCustomDesignPresets}
             onBookingsDeleted={handleBookingsDeleted}
             onNavigate={navigate}
           />
@@ -481,13 +870,20 @@ export default function App() {
         placement="bottom_banner"
         snippets={codeSnippets}
         currentRoute={currentRoute}
+        colorPalette={publicSettings.colorPalette}
       />
 
-      <Footer settings={settings} onNavigate={navigate} />
+      <Footer
+        settings={publicSettings}
+        availablePresets={availableDesignPresets}
+        activePresetId={activePublicPresetId}
+        onSelectPresetPreview={setVisitorPresetOverride}
+        onNavigate={navigate}
+      />
 
       <AssistantWidget
         services={services}
-        settings={settings}
+        settings={publicSettings}
         currentRoute={currentRoute}
         onNavigate={navigate}
       />

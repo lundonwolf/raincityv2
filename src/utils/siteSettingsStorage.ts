@@ -1,25 +1,35 @@
 import {
   DEFAULT_SITE_SETTINGS,
   type SiteSettings,
-} from '../data/scooterData.ts';
+} from '../data/scooterData';
 import {
   normalizeBlackoutDates,
   normalizeBookingLeadDays,
   normalizeOperatingDays,
-} from './bookingDates.ts';
-import { MAX_HERO_IMAGE_ALT_LEN, sanitizeHeroImageUrl } from './heroImage.ts';
+} from './bookingDates';
+import { MAX_HERO_IMAGE_ALT_LEN, sanitizeHeroImageUrl } from './heroImage';
 import {
+  DEFAULT_DESIGN_PRESET_ID,
+  resolveDefaultPresetIdForPalette,
+  resolveLayoutArchitectureId,
+  sanitizeDesignPresetId,
+  type LayoutArchitectureId,
+} from './designPresets';
+import {
+  DEFAULT_THEME_CUSTOMIZATION,
+  DEFAULT_THEME_PALETTE_ID,
+  isLightThemePaletteId,
   normalizeThemeCustomization,
   resolveThemePaletteId,
   type ThemeCornerRadius,
   type ThemeGlowIntensity,
   type ThemePaletteId,
   type ThemeSurfaceContrast,
-} from './themePalettes.ts';
+} from './themePalettes';
 import {
   normalizeTypographySettings,
   type TypographySettings,
-} from './typographySettings.ts';
+} from './typographySettings';
 
 export const SITE_SETTINGS_DOC_IDS = [
   'main',
@@ -43,12 +53,15 @@ export interface SiteSettingsMainPayload {
   announcement: string;
   googlePlaceId: string;
   footerNote: string;
+  layoutArchitecture: LayoutArchitectureId;
+  activeDesignPresetId: string;
   colorPalette: ThemePaletteId;
   themeAccentOverride: string;
   themeEcoOverride: string;
   themeSurfaceContrast: ThemeSurfaceContrast;
   themeCornerRadius: ThemeCornerRadius;
   themeGlowIntensity: ThemeGlowIntensity;
+  themeSchemaVersion: number;
 }
 
 export interface SiteSettingsAvailabilityPayload {
@@ -234,12 +247,21 @@ export function partitionSiteSettingsForFirestore(
       announcement: trimStr(settings.announcement || '', 240),
       googlePlaceId: cleanPlaceId,
       footerNote: trimStr(settings.footerNote || '', 240),
+      layoutArchitecture: resolveLayoutArchitectureId(
+        settings.layoutArchitecture,
+        settings.colorPalette,
+      ),
+      activeDesignPresetId: sanitizeDesignPresetId(
+        settings.activeDesignPresetId,
+        DEFAULT_DESIGN_PRESET_ID,
+      ),
       colorPalette: resolveThemePaletteId(settings.colorPalette),
       themeAccentOverride: normalizeThemeCustomization(settings.themeCustomization).accentOverride,
       themeEcoOverride: normalizeThemeCustomization(settings.themeCustomization).ecoOverride,
       themeSurfaceContrast: normalizeThemeCustomization(settings.themeCustomization).surfaceContrast,
       themeCornerRadius: normalizeThemeCustomization(settings.themeCustomization).cornerRadius,
       themeGlowIntensity: normalizeThemeCustomization(settings.themeCustomization).glowIntensity,
+      themeSchemaVersion: 2,
     },
     availability: {
       bookingHeadline: trimRequiredStr(
@@ -520,15 +542,38 @@ export function mergeSiteSettingsDocs(docs: {
     announcement: readOptionalString(m?.announcement, ''),
     googlePlaceId: readOptionalString(m?.googlePlaceId, ''),
     footerNote: readOptionalString(m?.footerNote, ''),
-    colorPalette: resolveThemePaletteId(m?.colorPalette),
-    themeCustomization: normalizeThemeCustomization({
-      accentOverride: m?.themeAccentOverride,
-      ecoOverride: m?.themeEcoOverride,
-      surfaceContrast: m?.themeSurfaceContrast,
-      cornerRadius: m?.themeCornerRadius,
-      glowIntensity: m?.themeGlowIntensity,
-    }),
-    typography: normalizeTypographySettings(ty),
+    layoutArchitecture:
+      m?.themeSchemaVersion === 2 || isLightThemePaletteId(m?.colorPalette)
+        ? resolveLayoutArchitectureId(m?.layoutArchitecture, m?.colorPalette)
+        : DEFAULT_SITE_SETTINGS.layoutArchitecture,
+    activeDesignPresetId:
+      m?.themeSchemaVersion === 2 || isLightThemePaletteId(m?.colorPalette)
+        ? sanitizeDesignPresetId(
+            m?.activeDesignPresetId,
+            resolveDefaultPresetIdForPalette(m?.colorPalette),
+          )
+        : DEFAULT_DESIGN_PRESET_ID,
+    colorPalette:
+      m?.themeSchemaVersion === 2 || isLightThemePaletteId(m?.colorPalette)
+        ? resolveThemePaletteId(m?.colorPalette)
+        : DEFAULT_THEME_PALETTE_ID,
+    themeCustomization:
+      m?.themeSchemaVersion === 2 || isLightThemePaletteId(m?.colorPalette)
+        ? normalizeThemeCustomization({
+            accentOverride: m?.themeAccentOverride,
+            ecoOverride: m?.themeEcoOverride,
+            surfaceContrast: m?.themeSurfaceContrast,
+            cornerRadius: m?.themeCornerRadius,
+            glowIntensity: m?.themeGlowIntensity,
+          })
+        : { ...DEFAULT_THEME_CUSTOMIZATION },
+    typography:
+      m?.themeSchemaVersion !== 2 &&
+      ty?.h1Font === 'oxanium' &&
+      ty?.timeFont === 'doto' &&
+      ty?.brandFont === 'doto'
+        ? normalizeTypographySettings(null)
+        : normalizeTypographySettings(ty),
 
     heroEyebrow: readOptionalNonEmptyString(
       pickField(hp, m, 'heroEyebrow'),

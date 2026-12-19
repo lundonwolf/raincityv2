@@ -33,7 +33,7 @@ export function SafeImage({
       <div
         role="img"
         aria-label={alt}
-        className={`flex flex-col items-center justify-center bg-[#141418] text-[#A1A1AA] border border-white/10 ${className}`}
+        className={`flex flex-col items-center justify-center surface-inset text-ink-muted ${className}`}
       >
         <Wrench className="w-7 h-7 mb-2 text-accent" aria-hidden="true" />
         <span className="font-mono text-xs tracking-wide">{fallbackTitle ?? alt}</span>

@@ -1,17 +1,31 @@
 import { useMemo, useState } from 'react';
 import {
+  BookmarkPlus,
   Check,
   Contrast,
+  Layers,
+  LayoutGrid,
   Palette,
   RotateCcw,
   Sliders,
   Sparkles,
   Square,
+  Trash2,
 } from 'lucide-react';
+import {
+  LAYOUT_ARCHITECTURE_META,
+  detectMatchingDesignPresetId,
+  getLayoutArchitectureMeta,
+  mergeDesignPresets,
+  resolveLayoutArchitectureId,
+  type DesignPresetRecord,
+  type LayoutArchitectureId,
+} from '../utils/designPresets';
 import {
   DEFAULT_THEME_CUSTOMIZATION,
   QUICK_ACCENT_SWATCHES,
   THEME_PALETTES,
+  getPaletteCtaTextColor,
   getThemePaletteCssVariables,
   isDefaultThemeCustomization,
   normalizeHexColor,
@@ -24,16 +38,27 @@ import {
   type ThemePaletteId,
   type ThemeSurfaceContrast,
 } from '../utils/themePalettes';
+import type { TypographySettings } from '../utils/typographySettings';
 
 interface AdminThemeStudioProps {
+  layoutArchitecture: LayoutArchitectureId;
+  activeDesignPresetId: string;
   colorPalette: ThemePaletteId;
   themeCustomization: ThemeCustomization;
+  typography: TypographySettings;
+  customPresets?: readonly DesignPresetRecord[];
+  savingPreset?: boolean;
+  onApplyPreset: (preset: DesignPresetRecord) => void;
+  onChangeLayoutArchitecture: (layoutId: LayoutArchitectureId) => void;
   onChangePalette: (paletteId: ThemePaletteId) => void;
   onChangeCustomization: (next: ThemeCustomization) => void;
+  onSaveCustomPreset?: (input: { name: string; subtitle: string }) => Promise<void> | void;
+  onDeleteCustomPreset?: (presetId: string) => Promise<void> | void;
 }
 
 const PALETTE_GROUPS: readonly ('All' | ThemePaletteGroup)[] = [
   'All',
+  'White & Light',
   'Signature',
   'Pacific NW',
   'Motorsport',
@@ -46,9 +71,9 @@ const SURFACE_CONTRAST_OPTIONS: readonly {
   label: string;
   desc: string;
 }[] = [
-  { id: 'deep', label: 'Deep Stealth', desc: 'Darker matte housing & subtle rim lines' },
-  { id: 'balanced', label: 'Balanced', desc: 'Factory cockpit contrast & hairline edges' },
-  { id: 'crisp', label: 'Crisp High-Contrast', desc: 'Brighter bezel separation & sharper borders' },
+  { id: 'deep', label: 'Deep Inset', desc: 'Deeper shadowed inset wells & recessed contrast' },
+  { id: 'balanced', label: 'Balanced', desc: 'Crisp architectural card & inset separation' },
+  { id: 'crisp', label: 'Crisp High-Contrast', desc: 'Sharper hairline borders & defined edges' },
 ];
 
 const CORNER_RADIUS_OPTIONS: readonly {
@@ -56,9 +81,9 @@ const CORNER_RADIUS_OPTIONS: readonly {
   label: string;
   desc: string;
 }[] = [
-  { id: 'sharp', label: 'Sharp', desc: 'Machined 6–8px tactical corners' },
-  { id: 'balanced', label: 'Balanced', desc: 'Default hardware 12–20px curves' },
-  { id: 'rounded', label: 'Rounded', desc: 'Smooth 24–28px pill-style contours' },
+  { id: 'sharp', label: 'Sharp', desc: 'Machined 6–8px architectural corners' },
+  { id: 'balanced', label: 'Balanced', desc: 'Modern 12–20px tactile curves' },
+  { id: 'rounded', label: 'Rounded', desc: 'Soft 18–28px contoured edges' },
 ];
 
 const GLOW_INTENSITY_OPTIONS: readonly {
@@ -66,22 +91,51 @@ const GLOW_INTENSITY_OPTIONS: readonly {
   label: string;
   desc: string;
 }[] = [
-  { id: 'off', label: 'Off', desc: 'Flat matte glass with zero ambient bloom' },
-  { id: 'subtle', label: 'Subtle', desc: 'Restrained VA-LCD sheen & ring glow' },
-  { id: 'vivid', label: 'Vivid', desc: 'Stronger illuminated cluster halo' },
+  { id: 'off', label: 'Off (Recommended)', desc: 'Clean matte surfaces with zero ambient bloom' },
+  { id: 'subtle', label: 'Subtle', desc: 'Soft understated accent depth' },
+  { id: 'vivid', label: 'Elevated', desc: 'Stronger accent rim emphasis' },
 ];
 
 export function AdminThemeStudio({
+  layoutArchitecture,
+  activeDesignPresetId,
   colorPalette,
   themeCustomization,
+  typography,
+  customPresets = [],
+  savingPreset = false,
+  onApplyPreset,
+  onChangeLayoutArchitecture,
   onChangePalette,
   onChangeCustomization,
+  onSaveCustomPreset,
+  onDeleteCustomPreset,
 }: AdminThemeStudioProps) {
   const [selectedGroup, setSelectedGroup] = useState<'All' | ThemePaletteGroup>('All');
   const custom = normalizeThemeCustomization(themeCustomization);
+  const currentLayout = resolveLayoutArchitectureId(layoutArchitecture, colorPalette);
   const activePalette = resolveThemePalette(colorPalette);
   const [accentHexInput, setAccentHexInput] = useState(custom.accentOverride);
   const [ecoHexInput, setEcoHexInput] = useState(custom.ecoOverride);
+  const [newPresetName, setNewPresetName] = useState('');
+  const [newPresetSubtitle, setNewPresetSubtitle] = useState('');
+  const [presetError, setPresetError] = useState('');
+
+  const allPresets = useMemo(() => mergeDesignPresets(customPresets), [customPresets]);
+  const matchedPresetId = useMemo(
+    () =>
+      detectMatchingDesignPresetId(
+        {
+          layoutArchitecture: currentLayout,
+          activeDesignPresetId,
+          colorPalette,
+          themeCustomization: custom,
+          typography,
+        },
+        allPresets,
+      ),
+    [currentLayout, activeDesignPresetId, colorPalette, custom, typography, allPresets],
+  );
 
   // Sync hex inputs whenever saved/reset customization changes externally
   const effectiveAccentHex = custom.accentOverride || activePalette.accent;
@@ -107,8 +161,8 @@ export function AdminThemeStudio({
     custom.cornerRadius === 'sharp'
       ? '6px'
       : custom.cornerRadius === 'rounded'
-        ? '9999px'
-        : '11px';
+        ? '18px'
+        : '12px';
 
   const handleAccentHexChange = (raw: string) => {
     setAccentHexInput(raw);
@@ -154,109 +208,370 @@ export function AdminThemeStudio({
     onChangeCustomization({ ...DEFAULT_THEME_CUSTOMIZATION });
   };
 
+  const handleApplySavedPreset = (preset: DesignPresetRecord) => {
+    setAccentHexInput(preset.themeCustomization.accentOverride);
+    setEcoHexInput(preset.themeCustomization.ecoOverride);
+    onApplyPreset(preset);
+  };
+
+  const handleSaveCurrentAsPreset = async () => {
+    const cleanName = newPresetName.trim();
+    if (cleanName.length < 2) {
+      setPresetError('Enter a preset name (at least 2 characters) to save this theme and layout.');
+      return;
+    }
+    setPresetError('');
+    if (onSaveCustomPreset) {
+      await onSaveCustomPreset({
+        name: cleanName,
+        subtitle: newPresetSubtitle.trim(),
+      });
+      setNewPresetName('');
+      setNewPresetSubtitle('');
+    }
+  };
+
+  const currentLayoutMeta = getLayoutArchitectureMeta(currentLayout);
+  const ctaPreviewInk = getPaletteCtaTextColor(colorPalette, custom.accentOverride);
+
   return (
     <div className="space-y-6" data-testid="admin-theme-studio">
-      {/* Live Mini Cockpit Preview Banner */}
+      {/* Saved Theme & Layout Preset Framework */}
       <div
-        className="p-5 sm:p-6 border border-black/15 transition-all"
-        style={{
-          borderRadius: previewCardRadius,
-          background: `linear-gradient(165deg, ${previewVars['--cockpit-bezel-top']} 0%, ${previewVars['--cockpit-bezel-bot']} 100%)`,
-          boxShadow: `0 18px 40px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(226, 238, 255, ${previewVars['--cockpit-border-alpha']})`,
-        }}
+        data-testid="admin-design-preset-framework"
+        className="rounded-[16px] bg-surface-raised border border-line p-5 space-y-5"
       >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] px-2.5 py-1 border"
-                style={{
-                  borderRadius: previewBtnRadius,
-                  color: previewVars['--cockpit-eco'],
-                  borderColor: `rgba(${previewVars['--cockpit-eco-rgb']}, 0.35)`,
-                  backgroundColor: `rgba(${previewVars['--cockpit-eco-rgb']}, 0.12)`,
-                }}
-              >
-                <span
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{ backgroundColor: previewVars['--cockpit-eco'] }}
-                  aria-hidden="true"
-                />
-                LIVE THEME PREVIEW · {activePalette.name}
-              </span>
-              {!isDefaultThemeCustomization(custom) && (
-                <span className="font-mono text-[10px] uppercase tracking-wider text-white/70">
-                  Custom Overrides Active
-                </span>
-              )}
+        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3 border-b border-line pb-4">
+          <div className="space-y-1">
+            <div className="font-mono text-[11px] font-semibold text-ink-muted flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+              SAVED THEME &amp; LAYOUT PRESETS ({allPresets.length})
             </div>
-            <h3
-              className="text-lg sm:text-xl font-semibold text-[#F4F8FF]"
-              style={{
-                textShadow:
-                  custom.glowIntensity === 'off'
-                    ? 'none'
-                    : `0 0 ${custom.glowIntensity === 'vivid' ? 22 : 12}px rgba(${previewVars['--cockpit-lcd-glow-rgb']}, 0.45)`,
-              }}
-            >
-              Seattle Mobile Scooter Repair Cockpit
-            </h3>
-            <p className="text-xs text-[#CBD5E1] max-w-xl leading-relaxed">
-              Changes preview live across the entire site immediately. Click{' '}
-              <strong className="text-white">Publish All Site Changes</strong> above when you are
-              ready to save your theme for all visitors.
+            <p className="text-xs text-ink-muted max-w-2xl leading-relaxed">
+              Switch the entire website&apos;s layout architecture, color palette, surface tuning,
+              and typography together — or save your current setup as a reusable preset.
             </p>
           </div>
+          <span className="font-mono text-[11px] text-ink-muted shrink-0">
+            Active:{' '}
+            <strong className="text-ink">
+              {allPresets.find((p) => p.id === matchedPresetId)?.name ?? 'Custom Unsaved Setup'}
+            </strong>
+          </span>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <div
-              className="px-3.5 py-2.5 border text-center"
-              style={{
-                borderRadius: previewBtnRadius,
-                background: `linear-gradient(165deg, ${previewVars['--cockpit-lcd-top']} 0%, ${previewVars['--cockpit-lcd-mid']} 100%)`,
-                borderColor: `rgba(226, 238, 255, ${previewVars['--cockpit-border-alpha']})`,
-              }}
-            >
-              <div className="font-mono text-[9px] uppercase tracking-widest text-[#94A3B8]">
-                ACCENT
-              </div>
+        <div
+          role="group"
+          aria-label="Saved theme and layout presets"
+          className="grid grid-cols-1 md:grid-cols-2 gap-3.5"
+        >
+          {allPresets.map((preset) => {
+            const presetPalette = resolveThemePalette(preset.colorPalette);
+            const isSelected = matchedPresetId === preset.id;
+            const layoutLabel = getLayoutArchitectureMeta(preset.layoutArchitecture).shortLabel;
+            return (
               <div
-                className="font-mono text-xs font-semibold tabular-nums"
-                style={{ color: previewVars['--cockpit-accent-soft'] }}
+                key={preset.id}
+                data-testid={`design-preset-card-${preset.id}`}
+                className={`rounded-[14px] p-4 border transition-all flex flex-col justify-between gap-3 ${
+                  isSelected
+                    ? 'border-accent bg-surface-raised ring-2 ring-accent/35 shadow-sm'
+                    : 'border-line surface-inset hover:border-line-strong'
+                }`}
               >
-                {effectiveAccentHex}
+                <div className="space-y-3">
+                  <div
+                    className="h-11 rounded-[10px] px-3 flex items-center justify-between gap-2 border border-black/15"
+                    style={{
+                      background: `linear-gradient(135deg, ${presetPalette.bezelTop} 0%, ${presetPalette.canvas} 100%)`,
+                    }}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      {presetPalette.swatches.map((hex, sIdx) => (
+                        <span
+                          key={`${preset.id}-sw-${sIdx}`}
+                          className={`w-4 h-4 rounded-full border shrink-0 ${
+                            presetPalette.mode === 'light'
+                              ? 'border-black/15'
+                              : 'border-white/25'
+                          }`}
+                          style={{ backgroundColor: hex }}
+                          aria-hidden="true"
+                        />
+                      ))}
+                    </div>
+                    <span
+                      className="font-mono text-[10px] font-medium px-2 py-0.5 rounded-[5px]"
+                      style={{
+                        backgroundColor:
+                          preset.themeCustomization.accentOverride || presetPalette.accent,
+                        color: getPaletteCtaTextColor(
+                          preset.colorPalette,
+                          preset.themeCustomization.accentOverride,
+                        ),
+                      }}
+                    >
+                      {preset.badge}
+                    </span>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h4 className="text-sm font-semibold text-ink">{preset.name}</h4>
+                      <span className="font-mono text-[10px] text-ink-muted shrink-0">
+                        {layoutLabel}
+                      </span>
+                    </div>
+                    <p className="text-xs text-ink-muted leading-relaxed mt-1">
+                      {preset.subtitle}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-line">
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => handleApplySavedPreset(preset)}
+                    className={`min-h-[36px] px-3.5 py-1.5 rounded-[9px] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'os-cta-glow'
+                        : 'os-glass-control'
+                    }`}
+                  >
+                    {isSelected ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                        Active Theme &amp; Layout
+                      </>
+                    ) : (
+                      <>Use {preset.name}</>
+                    )}
+                  </button>
+
+                  {!preset.builtIn && onDeleteCustomPreset && (
+                    <button
+                      type="button"
+                      aria-label={`Delete saved preset ${preset.name}`}
+                      onClick={() => onDeleteCustomPreset(preset.id)}
+                      className="min-h-[36px] px-2.5 py-1.5 rounded-[9px] border border-line hover:border-rose-500 text-xs font-medium text-ink-muted hover:text-rose-500 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      Delete
+                    </button>
+                  )}
+                </div>
               </div>
+            );
+          })}
+        </div>
+
+        {/* Save Current Theme + Layout as Reusable Custom Preset */}
+        {onSaveCustomPreset && (
+          <div className="rounded-[12px] surface-inset p-4 space-y-3">
+            <div className="font-mono text-[11px] font-semibold text-ink-muted flex items-center gap-1.5">
+              <BookmarkPlus className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+              SAVE CURRENT THEME &amp; LAYOUT AS NEW PRESET
             </div>
-            <span
-              className="px-4 py-2.5 text-xs font-semibold text-white inline-flex items-center gap-1.5"
-              style={{
-                borderRadius: previewBtnRadius,
-                backgroundColor: previewVars['--cockpit-accent'],
-                boxShadow:
-                  custom.glowIntensity === 'off'
-                    ? 'none'
-                    : `0 0 ${custom.glowIntensity === 'vivid' ? 28 : 16}px rgba(${previewVars['--cockpit-accent-rgb']}, 0.5)`,
-              }}
-            >
-              Book Mobile Repair
-            </span>
+            <div className="grid grid-cols-1 md:grid-cols-[1fr_1.3fr_auto] gap-2.5 items-start">
+              <input
+                type="text"
+                maxLength={80}
+                value={newPresetName}
+                onChange={(e) => {
+                  setNewPresetName(e.target.value);
+                  if (presetError) setPresetError('');
+                }}
+                placeholder="Preset name (e.g. Emerald Spatial Studio)"
+                aria-label="New theme preset name"
+                className="min-h-[40px] px-3 rounded-[10px] input-inset text-xs"
+              />
+              <input
+                type="text"
+                maxLength={220}
+                value={newPresetSubtitle}
+                onChange={(e) => setNewPresetSubtitle(e.target.value)}
+                placeholder="Optional note (layout, colors, season, or purpose)"
+                aria-label="New theme preset description"
+                className="min-h-[40px] px-3 rounded-[10px] input-inset text-xs"
+              />
+              <button
+                type="button"
+                disabled={savingPreset}
+                onClick={() => void handleSaveCurrentAsPreset()}
+                className="min-h-[40px] px-4 rounded-[10px] os-cta-glow disabled:opacity-60 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                {savingPreset ? 'Saving Preset...' : 'Save New Preset'}
+              </button>
+            </div>
+            {presetError && (
+              <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                {presetError}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Layout Architecture Selector */}
+      <div
+        data-testid="admin-layout-architecture-picker"
+        className="rounded-[16px] bg-surface-raised border border-line p-5 space-y-4"
+      >
+        <div className="space-y-1">
+          <div className="font-mono text-[11px] font-semibold text-ink-muted flex items-center gap-1.5">
+            <LayoutGrid className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+            PAGE LAYOUT ARCHITECTURE
+          </div>
+          <p className="text-xs text-ink-muted leading-relaxed">
+            Pair any of the {THEME_PALETTES.length} color palettes below with any of the{' '}
+            {LAYOUT_ARCHITECTURE_META.length} ground-up page layout architectures.
+          </p>
+        </div>
+
+        <div
+          role="group"
+          aria-label="Website layout architecture"
+          className="grid grid-cols-1 md:grid-cols-2 gap-3"
+        >
+          {LAYOUT_ARCHITECTURE_META.map((arch) => {
+            const active = currentLayout === arch.id;
+            return (
+              <button
+                key={arch.id}
+                type="button"
+                aria-pressed={active}
+                data-testid={`layout-option-${arch.id}`}
+                onClick={() => onChangeLayoutArchitecture(arch.id)}
+                className={`text-left rounded-[14px] p-4 border transition-all cursor-pointer ${
+                  active
+                    ? 'border-accent bg-surface-raised ring-2 ring-accent/30 text-ink shadow-sm'
+                    : 'border-line surface-inset text-ink hover:border-line-strong'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold">{arch.name}</span>
+                  <span
+                    className={`font-mono text-[10px] font-semibold ${
+                      active ? 'text-accent-soft' : 'text-ink-muted'
+                    }`}
+                  >
+                    {active ? 'ACTIVE LAYOUT' : arch.shortLabel}
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed mt-1.5 text-ink-muted">
+                  {arch.description}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Live Theme Preview Banner (Elevated Card + Shadowed Inset Well) */}
+      <div
+        className="p-5 sm:p-6 border transition-all"
+        style={{
+          borderRadius: previewCardRadius,
+          backgroundColor: previewVars['--cockpit-canvas'],
+          borderColor: previewVars['--theme-border-strong'],
+        }}
+      >
+        <div
+          className="p-4 sm:p-5 border transition-all"
+          style={{
+            borderRadius: previewCardRadius,
+            background: previewVars['--theme-surface-card'],
+            borderColor: previewVars['--theme-border'],
+            boxShadow: previewVars['--theme-shadow-card'],
+          }}
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                <span
+                  className="font-semibold"
+                  style={{ color: previewVars['--theme-eco-ink'] }}
+                >
+                  Live Preview · {activePalette.name} · {currentLayoutMeta.shortLabel}
+                </span>
+                {!isDefaultThemeCustomization(custom) && (
+                  <span style={{ color: previewVars['--theme-ink-muted'] }}>
+                    · Custom Overrides Active
+                  </span>
+                )}
+              </div>
+              <h3
+                className="text-lg sm:text-xl font-semibold"
+                style={{ color: previewVars['--theme-ink-primary'] }}
+              >
+                Seattle Mobile Electric Scooter Repair
+              </h3>
+              <p
+                className="text-xs max-w-xl leading-relaxed"
+                style={{ color: previewVars['--theme-ink-secondary'] }}
+              >
+                Changes preview live across the entire site immediately. Click{' '}
+                <strong style={{ color: previewVars['--theme-ink-primary'] }}>
+                  Publish All Site Changes
+                </strong>{' '}
+                above when you are ready to make this theme and layout live for all visitors.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <div
+                className="px-3.5 py-2 border text-center"
+                style={{
+                  borderRadius: previewBtnRadius,
+                  background: previewVars['--theme-surface-inset'],
+                  borderColor: previewVars['--theme-border'],
+                  boxShadow: previewVars['--theme-shadow-inset'],
+                }}
+              >
+                <div
+                  className="font-mono text-[10px]"
+                  style={{ color: previewVars['--theme-ink-muted'] }}
+                >
+                  {currentLayoutMeta.surfaceModeLabel}
+                </div>
+                <div
+                  className="font-mono text-xs font-semibold tabular-nums"
+                  style={{ color: previewVars['--theme-accent-ink'] }}
+                >
+                  {effectiveAccentHex}
+                </div>
+              </div>
+              <span
+                className="px-4 py-2.5 text-xs font-semibold inline-flex items-center gap-1.5"
+                style={{
+                  borderRadius: previewBtnRadius,
+                  backgroundColor: previewVars['--cockpit-accent'],
+                  color: ctaPreviewInk,
+                  boxShadow: previewVars['--theme-shadow-cta'],
+                }}
+              >
+                Book Repair
+              </span>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* 14-Palette Picker */}
+      {/* 21-Palette Picker */}
       <div
         data-testid="admin-color-palette-picker"
-        className="rounded-[16px] bg-white border border-black/10 p-5 space-y-4"
+        className="rounded-[16px] bg-surface-raised border border-line p-5 space-y-4"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
-            <div className="font-mono text-[11px] font-semibold text-[#52525B] flex items-center gap-1.5">
+            <div className="font-mono text-[11px] font-semibold text-ink-muted flex items-center gap-1.5">
               <Palette className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
               COLOR PALETTES ({THEME_PALETTES.length} THEMES)
             </div>
-            <p className="text-xs text-[#52525B] leading-relaxed">
-              Pick a base cockpit palette for the canvas, bezel, VA-LCD glass, and highlights.
+            <p className="text-xs text-ink-muted leading-relaxed">
+              Choose a crisp white architectural palette with shadowed insets or a matte dark theme.
             </p>
           </div>
 
@@ -279,8 +594,8 @@ export function AdminThemeStudio({
                   onClick={() => setSelectedGroup(group)}
                   className={`min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#121214] text-[#F4F4F0]'
-                      : 'bg-black/5 text-[#52525B] hover:text-[#121214] hover:bg-black/10'
+                      ? 'os-cta-glow'
+                      : 'surface-inset text-ink-muted hover:text-ink'
                   }`}
                 >
                   {group} ({count})
@@ -306,8 +621,8 @@ export function AdminThemeStudio({
                 onClick={() => onChangePalette(palette.id)}
                 className={`text-left rounded-[14px] p-3.5 border transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   isSelected
-                    ? 'border-[#121214] bg-[#F8FAFC] ring-2 ring-accent/35 shadow-sm'
-                    : 'border-black/12 bg-white hover:border-black/30 hover:bg-[#FAFAFA]'
+                    ? 'border-accent bg-surface-raised ring-2 ring-accent/35 shadow-sm'
+                    : 'border-line surface-inset hover:border-line-strong'
                 }`}
               >
                 <div
@@ -320,7 +635,9 @@ export function AdminThemeStudio({
                     {palette.swatches.map((hex, swatchIdx) => (
                       <span
                         key={`${palette.id}-swatch-${swatchIdx}`}
-                        className="w-4 h-4 rounded-full border border-white/25 shrink-0"
+                        className={`w-4 h-4 rounded-full border shrink-0 ${
+                          palette.mode === 'light' ? 'border-black/15' : 'border-white/25'
+                        }`}
                         style={{ backgroundColor: hex }}
                         aria-hidden="true"
                       />
@@ -330,26 +647,29 @@ export function AdminThemeStudio({
                     className="h-2 w-8 rounded-full shrink-0"
                     style={{
                       backgroundColor: palette.accent,
-                      boxShadow: `0 0 10px rgba(${palette.accentRgb}, 0.65)`,
+                      boxShadow:
+                        palette.mode === 'light'
+                          ? 'none'
+                          : `0 0 8px rgba(${palette.accentRgb}, 0.45)`,
                     }}
                     aria-hidden="true"
                   />
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-[#121214]">{palette.name}</span>
+                  <span className="text-sm font-semibold text-ink">{palette.name}</span>
                   {isSelected ? (
-                    <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase text-accent shrink-0">
+                    <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase text-accent-soft shrink-0">
                       <Check className="w-3.5 h-3.5" aria-hidden="true" />
                       Active
                     </span>
                   ) : (
-                    <span className="font-mono text-[10px] text-[#71717A] shrink-0">
+                    <span className="font-mono text-[10px] text-ink-muted shrink-0">
                       {palette.group}
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-[#52525B] leading-snug mt-1">
+                <p className="text-[11px] text-ink-muted leading-snug mt-1">
                   {palette.subtitle}
                 </p>
               </button>
@@ -359,14 +679,14 @@ export function AdminThemeStudio({
       </div>
 
       {/* Granular Theme Fine-Tuning Controls */}
-      <div className="rounded-[16px] bg-white border border-black/10 p-5 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-black/10 pb-4">
+      <div className="rounded-[16px] bg-surface-raised border border-line p-5 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
           <div className="space-y-1">
-            <div className="font-mono text-[11px] font-semibold text-[#52525B] flex items-center gap-1.5">
+            <div className="font-mono text-[11px] font-semibold text-ink-muted flex items-center gap-1.5">
               <Sliders className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
               FINE-TUNE THEME CONTROLS
             </div>
-            <p className="text-xs text-[#52525B] max-w-2xl leading-relaxed">
+            <p className="text-xs text-ink-muted max-w-2xl leading-relaxed">
               Override accent or status colors on top of any palette, and dial in bezel contrast,
               corner geometry, and ambient LCD glow.
             </p>
@@ -375,7 +695,7 @@ export function AdminThemeStudio({
             type="button"
             onClick={handleResetCustomizations}
             disabled={isDefaultThemeCustomization(custom)}
-            className="min-h-[34px] px-3 py-1.5 rounded-[9px] border border-black/15 hover:bg-black/5 disabled:opacity-45 text-xs font-semibold text-[#3F3F46] inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+            className="min-h-[34px] px-3 py-1.5 rounded-[9px] os-glass-control disabled:opacity-45 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             Reset Overrides
@@ -385,13 +705,13 @@ export function AdminThemeStudio({
         {/* Custom Accent & Eco Color Pickers */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {/* Primary Accent Override */}
-          <div className="rounded-[14px] bg-[#FAFAFA] border border-black/10 p-4 space-y-3">
+          <div className="rounded-[14px] surface-inset p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <div className="text-xs font-semibold text-[#121214]">
+                <div className="text-xs font-semibold text-ink">
                   Custom Accent Color (Buttons &amp; Active Ring)
                 </div>
-                <p className="text-[11px] text-[#52525B]">
+                <p className="text-[11px] text-ink-muted">
                   {custom.accentOverride
                     ? `Custom override: ${custom.accentOverride}`
                     : `Using ${activePalette.name} default (${activePalette.accent})`}
@@ -401,7 +721,7 @@ export function AdminThemeStudio({
                 <button
                   type="button"
                   onClick={() => handlePickAccent('')}
-                  className="text-[11px] font-semibold text-accent hover:underline cursor-pointer shrink-0"
+                  className="text-[11px] font-semibold text-accent-soft hover:underline cursor-pointer shrink-0"
                 >
                   Use Default
                 </button>
@@ -409,7 +729,7 @@ export function AdminThemeStudio({
             </div>
 
             <div className="flex items-center gap-2.5">
-              <label className="relative w-11 h-10 rounded-[10px] overflow-hidden border border-black/20 shrink-0 cursor-pointer">
+              <label className="relative w-11 h-10 rounded-[10px] overflow-hidden border border-line-strong shrink-0 cursor-pointer">
                 <span className="sr-only">Pick custom accent color</span>
                 <input
                   type="color"
@@ -426,7 +746,7 @@ export function AdminThemeStudio({
                 placeholder={activePalette.accent}
                 maxLength={7}
                 aria-label="Custom accent hex color"
-                className="flex-1 min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 font-mono text-xs uppercase text-[#121214]"
+                className="flex-1 min-h-[40px] px-3 rounded-[10px] input-inset font-mono text-xs uppercase"
               />
             </div>
 
@@ -442,8 +762,8 @@ export function AdminThemeStudio({
                     onClick={() => handlePickAccent(swatch.hex)}
                     className={`w-6 h-6 rounded-full border transition-transform cursor-pointer ${
                       isSelected
-                        ? 'scale-110 ring-2 ring-[#121214] ring-offset-1 border-white'
-                        : 'border-black/20 hover:scale-110'
+                        ? 'scale-110 ring-2 ring-accent ring-offset-1 border-white'
+                        : 'border-line-strong hover:scale-110'
                     }`}
                     style={{ backgroundColor: swatch.hex }}
                   />
@@ -453,13 +773,13 @@ export function AdminThemeStudio({
           </div>
 
           {/* Status / Eco Highlight Override */}
-          <div className="rounded-[14px] bg-[#FAFAFA] border border-black/10 p-4 space-y-3">
+          <div className="rounded-[14px] surface-inset p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <div className="text-xs font-semibold text-[#121214]">
+                <div className="text-xs font-semibold text-ink">
                   Status &amp; Eco Highlight Color
                 </div>
-                <p className="text-[11px] text-[#52525B]">
+                <p className="text-[11px] text-ink-muted">
                   {custom.ecoOverride
                     ? `Custom override: ${custom.ecoOverride}`
                     : `Using ${activePalette.name} default (${activePalette.eco})`}
@@ -469,7 +789,7 @@ export function AdminThemeStudio({
                 <button
                   type="button"
                   onClick={() => handlePickEco('')}
-                  className="text-[11px] font-semibold text-accent hover:underline cursor-pointer shrink-0"
+                  className="text-[11px] font-semibold text-accent-soft hover:underline cursor-pointer shrink-0"
                 >
                   Use Default
                 </button>
@@ -477,7 +797,7 @@ export function AdminThemeStudio({
             </div>
 
             <div className="flex items-center gap-2.5">
-              <label className="relative w-11 h-10 rounded-[10px] overflow-hidden border border-black/20 shrink-0 cursor-pointer">
+              <label className="relative w-11 h-10 rounded-[10px] overflow-hidden border border-line-strong shrink-0 cursor-pointer">
                 <span className="sr-only">Pick custom status highlight color</span>
                 <input
                   type="color"
@@ -494,7 +814,7 @@ export function AdminThemeStudio({
                 placeholder={activePalette.eco}
                 maxLength={7}
                 aria-label="Custom eco status hex color"
-                className="flex-1 min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 font-mono text-xs uppercase text-[#121214]"
+                className="flex-1 min-h-[40px] px-3 rounded-[10px] input-inset font-mono text-xs uppercase"
               />
             </div>
 
@@ -517,8 +837,8 @@ export function AdminThemeStudio({
                     onClick={() => handlePickEco(swatch.hex)}
                     className={`w-6 h-6 rounded-full border transition-transform cursor-pointer ${
                       isSelected
-                        ? 'scale-110 ring-2 ring-[#121214] ring-offset-1 border-white'
-                        : 'border-black/20 hover:scale-110'
+                        ? 'scale-110 ring-2 ring-accent ring-offset-1 border-white'
+                        : 'border-line-strong hover:scale-110'
                     }`}
                     style={{ backgroundColor: swatch.hex }}
                   />
@@ -531,8 +851,8 @@ export function AdminThemeStudio({
         {/* Surface Contrast, Corner Radius & Ambient Glow Controls */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* Surface Contrast */}
-          <div className="rounded-[14px] bg-[#FAFAFA] border border-black/10 p-4 space-y-2.5">
-            <div className="text-xs font-semibold text-[#121214] flex items-center gap-1.5">
+          <div className="rounded-[14px] surface-inset p-4 space-y-2.5">
+            <div className="text-xs font-semibold text-ink flex items-center gap-1.5">
               <Contrast className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
               Surface Contrast
             </div>
@@ -549,16 +869,12 @@ export function AdminThemeStudio({
                     }
                     className={`w-full text-left px-3 py-2 rounded-[10px] border transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#121214] text-[#F4F4F0] border-[#121214]'
-                        : 'bg-white text-[#121214] border-black/12 hover:border-black/30'
+                        ? 'bg-surface-raised text-ink border-accent ring-2 ring-accent/25'
+                        : 'bg-surface-raised/70 text-ink border-line hover:border-line-strong'
                     }`}
                   >
                     <div className="text-xs font-semibold">{opt.label}</div>
-                    <div
-                      className={`text-[10px] leading-snug ${
-                        active ? 'text-[#CBD5E1]' : 'text-[#52525B]'
-                      }`}
-                    >
+                    <div className="text-[10px] leading-snug text-ink-muted">
                       {opt.desc}
                     </div>
                   </button>
@@ -568,8 +884,8 @@ export function AdminThemeStudio({
           </div>
 
           {/* Corner Radius */}
-          <div className="rounded-[14px] bg-[#FAFAFA] border border-black/10 p-4 space-y-2.5">
-            <div className="text-xs font-semibold text-[#121214] flex items-center gap-1.5">
+          <div className="rounded-[14px] surface-inset p-4 space-y-2.5">
+            <div className="text-xs font-semibold text-ink flex items-center gap-1.5">
               <Square className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
               Corner Geometry
             </div>
@@ -586,16 +902,12 @@ export function AdminThemeStudio({
                     }
                     className={`w-full text-left px-3 py-2 rounded-[10px] border transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#121214] text-[#F4F4F0] border-[#121214]'
-                        : 'bg-white text-[#121214] border-black/12 hover:border-black/30'
+                        ? 'bg-surface-raised text-ink border-accent ring-2 ring-accent/25'
+                        : 'bg-surface-raised/70 text-ink border-line hover:border-line-strong'
                     }`}
                   >
                     <div className="text-xs font-semibold">{opt.label}</div>
-                    <div
-                      className={`text-[10px] leading-snug ${
-                        active ? 'text-[#CBD5E1]' : 'text-[#52525B]'
-                      }`}
-                    >
+                    <div className="text-[10px] leading-snug text-ink-muted">
                       {opt.desc}
                     </div>
                   </button>
@@ -605,8 +917,8 @@ export function AdminThemeStudio({
           </div>
 
           {/* Ambient LCD Glow */}
-          <div className="rounded-[14px] bg-[#FAFAFA] border border-black/10 p-4 space-y-2.5">
-            <div className="text-xs font-semibold text-[#121214] flex items-center gap-1.5">
+          <div className="rounded-[14px] surface-inset p-4 space-y-2.5">
+            <div className="text-xs font-semibold text-ink flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
               Ambient LCD Glow
             </div>
@@ -623,16 +935,12 @@ export function AdminThemeStudio({
                     }
                     className={`w-full text-left px-3 py-2 rounded-[10px] border transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#121214] text-[#F4F4F0] border-[#121214]'
-                        : 'bg-white text-[#121214] border-black/12 hover:border-black/30'
+                        ? 'bg-surface-raised text-ink border-accent ring-2 ring-accent/25'
+                        : 'bg-surface-raised/70 text-ink border-line hover:border-line-strong'
                     }`}
                   >
                     <div className="text-xs font-semibold">{opt.label}</div>
-                    <div
-                      className={`text-[10px] leading-snug ${
-                        active ? 'text-[#CBD5E1]' : 'text-[#52525B]'
-                      }`}
-                    >
+                    <div className="text-[10px] leading-snug text-ink-muted">
                       {opt.desc}
                     </div>
                   </button>

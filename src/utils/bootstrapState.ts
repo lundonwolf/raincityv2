@@ -4,9 +4,18 @@ import {
   type ScooterService,
   type SiteSettings,
 } from '../data/scooterData';
+import {
+  normalizeCustomDesignPresetRecord,
+  readCachedCustomDesignPresets,
+  resolveDefaultPresetIdForPalette,
+  resolveLayoutArchitectureId,
+  sanitizeDesignPresetId,
+  type DesignPresetRecord,
+} from './designPresets';
 import { safeJsonLdSerialize } from './seoMetadata';
 import {
   getThemePaletteCssVariables,
+  normalizeThemeCustomization,
   resolveThemePalette,
   resolveThemePaletteId,
 } from './themePalettes';
@@ -19,7 +28,7 @@ import {
 export const BOOTSTRAP_SCRIPT_ID = 'rcs-bootstrap-data';
 export const SSR_PALETTE_STYLE_ID = 'rcs-ssr-palette';
 export const SSR_TYPOGRAPHY_STYLE_ID = 'rcs-ssr-typography';
-export const STORAGE_KEY_SITE_CACHE = 'rain_city_scooter_site_cache_v1';
+export const STORAGE_KEY_SITE_CACHE = 'rain_city_scooter_site_cache_v2';
 
 const BOOTSTRAP_START_MARKER = '<!-- rcs-bootstrap-start -->';
 const BOOTSTRAP_END_MARKER = '<!-- rcs-bootstrap-end -->';
@@ -27,12 +36,17 @@ const BOOTSTRAP_END_MARKER = '<!-- rcs-bootstrap-end -->';
 export interface SiteBootstrapPayload {
   siteSettings: SiteSettings;
   services: ScooterService[];
+  customDesignPresets?: DesignPresetRecord[];
   fromFirestore: boolean;
 }
 
-export function buildSsrPaletteStyleTag(colorPalette: unknown): string {
+export function buildSsrPaletteStyleTag(
+  colorPalette: unknown,
+  themeCustomization?: unknown,
+): string {
   const palette = resolveThemePalette(colorPalette);
-  const vars = getThemePaletteCssVariables(palette.id);
+  const customization = normalizeThemeCustomization(themeCustomization);
+  const vars = getThemePaletteCssVariables(palette.id, customization);
   const declarations = Object.entries(vars)
     .map(([prop, val]) => `${prop}:${val}`)
     .join(';');
@@ -56,9 +70,27 @@ export function buildSsrTypographyTags(typography: unknown): string[] {
   return tags;
 }
 
+function normalizeCustomPresetList(raw: unknown): DesignPresetRecord[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) => normalizeCustomDesignPresetRecord(item))
+    .filter((item): item is DesignPresetRecord => item !== null)
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+}
+
 export function injectBootstrapIntoHtml(html: string, payload: SiteBootstrapPayload): string {
   const palette = resolveThemePalette(payload.siteSettings.colorPalette);
+  const layoutArchitecture = resolveLayoutArchitectureId(
+    payload.siteSettings.layoutArchitecture,
+    palette.id,
+  );
+  const activeDesignPresetId = sanitizeDesignPresetId(
+    payload.siteSettings.activeDesignPresetId,
+    resolveDefaultPresetIdForPalette(palette.id),
+  );
+  const themeCustomization = normalizeThemeCustomization(payload.siteSettings.themeCustomization);
   const typography = normalizeTypographySettings(payload.siteSettings.typography);
+  const customDesignPresets = normalizeCustomPresetList(payload.customDesignPresets);
   let out = html;
 
   // Strip any previous bootstrap block so injection stays idempotent
@@ -68,12 +100,48 @@ export function injectBootstrapIntoHtml(html: string, payload: SiteBootstrapPayl
     out = `${out.slice(0, startIdx)}${out.slice(endIdx + BOOTSTRAP_END_MARKER.length)}`;
   }
 
-  // Stamp data-palette directly on <html> so CSS variables resolve before any JS executes
+  // Stamp data-palette, data-theme-mode, data-layout, corner-radius, surface-contrast, and dark class directly on <html>
   out = out.replace(/<html\b([^>]*)>/i, (_match, attrs: string) => {
-    if (/\bdata-palette="[^"]*"/i.test(attrs)) {
-      return `<html${attrs.replace(/\bdata-palette="[^"]*"/i, `data-palette="${palette.id}"`)}>`;
+    let nextAttrs = attrs;
+    const upsertAttr = (name: string, value: string) => {
+      const pattern = new RegExp(`\\b${name}="[^"]*"`, 'i');
+      if (pattern.test(nextAttrs)) {
+        nextAttrs = nextAttrs.replace(pattern, `${name}="${value}"`);
+      } else {
+        nextAttrs = `${nextAttrs} ${name}="${value}"`;
+      }
+    };
+
+    upsertAttr('data-palette', palette.id);
+    upsertAttr('data-theme-mode', palette.mode);
+    upsertAttr('data-layout', layoutArchitecture);
+
+    if (themeCustomization.cornerRadius !== 'balanced') {
+      upsertAttr('data-corner-radius', themeCustomization.cornerRadius);
+    } else {
+      nextAttrs = nextAttrs.replace(/\s*\bdata-corner-radius="[^"]*"/gi, '');
     }
-    return `<html${attrs} data-palette="${palette.id}">`;
+
+    if (themeCustomization.surfaceContrast !== 'balanced') {
+      upsertAttr('data-surface-contrast', themeCustomization.surfaceContrast);
+    } else {
+      nextAttrs = nextAttrs.replace(/\s*\bdata-surface-contrast="[^"]*"/gi, '');
+    }
+
+    if (/\bclass="([^"]*)"/i.test(nextAttrs)) {
+      nextAttrs = nextAttrs.replace(/\bclass="([^"]*)"/i, (_m, cls: string) => {
+        const tokens = cls
+          .split(/\s+/)
+          .filter((t) => t.length > 0 && t !== 'dark');
+        if (palette.mode === 'dark') {
+          tokens.push('dark');
+        }
+        return `class="${tokens.join(' ')}"`;
+      });
+    } else if (palette.mode === 'dark') {
+      nextAttrs = `${nextAttrs} class="dark"`;
+    }
+    return `<html${nextAttrs}>`;
   });
 
   // Sync browser chrome theme-color with active palette canvas
@@ -86,14 +154,18 @@ export function injectBootstrapIntoHtml(html: string, payload: SiteBootstrapPayl
     siteSettings: {
       ...DEFAULT_SITE_SETTINGS,
       ...payload.siteSettings,
+      layoutArchitecture,
+      activeDesignPresetId,
       colorPalette: palette.id,
+      themeCustomization,
       typography,
     },
     services: payload.services.length > 0 ? payload.services : SCOOTER_SERVICES,
+    customDesignPresets,
     fromFirestore: Boolean(payload.fromFirestore),
   };
 
-  const styleTag = buildSsrPaletteStyleTag(palette.id);
+  const styleTag = buildSsrPaletteStyleTag(palette.id, themeCustomization);
   const typographyTags = buildSsrTypographyTags(typography);
   const dataScriptTag = `<script id="${BOOTSTRAP_SCRIPT_ID}" type="application/json">${safeJsonLdSerialize(
     safePayload,
@@ -133,11 +205,19 @@ export function parseBootstrapPayload(raw: unknown): SiteBootstrapPayload | null
   const rawSettings = record.siteSettings;
   if (!rawSettings || typeof rawSettings !== 'object') return null;
 
+  const rawObj = rawSettings as Record<string, unknown>;
+  const resolvedPalette = resolveThemePaletteId(rawObj.colorPalette);
   const mergedSettings: SiteSettings = {
     ...DEFAULT_SITE_SETTINGS,
     ...(rawSettings as Partial<SiteSettings>),
-    colorPalette: resolveThemePaletteId((rawSettings as Record<string, unknown>).colorPalette),
-    typography: normalizeTypographySettings((rawSettings as Record<string, unknown>).typography),
+    layoutArchitecture: resolveLayoutArchitectureId(rawObj.layoutArchitecture, resolvedPalette),
+    activeDesignPresetId: sanitizeDesignPresetId(
+      rawObj.activeDesignPresetId,
+      resolveDefaultPresetIdForPalette(resolvedPalette),
+    ),
+    colorPalette: resolvedPalette,
+    themeCustomization: normalizeThemeCustomization(rawObj.themeCustomization),
+    typography: normalizeTypographySettings(rawObj.typography),
   };
 
   const rawServices = Array.isArray(record.services)
@@ -147,6 +227,7 @@ export function parseBootstrapPayload(raw: unknown): SiteBootstrapPayload | null
   return {
     siteSettings: mergedSettings,
     services: rawServices.length > 0 ? rawServices : SCOOTER_SERVICES,
+    customDesignPresets: normalizeCustomPresetList(record.customDesignPresets),
     fromFirestore: record.fromFirestore === true,
   };
 }
@@ -162,12 +243,17 @@ function readLocalSiteCache(): SiteBootstrapPayload | null {
   }
 }
 
-export function writeClientSiteCache(siteSettings: SiteSettings, services: ScooterService[]): void {
+export function writeClientSiteCache(
+  siteSettings: SiteSettings,
+  services: ScooterService[],
+  customDesignPresets?: DesignPresetRecord[],
+): void {
   if (typeof window === 'undefined') return;
   try {
     const payload: SiteBootstrapPayload = {
       siteSettings,
       services,
+      customDesignPresets: customDesignPresets ?? readCachedCustomDesignPresets(),
       fromFirestore: true,
     };
     window.localStorage.setItem(STORAGE_KEY_SITE_CACHE, JSON.stringify(payload));
@@ -179,6 +265,7 @@ export function writeClientSiteCache(siteSettings: SiteSettings, services: Scoot
 export function readInitialBootstrapData(): {
   siteSettings: SiteSettings;
   services: ScooterService[];
+  customDesignPresets: DesignPresetRecord[];
 } {
   let ssrPayload: SiteBootstrapPayload | null = null;
 
@@ -193,11 +280,17 @@ export function readInitialBootstrapData(): {
     }
   }
 
+  const localCachedPresets = readCachedCustomDesignPresets();
+
   // Prefer live SSR data fetched directly from Firestore on the server
   if (ssrPayload?.fromFirestore) {
     return {
       siteSettings: ssrPayload.siteSettings,
       services: ssrPayload.services,
+      customDesignPresets:
+        ssrPayload.customDesignPresets && ssrPayload.customDesignPresets.length > 0
+          ? ssrPayload.customDesignPresets
+          : localCachedPresets,
     };
   }
 
@@ -207,6 +300,10 @@ export function readInitialBootstrapData(): {
     return {
       siteSettings: cached.siteSettings,
       services: cached.services,
+      customDesignPresets:
+        cached.customDesignPresets && cached.customDesignPresets.length > 0
+          ? cached.customDesignPresets
+          : localCachedPresets,
     };
   }
 
@@ -214,11 +311,16 @@ export function readInitialBootstrapData(): {
     return {
       siteSettings: ssrPayload.siteSettings,
       services: ssrPayload.services,
+      customDesignPresets:
+        ssrPayload.customDesignPresets && ssrPayload.customDesignPresets.length > 0
+          ? ssrPayload.customDesignPresets
+          : localCachedPresets,
     };
   }
 
   return {
     siteSettings: DEFAULT_SITE_SETTINGS,
     services: SCOOTER_SERVICES,
+    customDesignPresets: localCachedPresets,
   };
 }

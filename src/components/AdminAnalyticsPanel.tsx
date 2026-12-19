@@ -70,35 +70,35 @@ function TrendTooltip({ active, payload }: CustomTooltipProps<BookingTrendPoint>
   }
   const point = payload[0].payload;
   return (
-    <div className="rounded-[12px] bg-[#09090B] border border-white/15 px-3.5 py-3 shadow-xl text-xs space-y-1.5 min-w-[180px]">
-      <div className="font-mono text-[11px] text-[#A1A1AA] border-b border-white/10 pb-1">
+    <div className="rounded-[12px] cockpit-panel text-ink px-3.5 py-3 shadow-xl text-xs space-y-1.5 min-w-[180px]">
+      <div className="font-mono text-[11px] text-ink-muted border-b border-line pb-1">
         {point.label} · {point.dateKey}
       </div>
       <div className="flex items-center justify-between gap-4">
-        <span className="inline-flex items-center gap-1.5 text-[#D4D4D8]">
-          <span className="w-2 h-2 rounded-[2px] bg-[#E8452C]" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 text-ink-secondary">
+          <span className="w-2 h-2 rounded-[2px] bg-accent" aria-hidden="true" />
           Bookings
         </span>
-        <span className="font-mono font-semibold text-white tabular-nums">
+        <span className="font-mono font-semibold text-ink tabular-nums">
           {point.totalBookings}
         </span>
       </div>
       <div className="flex items-center justify-between gap-4">
-        <span className="inline-flex items-center gap-1.5 text-[#D4D4D8]">
+        <span className="inline-flex items-center gap-1.5 text-ink-secondary">
           <span className="w-2 h-2 rounded-[2px] bg-[#4A82E8]" aria-hidden="true" />
           Service Requests
         </span>
-        <span className="font-mono font-semibold text-white tabular-nums">
+        <span className="font-mono font-semibold text-ink tabular-nums">
           {point.serviceRequests}
         </span>
       </div>
-      <div className="flex items-center justify-between gap-4 pt-1 border-t border-white/10 text-[#A1A1AA]">
+      <div className="flex items-center justify-between gap-4 pt-1 border-t border-line text-ink-muted">
         <span>Completed</span>
-        <span className="font-mono tabular-nums text-[#F4F4F0]">{point.completedBookings}</span>
+        <span className="font-mono tabular-nums text-ink">{point.completedBookings}</span>
       </div>
-      <div className="flex items-center justify-between gap-4 text-[#A1A1AA]">
+      <div className="flex items-center justify-between gap-4 text-ink-muted">
         <span>Est. Labor</span>
-        <span className="font-mono tabular-nums text-[#F4F4F0]">
+        <span className="font-mono tabular-nums text-ink">
           {point.estimatedMinutes} min
         </span>
       </div>
@@ -112,12 +112,12 @@ function ServiceTooltip({ active, payload }: CustomTooltipProps<ServiceDemandPoi
   }
   const item = payload[0].payload;
   return (
-    <div className="rounded-[12px] bg-[#09090B] border border-white/15 px-3.5 py-2.5 shadow-xl text-xs space-y-1 max-w-[240px]">
-      <div className="font-semibold text-[#F4F4F0]">{item.name}</div>
-      <div className="font-mono text-[11px] text-[#A1A1AA]">{item.categoryLabel}</div>
-      <div className="flex items-center justify-between gap-4 pt-1 border-t border-white/10">
-        <span className="text-[#D4D4D8]">Requests</span>
-        <span className="font-mono font-semibold text-white tabular-nums">
+    <div className="rounded-[12px] cockpit-panel text-ink px-3.5 py-2.5 shadow-xl text-xs space-y-1 max-w-[240px]">
+      <div className="font-semibold text-ink">{item.name}</div>
+      <div className="font-mono text-[11px] text-ink-muted">{item.categoryLabel}</div>
+      <div className="flex items-center justify-between gap-4 pt-1 border-t border-line">
+        <span className="text-ink-secondary">Requests</span>
+        <span className="font-mono font-semibold text-ink tabular-nums">
           {item.requests} ({item.sharePercent}%)
         </span>
       </div>
@@ -131,21 +131,21 @@ function DayTooltip({ active, payload }: CustomTooltipProps<OperatingDayDemandPo
   }
   const item = payload[0].payload;
   return (
-    <div className="rounded-[12px] bg-[#09090B] border border-white/15 px-3.5 py-2.5 shadow-xl text-xs space-y-1 min-w-[165px]">
-      <div className="font-semibold text-[#F4F4F0]">{item.day}</div>
+    <div className="rounded-[12px] cockpit-panel text-ink px-3.5 py-2.5 shadow-xl text-xs space-y-1 min-w-[165px]">
+      <div className="font-semibold text-ink">{item.day}</div>
       <div className="flex items-center justify-between gap-4">
-        <span className="text-[#D4D4D8]">Bookings</span>
-        <span className="font-mono font-semibold text-white tabular-nums">{item.bookings}</span>
+        <span className="text-ink-secondary">Bookings</span>
+        <span className="font-mono font-semibold text-ink tabular-nums">{item.bookings}</span>
       </div>
       <div className="flex items-center justify-between gap-4">
-        <span className="text-[#D4D4D8]">Services</span>
+        <span className="text-ink-secondary">Services</span>
         <span className="font-mono font-semibold text-[#4A82E8] tabular-nums">
           {item.serviceRequests}
         </span>
       </div>
       <div className="flex items-center justify-between gap-4">
-        <span className="text-[#A1A1AA]">Est. Hours</span>
-        <span className="font-mono text-[#F4F4F0] tabular-nums">{item.estimatedHours}h</span>
+        <span className="text-ink-muted">Est. Hours</span>
+        <span className="font-mono text-ink tabular-nums">{item.estimatedHours}h</span>
       </div>
     </div>
   );
@@ -157,11 +157,11 @@ function StatusTooltip({ active, payload }: CustomTooltipProps<StatusBreakdownPo
   }
   const item = payload[0].payload;
   return (
-    <div className="rounded-[12px] bg-[#09090B] border border-white/15 px-3.5 py-2.5 shadow-xl text-xs space-y-1 min-w-[155px]">
-      <div className="font-semibold text-[#F4F4F0]">{item.label}</div>
+    <div className="rounded-[12px] cockpit-panel text-ink px-3.5 py-2.5 shadow-xl text-xs space-y-1 min-w-[155px]">
+      <div className="font-semibold text-ink">{item.label}</div>
       <div className="flex items-center justify-between gap-4">
-        <span className="text-[#D4D4D8]">Bookings</span>
-        <span className="font-mono font-semibold text-white tabular-nums">
+        <span className="text-ink-secondary">Bookings</span>
+        <span className="font-mono font-semibold text-ink tabular-nums">
           {item.count} ({item.sharePercent}%)
         </span>
       </div>
@@ -212,19 +212,19 @@ export function AdminAnalyticsPanel({
     <section
       aria-label="Blog posts and code page traffic"
       data-testid="admin-content-traffic"
-      className="rounded-[20px] bg-[#131316] border border-white/10 p-5 sm:p-6 space-y-5"
+      className="rounded-[20px] cockpit-panel text-ink p-5 sm:p-6 space-y-5"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-[#F4F4F0]">
+          <h2 className="text-lg font-semibold text-ink">
             Blog Posts &amp; Code Page Views
           </h2>
-          <p className="text-xs text-[#A1A1AA] mt-0.5">
+          <p className="text-xs text-ink-muted mt-0.5">
             Live session-deduplicated page views and unique visitors tracked across Error Codes,
             P-Settings, and Workshop Blog articles.
           </p>
         </div>
-        <span className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
+        <span className="font-mono text-[11px] text-ink-muted tabular-nums">
           {formatViewCountLabel(contentTraffic.totalViews)} ·{' '}
           {formatVisitorCountLabel(contentTraffic.totalUniqueVisitors)}
         </span>
@@ -232,54 +232,54 @@ export function AdminAnalyticsPanel({
 
       {/* Content Traffic KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-[14px] bg-[#1A1A20] border border-white/10 p-4">
-          <div className="font-mono text-[11px] text-[#A1A1AA] inline-flex items-center gap-1.5">
-            <Eye className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+        <div className="rounded-[14px] bg-surface-raised border border-line p-4">
+          <div className="font-mono text-[11px] text-ink-muted inline-flex items-center gap-1.5">
+            <Eye className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
             TOTAL CONTENT VIEWS
           </div>
-          <div className="font-dot text-2xl sm:text-3xl font-extrabold text-white tabular-nums mt-1">
+          <div className="font-dot text-2xl sm:text-3xl font-extrabold text-ink tabular-nums mt-1">
             {formatCompactCount(contentTraffic.totalViews)}
           </div>
-          <div className="font-mono text-[11px] text-[#A1A1AA] mt-0.5 tabular-nums">
+          <div className="font-mono text-[11px] text-ink-muted mt-0.5 tabular-nums">
             {formatVisitorCountLabel(contentTraffic.totalUniqueVisitors)}
           </div>
         </div>
 
-        <div className="rounded-[14px] bg-[#1A1A20] border border-white/10 p-4">
-          <div className="font-mono text-[11px] text-[#A1A1AA] inline-flex items-center gap-1.5">
-            <Cpu className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+        <div className="rounded-[14px] bg-surface-raised border border-line p-4">
+          <div className="font-mono text-[11px] text-ink-muted inline-flex items-center gap-1.5">
+            <Cpu className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
             ERROR CODE DATABASE
           </div>
-          <div className="font-dot text-2xl sm:text-3xl font-extrabold text-white tabular-nums mt-1">
+          <div className="font-dot text-2xl sm:text-3xl font-extrabold text-ink tabular-nums mt-1">
             {formatCompactCount(contentTraffic.codePages[0]?.views ?? 0)}
           </div>
-          <div className="font-mono text-[11px] text-[#A1A1AA] mt-0.5 tabular-nums">
+          <div className="font-mono text-[11px] text-ink-muted mt-0.5 tabular-nums">
             {formatVisitorCountLabel(contentTraffic.codePages[0]?.uniqueVisitors ?? 0)}
           </div>
         </div>
 
-        <div className="rounded-[14px] bg-[#1A1A20] border border-white/10 p-4">
-          <div className="font-mono text-[11px] text-[#A1A1AA] inline-flex items-center gap-1.5">
-            <Sliders className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+        <div className="rounded-[14px] bg-surface-raised border border-line p-4">
+          <div className="font-mono text-[11px] text-ink-muted inline-flex items-center gap-1.5">
+            <Sliders className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
             P-SETTINGS GUIDE
           </div>
-          <div className="font-dot text-2xl sm:text-3xl font-extrabold text-white tabular-nums mt-1">
+          <div className="font-dot text-2xl sm:text-3xl font-extrabold text-ink tabular-nums mt-1">
             {formatCompactCount(contentTraffic.codePages[1]?.views ?? 0)}
           </div>
-          <div className="font-mono text-[11px] text-[#A1A1AA] mt-0.5 tabular-nums">
+          <div className="font-mono text-[11px] text-ink-muted mt-0.5 tabular-nums">
             {formatVisitorCountLabel(contentTraffic.codePages[1]?.uniqueVisitors ?? 0)}
           </div>
         </div>
 
-        <div className="rounded-[14px] bg-[#1A1A20] border border-white/10 p-4">
-          <div className="font-mono text-[11px] text-[#A1A1AA] inline-flex items-center gap-1.5">
-            <BookOpen className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+        <div className="rounded-[14px] bg-surface-raised border border-line p-4">
+          <div className="font-mono text-[11px] text-ink-muted inline-flex items-center gap-1.5">
+            <BookOpen className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
             BLOG POST VIEWS
           </div>
-          <div className="font-dot text-2xl sm:text-3xl font-extrabold text-white tabular-nums mt-1">
+          <div className="font-dot text-2xl sm:text-3xl font-extrabold text-ink tabular-nums mt-1">
             {formatCompactCount(contentTraffic.blogPostViews)}
           </div>
-          <div className="font-mono text-[11px] text-[#A1A1AA] mt-0.5 tabular-nums">
+          <div className="font-mono text-[11px] text-ink-muted mt-0.5 tabular-nums">
             +{formatCompactCount(contentTraffic.blogIndexViews)} blog index views
           </div>
         </div>
@@ -288,22 +288,22 @@ export function AdminAnalyticsPanel({
       {/* Ranked Blog Posts Table */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[#F4F4F0]">
+          <h3 className="text-sm font-semibold text-ink">
             Blog Post Traffic Breakdown ({contentTraffic.blogPosts.length})
           </h3>
           {contentTraffic.topPost && (
-            <span className="font-mono text-[11px] text-[#A1A1AA] truncate max-w-[60%]">
+            <span className="font-mono text-[11px] text-ink-muted truncate max-w-[60%]">
               Top post: {contentTraffic.topPost.title}
             </span>
           )}
         </div>
 
         {contentTraffic.blogPosts.length === 0 ? (
-          <p className="text-xs text-[#71717A] py-4">
+          <p className="text-xs text-ink-muted py-4">
             No blog posts tracked yet. Views appear here automatically as riders open articles.
           </p>
         ) : (
-          <div className="rounded-[14px] bg-[#0D0D11] border border-white/10 divide-y divide-white/8 max-h-[340px] overflow-y-auto">
+          <div className="rounded-[14px] surface-inset divide-y divide-line max-h-[340px] overflow-y-auto">
             {contentTraffic.blogPosts.map((row, idx) => {
               const maxViews = Math.max(1, contentTraffic.blogPosts[0]?.views ?? 1);
               const barPct = row.views > 0 ? Math.max(4, Math.round((row.views / maxViews) * 100)) : 0;
@@ -314,27 +314,27 @@ export function AdminAnalyticsPanel({
                 >
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono text-[11px] text-[#71717A] tabular-nums w-5 shrink-0">
+                      <span className="font-mono text-[11px] text-ink-muted tabular-nums w-5 shrink-0">
                         #{idx + 1}
                       </span>
-                      <span className="text-xs sm:text-sm font-medium text-[#F4F4F0] truncate">
+                      <span className="text-xs sm:text-sm font-medium text-ink truncate">
                         {row.title}
                       </span>
                     </div>
                     <div className="pl-7">
-                      <div className="h-1.5 rounded-full bg-white/8 overflow-hidden max-w-md">
+                      <div className="h-1.5 rounded-full bg-surface-card border border-line overflow-hidden max-w-md">
                         <div
-                          className="h-full rounded-full bg-[#E8452C]"
+                          className="h-full rounded-full bg-accent"
                           style={{ width: `${barPct}%` }}
                         />
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-4 pl-7 sm:pl-0 shrink-0 font-mono text-xs tabular-nums">
-                    <span className="text-white font-semibold">
+                    <span className="text-ink font-semibold">
                       {formatViewCountLabel(row.views)}
                     </span>
-                    <span className="text-[#A1A1AA]">
+                    <span className="text-ink-muted">
                       {formatVisitorCountLabel(row.uniqueVisitors)}
                     </span>
                   </div>
@@ -351,15 +351,15 @@ export function AdminAnalyticsPanel({
     return (
       <div className="space-y-6">
         {contentTrafficSection}
-        <div className="rounded-[20px] bg-[#131316] border border-white/10 p-10 text-center space-y-4">
-          <div className="w-11 h-11 rounded-[12px] bg-[#1A1A1F] border border-white/10 flex items-center justify-center mx-auto">
-            <BarChart3 className="w-5 h-5 text-[#E8452C]" aria-hidden="true" />
+        <div className="rounded-[20px] cockpit-panel text-ink p-10 text-center space-y-4">
+          <div className="w-11 h-11 rounded-[12px] surface-inset flex items-center justify-center mx-auto">
+            <BarChart3 className="w-5 h-5 text-accent-soft" aria-hidden="true" />
           </div>
           <div className="space-y-1.5 max-w-md mx-auto">
-            <h2 className="text-base font-semibold text-[#F4F4F0]">
+            <h2 className="text-base font-semibold text-ink">
               No Booking Analytics Yet
             </h2>
-            <p className="text-xs text-[#A1A1AA] leading-relaxed">
+            <p className="text-xs text-ink-muted leading-relaxed">
               Booking trends, requested service rankings, operating day demand, and status
               breakdowns populate automatically from live Firestore bookings.
             </p>
@@ -368,7 +368,7 @@ export function AdminAnalyticsPanel({
             <button
               type="button"
               onClick={onSwitchToBookings}
-              className="min-h-[40px] px-4 py-2 rounded-[10px] bg-[#F4F4F0] hover:bg-white text-[#121214] text-xs font-semibold cursor-pointer"
+              className="min-h-[40px] px-4 py-2 rounded-[10px] os-glass-control text-xs font-semibold cursor-pointer"
             >
               Back to Bookings Queue
             </button>
@@ -384,10 +384,10 @@ export function AdminAnalyticsPanel({
       {/* Range Control Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-[#F4F4F0]">
+          <h2 className="text-lg font-semibold text-ink">
             Booking Trends & Service Demand
           </h2>
-          <p className="text-xs text-[#A1A1AA] font-mono tabular-nums mt-0.5">
+          <p className="text-xs text-ink-muted font-mono tabular-nums mt-0.5">
             {activeRangeOption.label.toUpperCase()} · {summary.totalBookings} BOOKING
             {summary.totalBookings === 1 ? '' : 'S'} · {summary.totalServiceRequests} SERVICE
             REQUEST{summary.totalServiceRequests === 1 ? '' : 'S'}
@@ -397,7 +397,7 @@ export function AdminAnalyticsPanel({
         <div
           role="group"
           aria-label="Analytics time range"
-          className="flex items-center gap-1 p-1 rounded-[12px] bg-[#141418] border border-white/10 self-start sm:self-auto"
+          className="flex items-center gap-1 p-1 rounded-[12px] surface-inset self-start sm:self-auto"
         >
           {TIME_RANGE_OPTIONS.map((opt) => (
             <button
@@ -407,8 +407,8 @@ export function AdminAnalyticsPanel({
               onClick={() => setRange(opt.id)}
               className={`min-h-[34px] px-3 py-1 rounded-[8px] text-xs font-mono font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 range === opt.id
-                  ? 'bg-[#E8452C] text-white'
-                  : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+                  ? 'os-cta-glow'
+                  : 'text-ink-muted hover:text-ink'
               }`}
             >
               {opt.shortLabel}
@@ -419,42 +419,42 @@ export function AdminAnalyticsPanel({
 
       {/* Period KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-[18px] bg-[#131316] border border-white/10 p-5">
-          <div className="font-mono text-[11px] text-[#A1A1AA]">SERVICES REQUESTED</div>
+        <div className="rounded-[18px] cockpit-panel text-ink p-5">
+          <div className="font-mono text-[11px] text-ink-muted">SERVICES REQUESTED</div>
           <div className="font-dot text-3xl font-extrabold text-[#4A82E8] tabular-nums mt-1">
             {summary.totalServiceRequests}
           </div>
-          <div className="font-mono text-[11px] text-[#A1A1AA] tabular-nums mt-1">
+          <div className="font-mono text-[11px] text-ink-muted tabular-nums mt-1">
             {summary.avgServicesPerBooking} avg / booking
           </div>
         </div>
 
-        <div className="rounded-[18px] bg-[#131316] border border-white/10 p-5">
-          <div className="font-mono text-[11px] text-[#A1A1AA]">COMPLETION RATE</div>
-          <div className="font-dot text-3xl font-extrabold text-[#F4F4F0] tabular-nums mt-1">
+        <div className="rounded-[18px] cockpit-panel text-ink p-5">
+          <div className="font-mono text-[11px] text-ink-muted">COMPLETION RATE</div>
+          <div className="font-dot text-3xl font-extrabold text-ink tabular-nums mt-1">
             {summary.completionRate}%
           </div>
-          <div className="font-mono text-[11px] text-[#A1A1AA] tabular-nums mt-1">
+          <div className="font-mono text-[11px] text-ink-muted tabular-nums mt-1">
             {summary.completedBookings} completed · {summary.activeBookings} active
           </div>
         </div>
 
-        <div className="rounded-[18px] bg-[#131316] border border-white/10 p-5">
-          <div className="font-mono text-[11px] text-[#A1A1AA]">EST. LABOR WORKLOAD</div>
-          <div className="font-dot text-3xl font-extrabold text-[#F4F4F0] tabular-nums mt-1">
+        <div className="rounded-[18px] cockpit-panel text-ink p-5">
+          <div className="font-mono text-[11px] text-ink-muted">EST. LABOR WORKLOAD</div>
+          <div className="font-dot text-3xl font-extrabold text-ink tabular-nums mt-1">
             {summary.totalEstimatedHours}h
           </div>
-          <div className="font-mono text-[11px] text-[#A1A1AA] mt-1 truncate">
+          <div className="font-mono text-[11px] text-ink-muted mt-1 truncate">
             Peak day: {summary.busiestDay}
           </div>
         </div>
 
-        <div className="rounded-[18px] bg-[#131316] border border-white/10 p-5">
-          <div className="font-mono text-[11px] text-[#A1A1AA]">TOP REQUESTED SERVICE</div>
-          <div className="text-lg font-semibold text-[#F4F4F0] leading-snug mt-1.5 truncate">
+        <div className="rounded-[18px] cockpit-panel text-ink p-5">
+          <div className="font-mono text-[11px] text-ink-muted">TOP REQUESTED SERVICE</div>
+          <div className="text-lg font-semibold text-ink leading-snug mt-1.5 truncate">
             {summary.topServiceName}
           </div>
-          <div className="font-mono text-[11px] text-[#E8452C] tabular-nums mt-1.5">
+          <div className="font-mono text-[11px] text-accent-soft tabular-nums mt-1.5">
             {serviceDemand[0]
               ? `${serviceDemand[0].requests} request${serviceDemand[0].requests === 1 ? '' : 's'} (${serviceDemand[0].sharePercent}%)`
               : 'No services in window'}
@@ -465,17 +465,17 @@ export function AdminAnalyticsPanel({
       {/* Primary Time-Series Chart */}
       <section
         aria-label="Booking trends and service requests over time"
-        className="rounded-[20px] bg-[#131316] border border-white/10 p-5 sm:p-6 space-y-5"
+        className="rounded-[20px] cockpit-panel text-ink p-5 sm:p-6 space-y-5"
       >
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-line pb-4">
           <div className="space-y-1">
-            <h3 className="text-base font-semibold text-[#F4F4F0]">
+            <h3 className="text-base font-semibold text-ink">
               Bookings & Service Requests Over Time
             </h3>
-            <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-[#A1A1AA]">
+            <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-ink-muted">
               {(trendMode === 'both' || trendMode === 'bookings') && (
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-[2px] bg-[#E8452C]" aria-hidden="true" />
+                  <span className="w-2.5 h-2.5 rounded-[2px] bg-accent" aria-hidden="true" />
                   Bookings Submitted
                 </span>
               )}
@@ -491,7 +491,7 @@ export function AdminAnalyticsPanel({
           <div
             role="group"
             aria-label="Chart series visibility"
-            className="flex items-center gap-1 p-1 rounded-[10px] bg-[#0B0B0E] border border-white/10 self-start md:self-auto"
+            className="flex items-center gap-1 p-1 rounded-[10px] surface-inset self-start md:self-auto"
           >
             {(
               [
@@ -507,8 +507,8 @@ export function AdminAnalyticsPanel({
                 onClick={() => setTrendMode(mode.id)}
                 className={`min-h-[30px] px-2.5 py-1 rounded-[7px] text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   trendMode === mode.id
-                    ? 'bg-[#F4F4F0] text-[#121214]'
-                    : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+                    ? 'os-glass-control-active text-ink'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 {mode.label}
@@ -525,8 +525,8 @@ export function AdminAnalyticsPanel({
             >
               <defs>
                 <linearGradient id="rcsBookingsFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#E8452C" stopOpacity={0.38} />
-                  <stop offset="95%" stopColor="#E8452C" stopOpacity={0.02} />
+                  <stop offset="5%" stopColor="var(--cockpit-accent)" stopOpacity={0.38} />
+                  <stop offset="95%" stopColor="var(--cockpit-accent)" stopOpacity={0.02} />
                 </linearGradient>
                 <linearGradient id="rcsRequestsFill" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#4A82E8" stopOpacity={0.34} />
@@ -534,20 +534,20 @@ export function AdminAnalyticsPanel({
                 </linearGradient>
               </defs>
               <CartesianGrid
-                stroke="rgba(255,255,255,0.08)"
+                stroke="var(--theme-border)"
                 strokeDasharray="3 3"
                 vertical={false}
               />
               <XAxis
                 dataKey="label"
-                tick={{ fill: '#A1A1AA', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
-                axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
+                tick={{ fill: 'var(--theme-ink-muted)', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
+                axisLine={{ stroke: 'var(--theme-border-strong)' }}
                 tickLine={false}
                 minTickGap={22}
               />
               <YAxis
                 allowDecimals={false}
-                tick={{ fill: '#A1A1AA', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
+                tick={{ fill: 'var(--theme-ink-muted)', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
                 axisLine={false}
                 tickLine={false}
               />
@@ -560,7 +560,7 @@ export function AdminAnalyticsPanel({
                   stroke="#4A82E8"
                   strokeWidth={2}
                   fill="url(#rcsRequestsFill)"
-                  activeDot={{ r: 5, fill: '#4A82E8', stroke: '#09090B', strokeWidth: 2 }}
+                  activeDot={{ r: 5, fill: '#4A82E8', stroke: 'var(--theme-surface-card)', strokeWidth: 2 }}
                 />
               )}
               {(trendMode === 'both' || trendMode === 'bookings') && (
@@ -568,10 +568,10 @@ export function AdminAnalyticsPanel({
                   type="monotone"
                   dataKey="totalBookings"
                   name="Bookings"
-                  stroke="#E8452C"
+                  stroke="var(--cockpit-accent)"
                   strokeWidth={2.25}
                   fill="url(#rcsBookingsFill)"
-                  activeDot={{ r: 5, fill: '#E8452C', stroke: '#09090B', strokeWidth: 2 }}
+                  activeDot={{ r: 5, fill: 'var(--cockpit-accent)', stroke: 'var(--theme-surface-card)', strokeWidth: 2 }}
                 />
               )}
             </AreaChart>
@@ -584,24 +584,24 @@ export function AdminAnalyticsPanel({
         {/* Service Request Breakdown */}
         <section
           aria-label="Top requested services"
-          className="lg:col-span-7 rounded-[20px] bg-[#131316] border border-white/10 p-5 sm:p-6 space-y-4"
+          className="lg:col-span-7 rounded-[20px] cockpit-panel text-ink p-5 sm:p-6 space-y-4"
         >
-          <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <div className="flex items-center justify-between gap-3 border-b border-line pb-3">
             <div>
-              <h3 className="text-base font-semibold text-[#F4F4F0]">
+              <h3 className="text-base font-semibold text-ink">
                 Requested Services Breakdown
               </h3>
-              <p className="text-xs text-[#A1A1AA] mt-0.5">
+              <p className="text-xs text-ink-muted mt-0.5">
                 Volume of individual packages and labor categories booked in this period.
               </p>
             </div>
-            <span className="font-mono text-xs text-[#A1A1AA] tabular-nums shrink-0">
+            <span className="font-mono text-xs text-ink-muted tabular-nums shrink-0">
               {serviceDemand.length} TYPES
             </span>
           </div>
 
           {visibleServices.length === 0 ? (
-            <div className="py-12 text-center text-xs text-[#A1A1AA]">
+            <div className="py-12 text-center text-xs text-ink-muted">
               No service requests recorded in {activeRangeOption.label.toLowerCase()}.
             </div>
           ) : (
@@ -614,7 +614,7 @@ export function AdminAnalyticsPanel({
                     margin={{ top: 4, right: 16, left: 4, bottom: 4 }}
                   >
                     <CartesianGrid
-                      stroke="rgba(255,255,255,0.07)"
+                      stroke="var(--theme-border)"
                       strokeDasharray="3 3"
                       horizontal={false}
                     />
@@ -622,30 +622,30 @@ export function AdminAnalyticsPanel({
                       type="number"
                       allowDecimals={false}
                       tick={{
-                        fill: '#A1A1AA',
+                        fill: 'var(--theme-ink-muted)',
                         fontSize: 11,
                         fontFamily: 'JetBrains Mono, monospace',
                       }}
-                      axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
+                      axisLine={{ stroke: 'var(--theme-border-strong)' }}
                       tickLine={false}
                     />
                     <YAxis
                       type="category"
                       dataKey="shortName"
                       width={138}
-                      tick={{ fill: '#E4E4E7', fontSize: 11 }}
+                      tick={{ fill: 'var(--theme-ink-secondary)', fontSize: 11 }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <Tooltip
                       content={<ServiceTooltip />}
-                      cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+                      cursor={{ fill: 'var(--theme-border)' }}
                     />
                     <Bar dataKey="requests" radius={[0, 6, 6, 0]} maxBarSize={22}>
                       {visibleServices.map((entry, idx) => (
                         <Cell
                           key={entry.id}
-                          fill={idx === 0 ? '#E8452C' : idx === 1 ? '#4A82E8' : '#71717A'}
+                          fill={idx === 0 ? 'var(--cockpit-accent)' : idx === 1 ? '#4A82E8' : 'var(--theme-ink-muted)'}
                         />
                       ))}
                     </Bar>
@@ -654,15 +654,15 @@ export function AdminAnalyticsPanel({
               </div>
 
               {/* Compact Tabular Readout */}
-              <div className="border-t border-white/10 pt-3 divide-y divide-white/8">
+              <div className="border-t border-line pt-3 divide-y divide-line">
                 {visibleServices.map((svc) => (
                   <div
                     key={svc.id}
                     className="py-2 flex items-center justify-between gap-3 text-xs"
                   >
-                    <span className="text-[#D4D4D8] truncate">{svc.name}</span>
-                    <span className="font-mono text-[#A1A1AA] tabular-nums shrink-0">
-                      <strong className="text-[#F4F4F0]">{svc.requests}</strong> ({svc.sharePercent}
+                    <span className="text-ink-secondary truncate">{svc.name}</span>
+                    <span className="font-mono text-ink-muted tabular-nums shrink-0">
+                      <strong className="text-ink">{svc.requests}</strong> ({svc.sharePercent}
                       %)
                     </span>
                   </div>
@@ -676,11 +676,11 @@ export function AdminAnalyticsPanel({
         <div className="lg:col-span-5 space-y-6">
           <section
             aria-label="Operating day demand"
-            className="rounded-[20px] bg-[#131316] border border-white/10 p-5 sm:p-6 space-y-4"
+            className="rounded-[20px] cockpit-panel text-ink p-5 sm:p-6 space-y-4"
           >
-            <div className="border-b border-white/10 pb-3">
-              <h3 className="text-base font-semibold text-[#F4F4F0]">Operating Day Demand</h3>
-              <p className="text-xs text-[#A1A1AA] mt-0.5">
+            <div className="border-b border-line pb-3">
+              <h3 className="text-base font-semibold text-ink">Operating Day Demand</h3>
+              <p className="text-xs text-ink-muted mt-0.5">
                 Bookings and requested services across Mon, Fri, Sat, and Sun slots.
               </p>
             </div>
@@ -692,24 +692,24 @@ export function AdminAnalyticsPanel({
                   margin={{ top: 6, right: 8, left: -22, bottom: 0 }}
                 >
                   <CartesianGrid
-                    stroke="rgba(255,255,255,0.07)"
+                    stroke="var(--theme-border)"
                     strokeDasharray="3 3"
                     vertical={false}
                   />
                   <XAxis
                     dataKey="shortDay"
                     tick={{
-                      fill: '#D4D4D8',
+                      fill: 'var(--theme-ink-secondary)',
                       fontSize: 11,
                       fontFamily: 'JetBrains Mono, monospace',
                     }}
-                    axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
+                    axisLine={{ stroke: 'var(--theme-border-strong)' }}
                     tickLine={false}
                   />
                   <YAxis
                     allowDecimals={false}
                     tick={{
-                      fill: '#A1A1AA',
+                      fill: 'var(--theme-ink-muted)',
                       fontSize: 11,
                       fontFamily: 'JetBrains Mono, monospace',
                     }}
@@ -718,12 +718,12 @@ export function AdminAnalyticsPanel({
                   />
                   <Tooltip
                     content={<DayTooltip />}
-                    cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+                    cursor={{ fill: 'var(--theme-border)' }}
                   />
                   <Bar
                     dataKey="bookings"
                     name="Bookings"
-                    fill="#E8452C"
+                    fill="var(--cockpit-accent)"
                     radius={[5, 5, 0, 0]}
                     maxBarSize={26}
                   />
@@ -738,9 +738,9 @@ export function AdminAnalyticsPanel({
               </ResponsiveContainer>
             </div>
 
-            <div className="flex items-center gap-4 text-[11px] font-mono text-[#A1A1AA]">
+            <div className="flex items-center gap-4 text-[11px] font-mono text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-[2px] bg-[#E8452C]" aria-hidden="true" />
+                <span className="w-2.5 h-2.5 rounded-[2px] bg-accent" aria-hidden="true" />
                 Bookings
               </span>
               <span className="inline-flex items-center gap-1.5">
@@ -752,11 +752,11 @@ export function AdminAnalyticsPanel({
 
           <section
             aria-label="Booking status pipeline"
-            className="rounded-[20px] bg-[#131316] border border-white/10 p-5 sm:p-6 space-y-4"
+            className="rounded-[20px] cockpit-panel text-ink p-5 sm:p-6 space-y-4"
           >
-            <div className="border-b border-white/10 pb-3">
-              <h3 className="text-base font-semibold text-[#F4F4F0]">Status Pipeline</h3>
-              <p className="text-xs text-[#A1A1AA] mt-0.5">
+            <div className="border-b border-line pb-3">
+              <h3 className="text-base font-semibold text-ink">Status Pipeline</h3>
+              <p className="text-xs text-ink-muted mt-0.5">
                 Current workflow stage for bookings in {activeRangeOption.label.toLowerCase()}.
               </p>
             </div>
@@ -769,7 +769,7 @@ export function AdminAnalyticsPanel({
                   margin={{ top: 2, right: 12, left: 0, bottom: 2 }}
                 >
                   <CartesianGrid
-                    stroke="rgba(255,255,255,0.07)"
+                    stroke="var(--theme-border)"
                     strokeDasharray="3 3"
                     horizontal={false}
                   />
@@ -777,24 +777,24 @@ export function AdminAnalyticsPanel({
                     type="number"
                     allowDecimals={false}
                     tick={{
-                      fill: '#A1A1AA',
+                      fill: 'var(--theme-ink-muted)',
                       fontSize: 11,
                       fontFamily: 'JetBrains Mono, monospace',
                     }}
-                    axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
+                    axisLine={{ stroke: 'var(--theme-border-strong)' }}
                     tickLine={false}
                   />
                   <YAxis
                     type="category"
                     dataKey="label"
                     width={86}
-                    tick={{ fill: '#E4E4E7', fontSize: 11 }}
+                    tick={{ fill: 'var(--theme-ink-secondary)', fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
                     content={<StatusTooltip />}
-                    cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+                    cursor={{ fill: 'var(--theme-border)' }}
                   />
                   <Bar dataKey="count" radius={[0, 5, 5, 0]} maxBarSize={18}>
                     {statusBreakdown.map((entry) => (
@@ -805,20 +805,20 @@ export function AdminAnalyticsPanel({
               </ResponsiveContainer>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 border-t border-white/10">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 border-t border-line">
               {statusBreakdown.map((item) => (
                 <div
                   key={item.status}
                   className="flex items-center justify-between gap-2 text-xs py-1"
                 >
-                  <span className="inline-flex items-center gap-1.5 text-[#D4D4D8] truncate">
+                  <span className="inline-flex items-center gap-1.5 text-ink-secondary truncate">
                     <span
                       className={`w-2 h-2 rounded-[2px] shrink-0 ${STATUS_SWATCH_CLASS[item.status]}`}
                       aria-hidden="true"
                     />
                     {item.label}
                   </span>
-                  <span className="font-mono text-[#F4F4F0] tabular-nums">{item.count}</span>
+                  <span className="font-mono text-ink tabular-nums">{item.count}</span>
                 </div>
               ))}
             </div>

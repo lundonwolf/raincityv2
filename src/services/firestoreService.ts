@@ -120,6 +120,20 @@ import {
   type PSettingItem,
   type PSettingRecord,
 } from '../utils/pSettingsDb';
+import {
+  isBuiltInDesignPresetId,
+  normalizeCustomDesignPresetRecord,
+  readCachedCustomDesignPresets,
+  resolveLayoutArchitectureId,
+  sanitizeDesignPresetId,
+  writeCachedCustomDesignPresets,
+  type DesignPresetRecord,
+} from '../utils/designPresets';
+import {
+  normalizeThemeCustomization,
+  resolveThemePaletteId,
+} from '../utils/themePalettes';
+import { normalizeTypographySettings } from '../utils/typographySettings';
 
 function toIsoString(val: unknown): string {
   if (val instanceof Timestamp) {
@@ -2391,6 +2405,95 @@ export async function recordPageView(input: {
     return false;
   }
 }
+
+export function subscribeDesignPresets(
+  onData: (presets: DesignPresetRecord[]) => void,
+): Unsubscribe {
+  const q = query(collection(db, 'designPresets'), orderBy('sortOrder', 'asc'), limit(30));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list: DesignPresetRecord[] = snapshot.docs
+        .map((docSnap) => {
+          const d = docSnap.data();
+          const normalized = normalizeCustomDesignPresetRecord(
+            {
+              ...d,
+              id: typeof d.id === 'string' && d.id.trim() ? d.id : docSnap.id,
+              updatedAtIso: toIsoString(d.updatedAt),
+            },
+            docSnap.id,
+          );
+          return normalized;
+        })
+        .filter((item): item is DesignPresetRecord => item !== null);
+      writeCachedCustomDesignPresets(list);
+      onData(list);
+    },
+    (error) => {
+      console.warn('DesignPresets listener fallback:', error.message);
+      onData(readCachedCustomDesignPresets());
+    },
+  );
+}
+
+export async function saveDesignPreset(preset: DesignPresetRecord): Promise<void> {
+  const cleanId = sanitizeDesignPresetId(preset.id, '');
+  const finalId =
+    cleanId && !isBuiltInDesignPresetId(cleanId)
+      ? cleanId
+      : `custom-preset-${Date.now().toString(36).slice(-5)}`;
+  const path = `designPresets/${finalId}`;
+  const custom = normalizeThemeCustomization(preset.themeCustomization);
+  const typo = normalizeTypographySettings(preset.typography);
+
+  try {
+    await setDoc(doc(db, 'designPresets', finalId), {
+      id: finalId,
+      name: trimStr(preset.name || 'Custom Studio Theme', 80),
+      subtitle: trimStr(preset.subtitle || 'Saved custom theme and layout preset.', 220),
+      badge: trimStr(preset.badge || 'Saved Custom', 32),
+      layoutArchitecture: resolveLayoutArchitectureId(
+        preset.layoutArchitecture,
+        preset.colorPalette,
+      ),
+      colorPalette: resolveThemePaletteId(preset.colorPalette),
+      themeAccentOverride: custom.accentOverride,
+      themeEcoOverride: custom.ecoOverride,
+      themeSurfaceContrast: custom.surfaceContrast,
+      themeCornerRadius: custom.cornerRadius,
+      themeGlowIntensity: custom.glowIntensity,
+      h1Font: typo.h1Font,
+      h2Font: typo.h2Font,
+      h3Font: typo.h3Font,
+      h4Font: typo.h4Font,
+      paragraphFont: typo.paragraphFont,
+      timeFont: typo.timeFont,
+      brandFont: typo.brandFont,
+      monoFont: typo.monoFont,
+      buttonFont: typo.buttonFont,
+      sortOrder: Math.max(3, Math.min(999, Math.round(Number(preset.sortOrder) || 10))),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteDesignPreset(presetId: string): Promise<void> {
+  if (isBuiltInDesignPresetId(presetId)) {
+    throw new Error('Built-in theme presets cannot be deleted.');
+  }
+  const cleanId = sanitizeDesignPresetId(presetId, '');
+  if (!cleanId) return;
+  const path = `designPresets/${cleanId}`;
+  try {
+    await deleteDoc(doc(db, 'designPresets', cleanId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
 
 
 

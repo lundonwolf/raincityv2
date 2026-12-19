@@ -237,31 +237,23 @@ export function ServerAssetPicker({
     });
   }, [assets, folderFilter, search]);
 
-  const isLight = theme === 'light';
+  void theme;
 
   return (
     <div
       data-testid="server-asset-picker"
-      className={`rounded-xl border p-3.5 space-y-3 ${
-        isLight
-          ? 'bg-[#FAFAF8] border-black/10 text-[#121214]'
-          : 'bg-[#0A0C10] border-white/12 text-[#F4F4F0]'
-      }`}
+      className="rounded-xl surface-inset text-ink p-3.5 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <div
-            className={`text-xs font-semibold inline-flex items-center gap-1.5 ${
-              isLight ? 'text-[#121214]' : 'text-[#F8FAFC]'
-            }`}
-          >
+          <div className="text-xs font-semibold inline-flex items-center gap-1.5 text-ink">
             <FolderOpen
-              className={`w-3.5 h-3.5 shrink-0 ${isLight ? 'text-[#E8452C]' : 'text-accent'}`}
+              className="w-3.5 h-3.5 shrink-0 text-accent-soft"
               aria-hidden="true"
             />
             Server Assets Folder ({assets.length})
           </div>
-          <p className={`text-[11px] mt-0.5 ${isLight ? 'text-[#52525B]' : 'text-[#94A3B8]'}`}>
+          <p className="text-[11px] mt-0.5 text-ink-muted">
             {sourceMode === 'live-api' ? (
               <>
                 Upload photos to <code className="font-mono">public/assets/</code> (or{' '}
@@ -283,11 +275,7 @@ export function ServerAssetPicker({
           type="button"
           onClick={() => void loadAssets()}
           disabled={loading}
-          className={`min-h-[32px] px-2.5 py-1 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 ${
-            isLight
-              ? 'border-black/15 bg-white hover:bg-black/5 text-[#121214]'
-              : 'border-white/15 bg-white/5 hover:bg-white/10 text-[#F4F4F0]'
-          }`}
+          className="min-h-[32px] px-2.5 py-1 rounded-lg os-glass-control text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
         >
           {loading ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -299,14 +287,8 @@ export function ServerAssetPicker({
       </div>
 
       {/* Direct server filename loader (always works on static Nginx & Node backends) */}
-      <div
-        className={`rounded-lg border p-2.5 space-y-2 ${
-          isLight ? 'bg-white border-black/10' : 'bg-[#13161E] border-white/10'
-        }`}
-      >
-        <div
-          className={`text-[11px] font-medium ${isLight ? 'text-[#3F3F46]' : 'text-[#CBD5E1]'}`}
-        >
+      <div className="rounded-lg bg-surface-raised border border-line p-2.5 space-y-2">
+        <div className="text-[11px] font-medium text-ink-secondary">
           Load a photo you uploaded to the server:
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -314,11 +296,7 @@ export function ServerAssetPicker({
             aria-label="Server asset folder"
             value={manualFolder}
             onChange={(e) => setManualFolder(e.target.value as ServerAssetFolder)}
-            className={`min-h-[34px] px-2.5 rounded-md border font-mono text-xs focus:outline-none ${
-              isLight
-                ? 'bg-[#F8F8F5] border-black/15 text-[#121214]'
-                : 'bg-[#0A0C10] border-white/15 text-white'
-            }`}
+            className="min-h-[34px] px-2.5 rounded-md input-inset font-mono text-xs"
           >
             <option value="assets">/assets/</option>
             <option value="uploads">/uploads/</option>
@@ -334,21 +312,13 @@ export function ServerAssetPicker({
             onKeyDown={handleManualKeyDown}
             placeholder="my-scooter-photo.jpg (or subfolder/photo.png)"
             aria-label="Server image filename"
-            className={`flex-1 min-w-[180px] min-h-[34px] px-3 py-1 rounded-md border font-mono text-xs focus:outline-none ${
-              isLight
-                ? 'bg-[#F8F8F5] border-black/15 text-[#121214] focus:border-[#E8452C]'
-                : 'bg-[#0A0C10] border-white/15 text-white focus:border-accent'
-            }`}
+            className="flex-1 min-w-[180px] min-h-[34px] px-3 py-1 rounded-md input-inset font-mono text-xs"
           />
           <button
             type="button"
             disabled={checkingManual || !manualFilename.trim()}
             onClick={() => void handleLoadManualAsset()}
-            className={`min-h-[34px] px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${
-              isLight
-                ? 'bg-[#121214] hover:bg-[#27272A] text-[#F4F4F0]'
-                : 'bg-accent hover:bg-accent-hover text-white'
-            }`}
+            className="min-h-[34px] px-3 py-1 rounded-md os-cta-glow text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             {checkingManual ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -364,12 +334,8 @@ export function ServerAssetPicker({
             role={manualFeedback.tone === 'error' ? 'alert' : 'status'}
             className={`text-[11px] rounded-md px-2.5 py-1.5 border ${
               manualFeedback.tone === 'error'
-                ? isLight
-                  ? 'bg-[#E8452C]/10 border-[#E8452C]/30 text-[#991B1B]'
-                  : 'bg-rose-500/10 border-rose-500/30 text-[#FCA5A5]'
-                : isLight
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                  : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
+                ? 'bg-red-500/12 border-red-500/35 text-red-800 dark:text-[#FCA5A5]'
+                : 'bg-emerald-500/12 border-emerald-500/35 text-emerald-900 dark:text-emerald-200'
             }`}
           >
             {manualFeedback.message}
@@ -396,12 +362,8 @@ export function ServerAssetPicker({
                 onClick={() => setFolderFilter(tab.id)}
                 className={`min-h-[30px] px-2.5 py-1 rounded-md text-[11px] font-mono transition-colors cursor-pointer ${
                   active
-                    ? isLight
-                      ? 'bg-[#121214] text-[#F4F4F0]'
-                      : 'bg-accent text-white font-semibold'
-                    : isLight
-                      ? 'bg-white border border-black/10 text-[#52525B] hover:text-[#121214]'
-                      : 'bg-white/5 border border-white/10 text-[#94A3B8] hover:text-white'
+                    ? 'os-cta-glow font-semibold'
+                    : 'os-glass-control text-ink-muted hover:text-ink'
                 }`}
               >
                 {tab.label}
@@ -412,9 +374,7 @@ export function ServerAssetPicker({
 
         <div className="relative flex-1 min-w-[160px]">
           <Search
-            className={`w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 ${
-              isLight ? 'text-[#71717A]' : 'text-[#64748B]'
-            }`}
+            className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
             aria-hidden="true"
           />
           <input
@@ -423,23 +383,13 @@ export function ServerAssetPicker({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter by filename..."
             aria-label="Filter server assets by filename"
-            className={`w-full min-h-[30px] pl-8 pr-2.5 py-1 rounded-md border text-xs focus:outline-none ${
-              isLight
-                ? 'bg-white border-black/15 text-[#121214] focus:border-[#E8452C]'
-                : 'bg-[#13161E] border-white/15 text-white focus:border-accent'
-            }`}
+            className="w-full min-h-[30px] pl-8 pr-2.5 py-1 rounded-md input-inset text-xs"
           />
         </div>
       </div>
 
       {!loading && filtered.length === 0 ? (
-        <div
-          className={`rounded-lg border border-dashed px-4 py-6 text-center text-xs ${
-            isLight
-              ? 'border-black/15 text-[#52525B]'
-              : 'border-white/15 text-[#94A3B8]'
-          }`}
-        >
+        <div className="rounded-lg border border-dashed border-line-strong px-4 py-6 text-center text-xs text-ink-muted">
           {assets.length === 0
             ? 'No image files found in this folder yet. Upload a photo into your server assets folder and type its filename above.'
             : 'No images match that filter.'}
@@ -460,14 +410,10 @@ export function ServerAssetPicker({
                   type="button"
                   onClick={() => onSelect(item)}
                   title={`${item.url}${item.sizeBytes ? ` (${formatFileSize(item.sizeBytes)})` : ''}`}
-                  className={`w-full rounded-lg overflow-hidden border text-left transition-all cursor-pointer ${
+                  className={`w-full rounded-lg overflow-hidden border text-left transition-all cursor-pointer bg-surface-card ${
                     isSelected
-                      ? isLight
-                        ? 'border-[#E8452C] ring-2 ring-[#E8452C]/25 bg-white'
-                        : 'border-accent ring-2 ring-accent/35 bg-[#13161E]'
-                      : isLight
-                        ? 'border-black/10 hover:border-black/30 bg-white'
-                        : 'border-white/10 hover:border-white/30 bg-[#13161E]'
+                      ? 'border-accent ring-2 ring-accent/30'
+                      : 'border-line hover:border-line-strong'
                   }`}
                 >
                   <div className="relative h-24 w-full bg-[#0D1117] overflow-hidden">
@@ -479,11 +425,7 @@ export function ServerAssetPicker({
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                     />
                     {isSelected && (
-                      <span
-                        className={`absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                          isLight ? 'bg-[#E8452C] text-white' : 'bg-accent text-white'
-                        }`}
-                      >
+                      <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold os-cta-glow">
                         <Check className="w-2.5 h-2.5" aria-hidden="true" />
                         Selected
                       </span>
@@ -493,18 +435,10 @@ export function ServerAssetPicker({
                     </span>
                   </div>
                   <div className="px-2 py-1.5">
-                    <div
-                      className={`text-[11px] font-medium truncate ${
-                        isLight ? 'text-[#121214]' : 'text-[#F8FAFC]'
-                      }`}
-                    >
+                    <div className="text-[11px] font-medium truncate text-ink">
                       {item.name}
                     </div>
-                    <div
-                      className={`text-[10px] font-mono truncate ${
-                        isLight ? 'text-[#71717A]' : 'text-[#94A3B8]'
-                      }`}
-                    >
+                    <div className="text-[10px] font-mono truncate text-ink-muted">
                       {item.sizeBytes ? formatFileSize(item.sizeBytes) : item.url}
                     </div>
                   </div>

@@ -271,16 +271,16 @@ export function AdminCodeSnippetsPanel({
   return (
     <div className="space-y-6">
       {/* Header + Add CTA */}
-      <div className="rounded-[22px] bg-[#F4F4F0] text-[#121214] p-6 border border-black/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="rounded-[22px] cockpit-panel text-ink p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5 max-w-2xl">
-          <div className="font-mono text-xs text-[#52525B] flex items-center gap-1.5">
-            <Code2 className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+          <div className="font-mono text-xs text-ink-muted flex items-center gap-1.5">
+            <Code2 className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
             SITE CODE SNIPPETS &amp; EMBED WIDGETS
           </div>
-          <h2 className="text-xl font-semibold">
+          <h2 className="text-xl font-semibold text-ink">
             Paste, edit, or swap embed scripts anytime
           </h2>
-          <p className="text-xs text-[#3F3F46] leading-relaxed">
+          <p className="text-xs text-ink-secondary leading-relaxed">
             Manage Google AdSense top or bottom banners, your Trustindex Google Reviews widget,
             analytics tags, or custom HTML embeds without touching code files. Changes publish
             immediately to the live site.
@@ -290,7 +290,7 @@ export function AdminCodeSnippetsPanel({
         <button
           type="button"
           onClick={openNewSnippetForm}
-          className="min-h-[42px] px-4 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs font-semibold inline-flex items-center gap-2 shrink-0 self-start md:self-auto cursor-pointer"
+          className="min-h-[42px] px-4 py-2 rounded-[10px] os-cta-glow text-xs font-semibold inline-flex items-center gap-2 shrink-0 self-start md:self-auto cursor-pointer"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           Add Code Snippet
@@ -304,13 +304,13 @@ export function AdminCodeSnippetsPanel({
       />
 
       {/* Admin Safety Note */}
-      <div className="rounded-[14px] bg-[#131316] border border-white/10 px-4 py-3 flex items-start gap-2.5 text-xs text-[#A1A1AA]">
-        <ShieldAlert className="w-4 h-4 text-[#E8452C] shrink-0 mt-0.5" aria-hidden="true" />
+      <div className="rounded-[14px] surface-inset px-4 py-3 flex items-start gap-2.5 text-xs text-ink-muted">
+        <ShieldAlert className="w-4 h-4 text-accent-soft shrink-0 mt-0.5" aria-hidden="true" />
         <p className="leading-relaxed">
-          <strong className="text-[#F4F4F0]">Admin lockout protection:</strong> Global{' '}
-          <code className="text-[#F4F4F0]">&lt;head&gt;</code>, top/bottom AdSense banners, and
+          <strong className="text-ink">Admin lockout protection:</strong> Global{' '}
+          <code className="text-ink">&lt;head&gt;</code>, top/bottom AdSense banners, and
           footer scripts are automatically paused while you are inside{' '}
-          <code className="text-[#F4F4F0]">/admin</code>, so you can always pause or remove a
+          <code className="text-ink">/admin</code>, so you can always pause or remove a
           broken snippet safely.
         </p>
       </div>
@@ -318,9 +318,9 @@ export function AdminCodeSnippetsPanel({
       {panelSuccess && (
         <div
           role="status"
-          className="rounded-[12px] bg-[#F4F4F0] text-[#121214] px-4 py-3 text-xs font-semibold flex items-center gap-2"
+          className="rounded-[12px] cockpit-panel text-ink px-4 py-3 text-xs font-semibold flex items-center gap-2"
         >
-          <Check className="w-4 h-4 text-[#E8452C]" aria-hidden="true" />
+          <Check className="w-4 h-4 text-accent-soft" aria-hidden="true" />
           {panelSuccess}
         </div>
       )}
@@ -328,7 +328,7 @@ export function AdminCodeSnippetsPanel({
       {panelError && (
         <div
           role="alert"
-          className="rounded-[12px] bg-[#E8452C]/15 border border-[#E8452C]/40 text-[#FCA5A5] px-4 py-3 text-xs"
+          className="rounded-[12px] bg-red-500/12 border border-red-500/35 text-red-800 dark:text-[#FCA5A5] px-4 py-3 text-xs"
         >
           {panelError}
         </div>
@@ -339,25 +339,25 @@ export function AdminCodeSnippetsPanel({
         <form
           onSubmit={handleCreateSubmit}
           noValidate
-          className="rounded-[22px] bg-[#F4F4F0] text-[#121214] p-6 border border-[#E8452C]/40 space-y-4"
+          className="rounded-[22px] cockpit-panel text-ink p-6 border-2 border-accent/45 space-y-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
             <div>
-              <div className="font-mono text-[11px] text-[#52525B]">NEW CODE SNIPPET</div>
-              <h3 className="text-lg font-semibold">Add Embed or Script to Your Site</h3>
+              <div className="font-mono text-[11px] text-ink-muted">NEW CODE SNIPPET</div>
+              <h3 className="text-lg font-semibold text-ink">Add Embed or Script to Your Site</h3>
             </div>
             <button
               type="button"
               onClick={() => setCreatingNew(false)}
-              className="text-xs font-semibold text-[#52525B] hover:text-[#121214] cursor-pointer"
+              className="text-xs font-semibold text-ink-muted hover:text-ink cursor-pointer"
             >
               Cancel
             </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[11px] text-[#52525B] inline-flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-[#E8452C]" aria-hidden="true" />
+            <span className="font-mono text-[11px] text-ink-muted inline-flex items-center gap-1">
+              <Sparkles className="w-3 h-3 text-accent-soft" aria-hidden="true" />
               STARTER TEMPLATES:
             </span>
             {SNIPPET_STARTER_TEMPLATES.map((tpl) => (
@@ -365,7 +365,7 @@ export function AdminCodeSnippetsPanel({
                 key={tpl.id}
                 type="button"
                 onClick={() => applyStarterTemplate(tpl.id)}
-                className="min-h-[30px] px-2.5 py-1 rounded-[8px] bg-white border border-black/12 hover:border-[#E8452C] text-[11px] font-semibold text-[#121214] cursor-pointer"
+                className="min-h-[30px] px-2.5 py-1 rounded-[8px] os-glass-control hover:border-accent text-[11px] font-semibold cursor-pointer"
               >
                 {tpl.label}
               </button>
@@ -374,7 +374,7 @@ export function AdminCodeSnippetsPanel({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label htmlFor="new-snippet-name" className="text-xs font-semibold">
+              <label htmlFor="new-snippet-name" className="text-xs font-semibold text-ink">
                 Snippet Name
               </label>
               <input
@@ -384,17 +384,17 @@ export function AdminCodeSnippetsPanel({
                 value={newForm.name}
                 onChange={(e) => setNewForm({ ...newForm, name: e.target.value })}
                 placeholder="e.g. Trustindex Google Reviews or Google Analytics"
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
               {newErrors.name && (
-                <p role="alert" className="text-xs font-medium text-[#C82A14]">
+                <p role="alert" className="text-xs font-medium text-red-700 dark:text-[#FCA5A5]">
                   {newErrors.name}
                 </p>
               )}
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="new-snippet-placement" className="text-xs font-semibold">
+              <label htmlFor="new-snippet-placement" className="text-xs font-semibold text-ink">
                 Where on the site should it run?
               </label>
               <select
@@ -403,7 +403,7 @@ export function AdminCodeSnippetsPanel({
                 onChange={(e) =>
                   setNewForm({ ...newForm, placement: e.target.value as CodeSnippetPlacement })
                 }
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               >
                 {CODE_SNIPPET_PLACEMENTS.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -411,7 +411,7 @@ export function AdminCodeSnippetsPanel({
                   </option>
                 ))}
               </select>
-              <p className="text-[11px] text-[#52525B]">
+              <p className="text-[11px] text-ink-muted">
                 {getPlacementMeta(newForm.placement).description}
               </p>
             </div>
@@ -419,10 +419,10 @@ export function AdminCodeSnippetsPanel({
 
           <div className="space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <label htmlFor="new-snippet-code" className="text-xs font-semibold">
+              <label htmlFor="new-snippet-code" className="text-xs font-semibold text-ink">
                 HTML / Script Code Snippet
               </label>
-              <span className="font-mono text-[11px] text-[#52525B] tabular-nums">
+              <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                 {newForm.code.length.toLocaleString()} / 10,000
               </span>
             </div>
@@ -434,17 +434,17 @@ export function AdminCodeSnippetsPanel({
               onChange={(e) => setNewForm({ ...newForm, code: e.target.value })}
               placeholder="<script defer async src='https://cdn.trustindex.io/loader.js?...'></script>"
               spellCheck={false}
-              className="w-full p-3 rounded-[10px] bg-[#121214] text-[#F4F4F0] border border-black/20 text-xs font-mono leading-relaxed placeholder:text-[#71717A]"
+              className="w-full p-3 rounded-[10px] input-inset text-xs font-mono leading-relaxed"
             />
             {newErrors.code && (
-              <p role="alert" className="text-xs font-medium text-[#C82A14]">
+              <p role="alert" className="text-xs font-medium text-red-700 dark:text-[#FCA5A5]">
                 {newErrors.code}
               </p>
             )}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
               <input
                 type="checkbox"
                 checked={newForm.enabled}
@@ -458,14 +458,14 @@ export function AdminCodeSnippetsPanel({
               <button
                 type="button"
                 onClick={() => setCreatingNew(false)}
-                className="min-h-[40px] px-4 py-2 rounded-[10px] border border-black/15 text-xs font-semibold text-[#3F3F46] hover:bg-black/5 cursor-pointer"
+                className="min-h-[40px] px-4 py-2 rounded-[10px] os-glass-control text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={savingId === '__new__'}
-                className="min-h-[40px] px-5 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+                className="min-h-[40px] px-5 py-2 rounded-[10px] os-cta-glow disabled:opacity-60 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" aria-hidden="true" />
                 {savingId === '__new__' ? 'Saving...' : 'Save Code Snippet'}
@@ -478,9 +478,9 @@ export function AdminCodeSnippetsPanel({
       {/* Existing Snippets List (Inline Edit Form opens directly below each card) */}
       <div className="space-y-4">
         {snippets.length === 0 ? (
-          <div className="rounded-[20px] bg-[#131316] border border-white/10 p-8 text-center space-y-3">
-            <p className="text-sm font-semibold text-[#F4F4F0]">No code snippets configured yet.</p>
-            <p className="text-xs text-[#A1A1AA] max-w-md mx-auto">
+          <div className="rounded-[20px] cockpit-panel text-ink p-8 text-center space-y-3">
+            <p className="text-sm font-semibold text-ink">No code snippets configured yet.</p>
+            <p className="text-xs text-ink-muted max-w-md mx-auto">
               Add your Google Reviews embed, Google Analytics script, or custom widget code above.
             </p>
           </div>
@@ -492,33 +492,35 @@ export function AdminCodeSnippetsPanel({
 
             return (
               <div key={snippet.id} className="space-y-2.5">
-                <div className="rounded-[18px] bg-[#131316] border border-white/10 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="rounded-[18px] cockpit-panel text-ink p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[11px] font-semibold text-[#E8452C]">
+                      <span className="font-mono text-[11px] font-semibold text-accent-soft">
                         {meta.shortBadge}
                       </span>
-                      <span className="text-white/20">·</span>
+                      <span className="text-ink-muted">·</span>
                       <span
                         className={`font-mono text-[11px] font-semibold ${
-                          snippet.enabled ? 'text-emerald-400' : 'text-[#71717A]'
+                          snippet.enabled
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-ink-muted'
                         }`}
                       >
                         {snippet.enabled ? 'ACTIVE' : 'PAUSED'}
                       </span>
                       {!isFromFirestore && (
                         <>
-                          <span className="text-white/20">·</span>
-                          <span className="font-mono text-[11px] text-[#A1A1AA]">
+                          <span className="text-ink-muted">·</span>
+                          <span className="font-mono text-[11px] text-ink-muted">
                             DEFAULT PRESET
                           </span>
                         </>
                       )}
                     </div>
 
-                    <h3 className="text-base font-semibold text-[#F4F4F0]">{snippet.name}</h3>
+                    <h3 className="text-base font-semibold text-ink">{snippet.name}</h3>
 
-                    <code className="block rounded-[10px] bg-[#09090B] border border-white/8 px-3 py-2 text-[11px] font-mono text-[#D4D4D8] truncate">
+                    <code className="block rounded-[10px] surface-inset px-3 py-2 text-[11px] font-mono text-ink-secondary truncate">
                       {snippet.code.trim()
                         ? getSnippetCodePreview(snippet.code)
                         : '(Empty snippet)'}
@@ -529,7 +531,7 @@ export function AdminCodeSnippetsPanel({
                     <button
                       type="button"
                       onClick={() => onNavigate(previewRoute)}
-                      className="min-h-[36px] px-3 py-1.5 rounded-[9px] border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#D4D4D8] inline-flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[36px] px-3 py-1.5 rounded-[9px] os-glass-control text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                       Preview
@@ -541,8 +543,8 @@ export function AdminCodeSnippetsPanel({
                       onClick={() => handleToggleEnabled(snippet)}
                       className={`min-h-[36px] px-3 py-1.5 rounded-[9px] border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 ${
                         snippet.enabled
-                          ? 'border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10'
-                          : 'border-white/15 text-[#A1A1AA] hover:text-[#F4F4F0] hover:bg-white/10'
+                          ? 'border-emerald-500/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/10'
+                          : 'os-glass-control text-ink-muted'
                       }`}
                     >
                       <Power className="w-3.5 h-3.5" aria-hidden="true" />
@@ -554,8 +556,8 @@ export function AdminCodeSnippetsPanel({
                       onClick={() => openInlineEdit(snippet)}
                       className={`min-h-[36px] px-3.5 py-1.5 rounded-[9px] text-xs font-semibold cursor-pointer ${
                         isEditingThis
-                          ? 'bg-[#F4F4F0] text-[#121214]'
-                          : 'border border-white/15 text-[#F4F4F0] hover:bg-white/10'
+                          ? 'os-glass-control-active text-ink'
+                          : 'os-glass-control'
                       }`}
                     >
                       {isEditingThis ? 'Close Editor' : 'Edit Code'}
@@ -567,14 +569,14 @@ export function AdminCodeSnippetsPanel({
                           type="button"
                           disabled={deletingId === snippet.id}
                           onClick={() => handleConfirmDelete(snippet)}
-                          className="min-h-[36px] px-3 py-1 rounded-[9px] bg-[#E8452C] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                          className="min-h-[36px] px-3 py-1 rounded-[9px] bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                         >
                           {deletingId === snippet.id ? 'Deleting...' : 'Confirm Delete'}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="min-h-[36px] px-2.5 py-1 rounded-[9px] border border-white/15 text-xs text-[#A1A1AA] cursor-pointer"
+                          className="min-h-[36px] px-2.5 py-1 rounded-[9px] os-glass-control text-xs cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -584,7 +586,7 @@ export function AdminCodeSnippetsPanel({
                         type="button"
                         aria-label={`Delete ${snippet.name}`}
                         onClick={() => setConfirmDeleteId(snippet.id)}
-                        className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[9px] border border-white/15 text-[#A1A1AA] hover:text-[#E8452C] hover:border-[#E8452C] cursor-pointer"
+                        className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[9px] os-glass-control hover:text-red-700 dark:hover:text-[#FCA5A5] hover:border-red-500/50 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -597,10 +599,10 @@ export function AdminCodeSnippetsPanel({
                   <form
                     onSubmit={handleEditSubmit}
                     noValidate
-                    className="rounded-[18px] bg-[#F4F4F0] text-[#121214] p-5 border border-[#E8452C]/40 space-y-4"
+                    className="rounded-[18px] cockpit-panel text-ink p-5 border-2 border-accent/45 space-y-4"
                   >
-                    <div className="flex items-center justify-between border-b border-black/10 pb-2.5">
-                      <span className="font-mono text-[11px] text-[#52525B]">
+                    <div className="flex items-center justify-between border-b border-line pb-2.5">
+                      <span className="font-mono text-[11px] text-ink-muted">
                         EDITING CODE SNIPPET · {snippet.id}
                       </span>
                       <button
@@ -609,7 +611,7 @@ export function AdminCodeSnippetsPanel({
                           setEditingId(null);
                           setEditForm(null);
                         }}
-                        className="text-xs font-semibold text-[#52525B] hover:text-[#121214] cursor-pointer"
+                        className="text-xs font-semibold text-ink-muted hover:text-ink cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -619,7 +621,7 @@ export function AdminCodeSnippetsPanel({
                       <div className="space-y-1">
                         <label
                           htmlFor={`edit-snippet-name-${snippet.id}`}
-                          className="text-xs font-semibold"
+                          className="text-xs font-semibold text-ink"
                         >
                           Snippet Name
                         </label>
@@ -629,10 +631,10 @@ export function AdminCodeSnippetsPanel({
                           maxLength={100}
                           value={editForm.name}
                           onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                          className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                          className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                         />
                         {editErrors.name && (
-                          <p role="alert" className="text-xs font-medium text-[#C82A14]">
+                          <p role="alert" className="text-xs font-medium text-red-700 dark:text-[#FCA5A5]">
                             {editErrors.name}
                           </p>
                         )}
@@ -641,7 +643,7 @@ export function AdminCodeSnippetsPanel({
                       <div className="space-y-1">
                         <label
                           htmlFor={`edit-snippet-placement-${snippet.id}`}
-                          className="text-xs font-semibold"
+                          className="text-xs font-semibold text-ink"
                         >
                           Placement
                         </label>
@@ -654,7 +656,7 @@ export function AdminCodeSnippetsPanel({
                               placement: e.target.value as CodeSnippetPlacement,
                             })
                           }
-                          className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                          className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                         >
                           {CODE_SNIPPET_PLACEMENTS.map((p) => (
                             <option key={p.id} value={p.id}>
@@ -662,7 +664,7 @@ export function AdminCodeSnippetsPanel({
                             </option>
                           ))}
                         </select>
-                        <p className="text-[11px] text-[#52525B]">
+                        <p className="text-[11px] text-ink-muted">
                           {getPlacementMeta(editForm.placement).description}
                         </p>
                       </div>
@@ -672,11 +674,11 @@ export function AdminCodeSnippetsPanel({
                       <div className="flex items-center justify-between gap-2">
                         <label
                           htmlFor={`edit-snippet-code-${snippet.id}`}
-                          className="text-xs font-semibold"
+                          className="text-xs font-semibold text-ink"
                         >
                           HTML / Script Code Snippet
                         </label>
-                        <span className="font-mono text-[11px] text-[#52525B] tabular-nums">
+                        <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                           {editForm.code.length.toLocaleString()} / 10,000
                         </span>
                       </div>
@@ -687,17 +689,17 @@ export function AdminCodeSnippetsPanel({
                         value={editForm.code}
                         onChange={(e) => setEditForm({ ...editForm, code: e.target.value })}
                         spellCheck={false}
-                        className="w-full p-3 rounded-[10px] bg-[#121214] text-[#F4F4F0] border border-black/20 text-xs font-mono leading-relaxed"
+                        className="w-full p-3 rounded-[10px] input-inset text-xs font-mono leading-relaxed"
                       />
                       {editErrors.code && (
-                        <p role="alert" className="text-xs font-medium text-[#C82A14]">
+                        <p role="alert" className="text-xs font-medium text-red-700 dark:text-[#FCA5A5]">
                           {editErrors.code}
                         </p>
                       )}
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                      <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                      <label className="inline-flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
                         <input
                           type="checkbox"
                           checked={editForm.enabled}
@@ -716,14 +718,14 @@ export function AdminCodeSnippetsPanel({
                             setEditingId(null);
                             setEditForm(null);
                           }}
-                          className="min-h-[38px] px-4 py-1.5 rounded-[10px] border border-black/15 text-xs font-semibold text-[#3F3F46] hover:bg-black/5 cursor-pointer"
+                          className="min-h-[38px] px-4 py-1.5 rounded-[10px] os-glass-control text-xs font-semibold cursor-pointer"
                         >
                           Cancel
                         </button>
                         <button
                           type="submit"
                           disabled={savingId === editForm.id}
-                          className="min-h-[38px] px-5 py-1.5 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+                          className="min-h-[38px] px-5 py-1.5 rounded-[10px] os-cta-glow disabled:opacity-60 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
                         >
                           <Save className="w-3.5 h-3.5" aria-hidden="true" />
                           {savingId === editForm.id ? 'Saving...' : 'Save Changes'}

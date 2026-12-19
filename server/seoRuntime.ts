@@ -14,6 +14,10 @@ import {
   sanitizeRobotsTxt,
 } from '../src/utils/seoVerification.ts';
 import { mergeSiteSettingsDocs } from '../src/utils/siteSettingsStorage.ts';
+import {
+  normalizeCustomDesignPresetRecord,
+  type DesignPresetRecord,
+} from '../src/utils/designPresets.ts';
 import { STARTER_BLOG_POSTS } from '../src/utils/blogUtils.ts';
 import type { SitemapBlogEntry } from '../src/utils/seoMetadata.ts';
 
@@ -33,6 +37,9 @@ interface FirestoreRestValue {
   arrayValue?: {
     values?: FirestoreRestValue[];
   };
+  mapValue?: {
+    fields?: Record<string, FirestoreRestValue>;
+  };
 }
 
 interface FirestoreRestDocument {
@@ -50,6 +57,7 @@ export interface LiveSeoRuntimeData {
   headFragments: string[];
   siteSettings: SiteSettings;
   services: ScooterService[];
+  customDesignPresets: DesignPresetRecord[];
   publishedBlogPosts: SitemapBlogEntry[];
   fromFirestore: boolean;
   fetchedAtMs: number;
@@ -93,6 +101,9 @@ function decodeFirestoreValue(val: FirestoreRestValue | undefined): unknown {
     return (val.arrayValue.values ?? [])
       .map((item) => decodeFirestoreValue(item))
       .filter((item) => item !== undefined);
+  }
+  if (val.mapValue) {
+    return decodeFirestoreFields(val.mapValue.fields) ?? {};
   }
   return undefined;
 }
@@ -280,6 +291,7 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     headFragments: [],
     siteSettings: DEFAULT_SITE_SETTINGS,
     services: SCOOTER_SERVICES,
+    customDesignPresets: [],
     publishedBlogPosts: STARTER_BLOG_SITEMAP_ENTRIES,
     fromFirestore: false,
     fetchedAtMs: Date.now(),
@@ -301,6 +313,7 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     typographyDoc,
     snippetDocs,
     serviceDocs,
+    presetDocs,
     blogDocs,
   ] = await Promise.all([
     fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/seo`),
@@ -311,6 +324,7 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     fetchJsonWithTimeout<FirestoreRestDocument>(`${baseUrl}/siteSettings/typography`),
     queryCollectionWithTimeout(baseUrl, 'codeSnippets', 100),
     queryCollectionWithTimeout(baseUrl, 'services', 50),
+    queryCollectionWithTimeout(baseUrl, 'designPresets', 30),
     queryCollectionWithTimeout(baseUrl, 'blogPosts', 100, {
       fieldFilter: {
         field: { fieldPath: 'status' },
@@ -394,8 +408,22 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     })
     .filter((entry): entry is SitemapBlogEntry => entry !== null);
 
+  const customDesignPresets = presetDocs
+    .map((doc) => {
+      const docId = doc.name ? doc.name.split('/').pop() ?? '' : '';
+      return normalizeCustomDesignPresetRecord(decodeFirestoreFields(doc.fields), docId);
+    })
+    .filter((preset): preset is DesignPresetRecord => preset !== null)
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+
   const fromFirestore = Boolean(
-    mainDoc || availDoc || homePricingDoc || reviewsDoc || typographyDoc || parsedServices.length > 0,
+    mainDoc ||
+      availDoc ||
+      homePricingDoc ||
+      reviewsDoc ||
+      typographyDoc ||
+      parsedServices.length > 0 ||
+      customDesignPresets.length > 0,
   );
 
   return {
@@ -404,6 +432,7 @@ async function loadFreshSeoRuntime(): Promise<LiveSeoRuntimeData> {
     headFragments,
     siteSettings,
     services: parsedServices.length > 0 ? parsedServices : SCOOTER_SERVICES,
+    customDesignPresets,
     publishedBlogPosts:
       parsedBlogEntries.length > 0 ? parsedBlogEntries : STARTER_BLOG_SITEMAP_ENTRIES,
     fromFirestore,

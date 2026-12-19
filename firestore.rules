@@ -179,6 +179,48 @@ service cloud.firestore {
       return val is string && (val == '' || val.matches('^#[0-9A-F]{6}$'));
     }
 
+    function isValidColorPaletteId(val) {
+      return val is string && val.size() <= 40 && val in [
+        'porcelain-slate', 'alabaster-cobalt', 'warm-stone',
+        'nordic-pine', 'glacier-steel', 'gallery-bronze',
+        'crimson-carbon', 'volt-cobalt', 'emerald-eco', 'amber-turbo',
+        'titanium-ice', 'stealth-violet', 'sunset-copper', 'arctic-teal',
+        'lime-volt', 'rose-laser', 'gold-motorsport', 'pacific-slate',
+        'midnight-indigo', 'obsidian-mono', 'reframe-editorial',
+        'braun-spec-paper', 'polestar-gallery', 'linear-obsidian',
+        'nothing-glyph', 'cowboy-nocturne',
+        'cupertino-glass', 'rivian-forest', 'stripe-alabaster', 'apple-titanium',
+        'swiss-bauhaus', 'jpl-mission', 'aesop-parchment', 'porsche-chalk',
+        'vercel-carbon', 'monocle-newsprint',
+        'ios-liquid-glass', 'skeuomorph-atelier', 'spotify-obsidian',
+        'notion-paper', 'switch-neon', 'airbnb-rausch'
+      ];
+    }
+
+    function isValidLayoutArchitectureId(val) {
+      return val is string && val.size() <= 32 && val in [
+        'cockpit', 'reframe-spatial', 'braun-spec', 'polestar-gallery',
+        'linear-os', 'nothing-cad', 'cowboy-noir',
+        'macos-cupertino', 'rivian-expedition', 'stripe-ledger', 'apple-pro',
+        'swiss-poster', 'nasa-telemetry', 'aesop-atelier', 'porsche-gt',
+        'vercel-mono', 'monocle-broadsheet',
+        'ios-glass', 'skeuomorph-leather', 'spotify-encore',
+        'notion-wiki', 'switch-console', 'airbnb-concierge'
+      ];
+    }
+
+    function isBuiltInDesignPresetId(id) {
+      return id in [
+        'silver-cockpit', 'reframe-hk', 'teenage-braun', 'polestar-showroom',
+        'linear-raycast', 'nothing-tech', 'cowboy-urban',
+        'macos-cupertino', 'rivian-adventure', 'stripe-fintech', 'apple-titanium',
+        'swiss-international', 'nasa-jpl', 'aesop-editorial', 'porsche-motorsport',
+        'vercel-geist', 'monocle-chronicle',
+        'ios-liquid-glass', 'skeuomorphic-studio', 'spotify-encore',
+        'notion-workspace', 'nintendo-switch', 'airbnb-belong'
+      ];
+    }
+
     // 3. Entity Validation Blueprints (partitioned siteSettings stay well below the 1,000-expression limit)
     function isValidSiteSettingsMain(data) {
       return data.keys().hasAll([
@@ -190,8 +232,9 @@ service cloud.firestore {
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
           'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
           'googlePlaceId', 'footerNote', 'colorPalette',
+          'layoutArchitecture', 'activeDesignPresetId',
           'themeAccentOverride', 'themeEcoOverride', 'themeSurfaceContrast',
-          'themeCornerRadius', 'themeGlowIntensity', 'updatedAt'
+          'themeCornerRadius', 'themeGlowIntensity', 'themeSchemaVersion', 'updatedAt'
         ])
         && isNonEmptyString(data.businessName, 2, 80)
         && isNonEmptyString(data.tagline, 4, 180)
@@ -206,17 +249,15 @@ service cloud.firestore {
         && data.googlePlaceId.size() <= 128
         && data.googlePlaceId.matches('^[a-zA-Z0-9_\\-]*$')
         && isOptionalString(data.footerNote, 240)
-        && data.colorPalette in [
-          'crimson-carbon', 'volt-cobalt', 'emerald-eco', 'amber-turbo',
-          'titanium-ice', 'stealth-violet', 'sunset-copper', 'arctic-teal',
-          'lime-volt', 'rose-laser', 'gold-motorsport', 'pacific-slate',
-          'midnight-indigo', 'obsidian-mono'
-        ]
+        && isValidColorPaletteId(data.colorPalette)
+        && (!('layoutArchitecture' in data) || isValidLayoutArchitectureId(data.layoutArchitecture))
+        && (!('activeDesignPresetId' in data) || (isValidId(data.activeDesignPresetId) && data.activeDesignPresetId.size() >= 2 && data.activeDesignPresetId.size() <= 64))
         && (!('themeAccentOverride' in data) || isValidOptionalHexColor(data.themeAccentOverride))
         && (!('themeEcoOverride' in data) || isValidOptionalHexColor(data.themeEcoOverride))
         && (!('themeSurfaceContrast' in data) || data.themeSurfaceContrast in ['deep', 'balanced', 'crisp'])
         && (!('themeCornerRadius' in data) || data.themeCornerRadius in ['sharp', 'balanced', 'rounded'])
         && (!('themeGlowIntensity' in data) || data.themeGlowIntensity in ['off', 'subtle', 'vivid'])
+        && (!('themeSchemaVersion' in data) || (data.themeSchemaVersion is number && data.themeSchemaVersion >= 1 && data.themeSchemaVersion <= 10))
         && data.updatedAt == request.time;
     }
 
@@ -667,6 +708,49 @@ service cloud.firestore {
         && data.lastViewedAt == request.time;
     }
 
+    function isValidDesignPreset(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'subtitle', 'badge', 'layoutArchitecture', 'colorPalette',
+          'themeAccentOverride', 'themeEcoOverride', 'themeSurfaceContrast',
+          'themeCornerRadius', 'themeGlowIntensity',
+          'h1Font', 'h2Font', 'h3Font', 'h4Font', 'paragraphFont',
+          'timeFont', 'brandFont', 'monoFont', 'buttonFont',
+          'sortOrder', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'subtitle', 'badge', 'layoutArchitecture', 'colorPalette',
+          'themeAccentOverride', 'themeEcoOverride', 'themeSurfaceContrast',
+          'themeCornerRadius', 'themeGlowIntensity',
+          'h1Font', 'h2Font', 'h3Font', 'h4Font', 'paragraphFont',
+          'timeFont', 'brandFont', 'monoFont', 'buttonFont',
+          'sortOrder', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id.size() >= 2 && data.id.size() <= 64
+        && !isBuiltInDesignPresetId(data.id)
+        && isNonEmptyString(data.name, 2, 80)
+        && isNonEmptyString(data.subtitle, 2, 220)
+        && isNonEmptyString(data.badge, 2, 32)
+        && isValidLayoutArchitectureId(data.layoutArchitecture)
+        && isValidColorPaletteId(data.colorPalette)
+        && isValidOptionalHexColor(data.themeAccentOverride)
+        && isValidOptionalHexColor(data.themeEcoOverride)
+        && data.themeSurfaceContrast in ['deep', 'balanced', 'crisp']
+        && data.themeCornerRadius in ['sharp', 'balanced', 'rounded']
+        && data.themeGlowIntensity in ['off', 'subtle', 'vivid']
+        && isValidFontOptionId(data.h1Font)
+        && isValidFontOptionId(data.h2Font)
+        && isValidFontOptionId(data.h3Font)
+        && isValidFontOptionId(data.h4Font)
+        && isValidFontOptionId(data.paragraphFont)
+        && isValidFontOptionId(data.timeFont)
+        && isValidFontOptionId(data.brandFont)
+        && isValidFontOptionId(data.monoFont)
+        && isValidFontOptionId(data.buttonFont)
+        && data.sortOrder is number && data.sortOrder >= 3 && data.sortOrder <= 999
+        && data.updatedAt == request.time;
+    }
+
     // 4. Collection Rules (Auth -> Static Validation -> Relational Check)
     match /siteSettings/main {
       allow get: if true;
@@ -678,15 +762,17 @@ service cloud.firestore {
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
           'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
           'googlePlaceId', 'footerNote', 'colorPalette',
+          'layoutArchitecture', 'activeDesignPresetId',
           'themeAccentOverride', 'themeEcoOverride', 'themeSurfaceContrast',
-          'themeCornerRadius', 'themeGlowIntensity', 'updatedAt'
+          'themeCornerRadius', 'themeGlowIntensity', 'themeSchemaVersion', 'updatedAt'
         ])
         && incoming().diff(existing()).addedKeys().hasOnly([
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
           'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
           'googlePlaceId', 'footerNote', 'colorPalette',
+          'layoutArchitecture', 'activeDesignPresetId',
           'themeAccentOverride', 'themeEcoOverride', 'themeSurfaceContrast',
-          'themeCornerRadius', 'themeGlowIntensity', 'updatedAt'
+          'themeCornerRadius', 'themeGlowIntensity', 'themeSchemaVersion', 'updatedAt'
         ]);
       allow delete: if false;
     }
@@ -1050,6 +1136,32 @@ service cloud.firestore {
       allow create: if isBootstrappedAdmin() && isValidId(uid) && isValidAdminUser(incoming());
       allow update: if false;
       allow delete: if isBootstrappedAdmin() && isValidId(uid);
+    }
+
+    match /designPresets/{presetId} {
+      allow get: if isValidId(presetId);
+      allow list: if true;
+      allow create: if isVerifiedUser() && isValidId(presetId)
+        && !isBuiltInDesignPresetId(presetId)
+        && isValidDesignPreset(incoming())
+        && incoming().id == presetId
+        && isAdmin();
+      allow update: if isVerifiedUser() && isValidId(presetId)
+        && !isBuiltInDesignPresetId(presetId)
+        && isValidDesignPreset(incoming())
+        && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'subtitle', 'badge', 'layoutArchitecture', 'colorPalette',
+          'themeAccentOverride', 'themeEcoOverride', 'themeSurfaceContrast',
+          'themeCornerRadius', 'themeGlowIntensity',
+          'h1Font', 'h2Font', 'h3Font', 'h4Font', 'paragraphFont',
+          'timeFont', 'brandFont', 'monoFont', 'buttonFont',
+          'sortOrder', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(presetId)
+        && !isBuiltInDesignPresetId(presetId)
+        && isAdmin();
     }
   }
 }

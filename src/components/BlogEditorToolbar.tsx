@@ -74,10 +74,10 @@ interface BlogEditorToolbarProps {
 }
 
 const TOOLBAR_BTN =
-  'min-h-[32px] px-2 py-1 rounded-md border border-white/10 hover:border-white/25 hover:bg-white/10 text-[11px] font-medium text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0';
+  'min-h-[32px] px-2 py-1 rounded-md os-glass-control text-[11px] font-medium text-ink-secondary hover:text-ink inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0';
 
 const TOOLBAR_BTN_ACTIVE =
-  'min-h-[32px] px-2 py-1 rounded-md border border-accent bg-accent/20 text-[11px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0';
+  'min-h-[32px] px-2 py-1 rounded-md border border-accent bg-accent/20 text-[11px] font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0';
 
 export function BlogEditorToolbar({
   onWrapInline,
@@ -195,7 +195,7 @@ export function BlogEditorToolbar({
   };
 
   return (
-    <div className="rounded-xl bg-[#0A0C10] border border-white/12 p-2.5 space-y-2">
+    <div className="rounded-xl surface-inset text-ink p-2.5 space-y-2">
       {/* Row 1: Text Style & Headings */}
       <div className="flex flex-wrap items-center gap-1.5">
         <button
@@ -248,7 +248,7 @@ export function BlogEditorToolbar({
           <span className="hidden xl:inline">Highlight</span>
         </button>
 
-        <span className="w-px h-5 bg-white/10 mx-0.5" aria-hidden="true" />
+        <span className="w-px h-5 bg-line mx-0.5" aria-hidden="true" />
 
         <button
           type="button"
@@ -298,7 +298,7 @@ export function BlogEditorToolbar({
           <span>Link</span>
         </button>
 
-        <span className="w-px h-5 bg-white/10 mx-0.5" aria-hidden="true" />
+        <span className="w-px h-5 bg-line mx-0.5" aria-hidden="true" />
 
         <button
           type="button"
@@ -324,7 +324,7 @@ export function BlogEditorToolbar({
       </div>
 
       {/* Row 2: Rich Blocks (Lists, Tables, Collapsible, Galleries, Callouts, Specs, Media) */}
-      <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-white/8">
+      <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-line">
         <button
           type="button"
           onClick={() => onInsertBlock('- First point\n- Second point')}
@@ -354,7 +354,7 @@ export function BlogEditorToolbar({
           <span>Checklist</span>
         </button>
 
-        <span className="w-px h-5 bg-white/10 mx-0.5" aria-hidden="true" />
+        <span className="w-px h-5 bg-line mx-0.5" aria-hidden="true" />
 
         <button
           type="button"
@@ -393,7 +393,7 @@ export function BlogEditorToolbar({
           <span>Photo</span>
         </button>
 
-        <span className="w-px h-5 bg-white/10 mx-0.5" aria-hidden="true" />
+        <span className="w-px h-5 bg-line mx-0.5" aria-hidden="true" />
 
         <button
           type="button"
@@ -500,14 +500,14 @@ export function BlogEditorToolbar({
 
       {/* Inline Builders Drawer */}
       {activeBuilder === 'link' && (
-        <div className="rounded-lg bg-[#13161E] border border-white/12 p-3 space-y-2.5">
+        <div className="rounded-lg bg-surface-raised border border-line p-3 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#F8FAFC]">Insert Link</span>
+            <span className="text-xs font-semibold text-ink">Insert Link</span>
             <button
               type="button"
               aria-label="Close link builder"
               onClick={() => setActiveBuilder(null)}
-              className="text-[#94A3B8] hover:text-white cursor-pointer"
+              className="text-ink-muted hover:text-ink cursor-pointer"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -518,14 +518,14 @@ export function BlogEditorToolbar({
               value={linkLabel}
               onChange={(e) => setLinkLabel(e.target.value)}
               placeholder="Link text (e.g. Official G30 Manual)"
-              className="sm:col-span-5 min-h-[36px] px-3 py-1.5 rounded-md bg-[#0A0C10] border border-white/15 text-xs text-white focus:outline-none focus:border-accent"
+              className="sm:col-span-5 min-h-[36px] px-3 py-1.5 rounded-md input-inset text-xs text-ink focus:outline-none focus:border-accent"
             />
             <input
               type="text"
               value={linkUrl}
               onChange={(e) => setLinkUrl(e.target.value)}
               placeholder="https://... or /book or /pricing"
-              className="sm:col-span-5 min-h-[36px] px-3 py-1.5 rounded-md bg-[#0A0C10] border border-white/15 font-mono text-xs text-white focus:outline-none focus:border-accent"
+              className="sm:col-span-5 min-h-[36px] px-3 py-1.5 rounded-md input-inset font-mono text-xs text-ink focus:outline-none focus:border-accent"
             />
             <button
               type="button"
@@ -537,7 +537,7 @@ export function BlogEditorToolbar({
                 setLinkUrl('');
                 setActiveBuilder(null);
               }}
-              className="sm:col-span-2 min-h-[36px] px-3 rounded-md bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer"
+              className="sm:col-span-2 min-h-[36px] px-3 rounded-md os-cta-glow text-xs font-semibold cursor-pointer"
             >
               Insert
             </button>
@@ -546,21 +546,21 @@ export function BlogEditorToolbar({
       )}
 
       {activeBuilder === 'table' && (
-        <div className="rounded-lg bg-[#13161E] border border-white/12 p-3 space-y-3">
+        <div className="rounded-lg bg-surface-raised border border-line p-3 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#F8FAFC]">Insert Table</span>
+            <span className="text-xs font-semibold text-ink">Insert Table</span>
             <button
               type="button"
               aria-label="Close table builder"
               onClick={() => setActiveBuilder(null)}
-              className="text-[#94A3B8] hover:text-white cursor-pointer"
+              className="text-ink-muted hover:text-ink cursor-pointer"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-mono text-[#94A3B8]">Quick Presets:</span>
+            <span className="text-[11px] font-mono text-ink-muted">Quick Presets:</span>
             {(
               [
                 ['error-codes', 'Error Codes Table'],
@@ -575,20 +575,20 @@ export function BlogEditorToolbar({
                   onInsertBlock(buildMarkdownTable(4, 3, presetKey));
                   setActiveBuilder(null);
                 }}
-                className="min-h-[32px] px-2.5 py-1 rounded-md border border-white/15 hover:bg-white/10 text-xs text-[#E2E8F0] cursor-pointer"
+                className="min-h-[32px] px-2.5 py-1 rounded-md os-glass-control text-xs text-ink cursor-pointer"
               >
                 + {label}
               </button>
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-white/10">
-            <label className="flex items-center gap-2 text-xs text-[#CBD5E1]">
+          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-line">
+            <label className="flex items-center gap-2 text-xs text-ink-secondary">
               <span>Columns</span>
               <select
                 value={tableCols}
                 onChange={(e) => setTableCols(Number(e.target.value))}
-                className="min-h-[34px] px-2 rounded-md bg-[#0A0C10] border border-white/15 text-xs text-white"
+                className="min-h-[34px] px-2 rounded-md input-inset text-xs text-ink"
               >
                 {[2, 3, 4, 5, 6].map((n) => (
                   <option key={n} value={n}>
@@ -597,12 +597,12 @@ export function BlogEditorToolbar({
                 ))}
               </select>
             </label>
-            <label className="flex items-center gap-2 text-xs text-[#CBD5E1]">
+            <label className="flex items-center gap-2 text-xs text-ink-secondary">
               <span>Rows</span>
               <select
                 value={tableRows}
                 onChange={(e) => setTableRows(Number(e.target.value))}
-                className="min-h-[34px] px-2 rounded-md bg-[#0A0C10] border border-white/15 text-xs text-white"
+                className="min-h-[34px] px-2 rounded-md input-inset text-xs text-ink"
               >
                 {[1, 2, 3, 4, 5, 6, 8].map((n) => (
                   <option key={n} value={n}>
@@ -617,7 +617,7 @@ export function BlogEditorToolbar({
                 onInsertBlock(buildMarkdownTable(tableCols, tableRows, 'blank'));
                 setActiveBuilder(null);
               }}
-              className="min-h-[34px] px-3.5 rounded-md bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer"
+              className="min-h-[34px] px-3.5 rounded-md os-cta-glow text-xs font-semibold cursor-pointer"
             >
               Insert {tableCols}×{tableRows} Table
             </button>
@@ -626,16 +626,16 @@ export function BlogEditorToolbar({
       )}
 
       {activeBuilder === 'details' && (
-        <div className="rounded-lg bg-[#13161E] border border-white/12 p-3 space-y-2.5">
+        <div className="rounded-lg bg-surface-raised border border-line p-3 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#F8FAFC]">
+            <span className="text-xs font-semibold text-ink">
               Insert Collapsible List / Accordion
             </span>
             <button
               type="button"
               aria-label="Close collapsible builder"
               onClick={() => setActiveBuilder(null)}
-              className="text-[#94A3B8] hover:text-white cursor-pointer"
+              className="text-ink-muted hover:text-ink cursor-pointer"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -646,9 +646,9 @@ export function BlogEditorToolbar({
               value={detailsTitle}
               onChange={(e) => setDetailsTitle(e.target.value)}
               placeholder="Dropdown title (e.g. Step-by-step E14 wiring check)"
-              className="flex-1 min-w-[220px] min-h-[36px] px-3 py-1.5 rounded-md bg-[#0A0C10] border border-white/15 text-xs text-white focus:outline-none focus:border-accent"
+              className="flex-1 min-w-[220px] min-h-[36px] px-3 py-1.5 rounded-md input-inset text-xs text-ink focus:outline-none focus:border-accent"
             />
-            <label className="flex items-center gap-2 text-xs text-[#CBD5E1] cursor-pointer">
+            <label className="flex items-center gap-2 text-xs text-ink-secondary cursor-pointer">
               <input
                 type="checkbox"
                 checked={detailsOpenByDefault}
@@ -669,7 +669,7 @@ export function BlogEditorToolbar({
                 setDetailsOpenByDefault(false);
                 setActiveBuilder(null);
               }}
-              className="min-h-[36px] px-3.5 rounded-md bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer"
+              className="min-h-[36px] px-3.5 rounded-md os-cta-glow text-xs font-semibold cursor-pointer"
             >
               Insert Collapsible
             </button>
@@ -678,9 +678,9 @@ export function BlogEditorToolbar({
       )}
 
       {activeBuilder === 'gallery' && (
-        <div className="rounded-lg bg-[#13161E] border border-white/12 p-3.5 space-y-3">
+        <div className="rounded-lg bg-surface-raised border border-line p-3.5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#F8FAFC]">
+            <span className="text-xs font-semibold text-ink">
               Photo Gallery Builder ({galleryItems.length}{' '}
               {galleryItems.length === 1 ? 'photo' : 'photos'})
             </span>
@@ -689,7 +689,7 @@ export function BlogEditorToolbar({
                 aria-label="Gallery columns"
                 value={galleryCols}
                 onChange={(e) => setGalleryCols(Number(e.target.value) === 2 ? 2 : 3)}
-                className="min-h-[32px] px-2 rounded-md bg-[#0A0C10] border border-white/15 text-xs text-white"
+                className="min-h-[32px] px-2 rounded-md input-inset text-xs text-ink"
               >
                 <option value={2}>2 Columns</option>
                 <option value={3}>3 Columns</option>
@@ -698,10 +698,10 @@ export function BlogEditorToolbar({
                 type="button"
                 onClick={() => setShowGalleryServerAssets((prev) => !prev)}
                 aria-expanded={showGalleryServerAssets}
-                className={`min-h-[32px] px-2.5 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                className={`min-h-[32px] px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                   showGalleryServerAssets
-                    ? 'bg-accent border-accent text-white'
-                    : 'border-white/15 hover:bg-white/10 text-white'
+                    ? 'os-cta-glow'
+                    : 'os-glass-control text-ink'
                 }`}
               >
                 <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
@@ -719,7 +719,7 @@ export function BlogEditorToolbar({
                 type="button"
                 disabled={uploadingMedia}
                 onClick={() => galleryFileRef.current?.click()}
-                className="min-h-[32px] px-2.5 rounded-md border border-white/15 hover:bg-white/10 text-xs font-medium text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                className="min-h-[32px] px-2.5 rounded-md os-glass-control text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
                 {uploadingMedia ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -732,7 +732,7 @@ export function BlogEditorToolbar({
                 type="button"
                 aria-label="Close gallery builder"
                 onClick={() => setActiveBuilder(null)}
-                className="text-[#94A3B8] hover:text-white cursor-pointer"
+                className="text-ink-muted hover:text-ink cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -740,7 +740,7 @@ export function BlogEditorToolbar({
           </div>
 
           {mediaUploadError && (
-            <p role="alert" className="text-xs text-[#FCA5A5] bg-rose-500/10 border border-rose-500/30 rounded-md px-2.5 py-1.5">
+            <p role="alert" className="text-xs text-rose-700 dark:text-rose-200 bg-rose-500/15 border border-rose-500/30 rounded-md px-2.5 py-1.5">
               {mediaUploadError}
             </p>
           )}
@@ -762,7 +762,7 @@ export function BlogEditorToolbar({
 
           {/* Quick-add built-in workshop photos */}
           <div className="space-y-1.5">
-            <div className="text-[11px] font-mono text-[#94A3B8]">
+            <div className="text-[11px] font-mono text-ink-muted">
               Click any built-in workshop photo to add it:
             </div>
             <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
@@ -776,7 +776,7 @@ export function BlogEditorToolbar({
                       { url: preset.id, alt: preset.defaultAlt, caption: preset.label },
                     ])
                   }
-                  className="rounded-md overflow-hidden border border-white/10 hover:border-accent text-left cursor-pointer"
+                  className="rounded-md overflow-hidden border border-line hover:border-accent text-left cursor-pointer"
                 >
                   <img
                     src={BLOG_COVER_PRESET_SRC[preset.id]}
@@ -784,7 +784,7 @@ export function BlogEditorToolbar({
                     referrerPolicy="no-referrer"
                     className="w-full h-10 object-cover"
                   />
-                  <div className="px-1 py-0.5 bg-[#0A0C10] text-[9px] text-[#CBD5E1] truncate">
+                  <div className="px-1 py-0.5 surface-inset text-[9px] text-ink-secondary truncate">
                     + {preset.label}
                   </div>
                 </button>
@@ -799,7 +799,7 @@ export function BlogEditorToolbar({
               value={galleryUrlInput}
               onChange={(e) => setGalleryUrlInput(e.target.value)}
               placeholder="Or paste photo path/URL (/assets/..., /uploads/..., or https://...)"
-              className="flex-1 min-h-[34px] px-3 py-1 rounded-md bg-[#0A0C10] border border-white/15 font-mono text-xs text-white focus:outline-none focus:border-accent"
+              className="flex-1 min-h-[34px] px-3 py-1 rounded-md input-inset font-mono text-xs text-ink focus:outline-none focus:border-accent"
             />
             <button
               type="button"
@@ -812,7 +812,7 @@ export function BlogEditorToolbar({
                 ]);
                 setGalleryUrlInput('');
               }}
-              className="min-h-[34px] px-3 rounded-md border border-white/15 hover:bg-white/10 text-xs text-white inline-flex items-center gap-1 cursor-pointer"
+              className="min-h-[34px] px-3 rounded-md os-glass-control text-xs text-ink inline-flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               Add URL
@@ -825,9 +825,9 @@ export function BlogEditorToolbar({
               {galleryItems.map((item, idx) => (
                 <div
                   key={`${item.url}-${idx}`}
-                  className="flex flex-wrap sm:flex-nowrap items-center gap-2 p-2 rounded-md bg-[#0A0C10] border border-white/10"
+                  className="flex flex-wrap sm:flex-nowrap items-center gap-2 p-2 rounded-md surface-inset"
                 >
-                  <span className="font-mono text-[11px] text-[#94A3B8] w-5 shrink-0">
+                  <span className="font-mono text-[11px] text-ink-muted w-5 shrink-0">
                     #{idx + 1}
                   </span>
                   <input
@@ -841,9 +841,9 @@ export function BlogEditorToolbar({
                       )
                     }
                     placeholder="Photo caption (shown below thumbnail & in lightbox)"
-                    className="flex-1 min-w-[160px] min-h-[30px] px-2.5 rounded bg-[#13161E] border border-white/10 text-xs text-white focus:outline-none focus:border-accent"
+                    className="flex-1 min-w-[160px] min-h-[30px] px-2.5 rounded input-inset text-xs text-ink focus:outline-none focus:border-accent"
                   />
-                  <span className="font-mono text-[10px] text-[#64748B] truncate max-w-[140px]">
+                  <span className="font-mono text-[10px] text-ink-muted truncate max-w-[140px]">
                     {item.url}
                   </span>
                   <button
@@ -852,7 +852,7 @@ export function BlogEditorToolbar({
                     onClick={() =>
                       setGalleryItems((prev) => prev.filter((_, i) => i !== idx))
                     }
-                    className="min-w-[28px] min-h-[28px] rounded hover:bg-rose-500/20 text-[#94A3B8] hover:text-rose-300 flex items-center justify-center cursor-pointer"
+                    className="min-w-[28px] min-h-[28px] rounded hover:bg-rose-500/20 text-ink-muted hover:text-rose-600 dark:hover:text-rose-300 flex items-center justify-center cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -870,7 +870,7 @@ export function BlogEditorToolbar({
                 if (md) onInsertBlock(md);
                 setActiveBuilder(null);
               }}
-              className="min-h-[36px] px-4 rounded-md bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+              className="min-h-[36px] px-4 rounded-md os-cta-glow text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
               Insert {galleryItems.length}-Photo Gallery
             </button>
@@ -879,18 +879,18 @@ export function BlogEditorToolbar({
       )}
 
       {activeBuilder === 'image' && (
-        <div className="rounded-lg bg-[#13161E] border border-white/12 p-3 space-y-2.5">
+        <div className="rounded-lg bg-surface-raised border border-line p-3 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#F8FAFC]">Insert Single Photo</span>
+            <span className="text-xs font-semibold text-ink">Insert Single Photo</span>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setShowSingleServerAssets((prev) => !prev)}
                 aria-expanded={showSingleServerAssets}
-                className={`min-h-[30px] px-2.5 rounded-md border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                className={`min-h-[30px] px-2.5 rounded-md text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                   showSingleServerAssets
-                    ? 'bg-accent border-accent text-white font-medium'
-                    : 'border-white/15 hover:bg-white/10 text-white'
+                    ? 'os-cta-glow font-medium'
+                    : 'os-glass-control text-ink'
                 }`}
               >
                 <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
@@ -907,7 +907,7 @@ export function BlogEditorToolbar({
                 type="button"
                 disabled={uploadingMedia}
                 onClick={() => singleImgFileRef.current?.click()}
-                className="min-h-[30px] px-2.5 rounded-md border border-white/15 hover:bg-white/10 text-xs text-white inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[30px] px-2.5 rounded-md os-glass-control text-xs text-ink inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {uploadingMedia ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -920,14 +920,14 @@ export function BlogEditorToolbar({
                 type="button"
                 aria-label="Close photo builder"
                 onClick={() => setActiveBuilder(null)}
-                className="text-[#94A3B8] hover:text-white cursor-pointer"
+                className="text-ink-muted hover:text-ink cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
           </div>
           {mediaUploadError && (
-            <p role="alert" className="text-xs text-[#FCA5A5] bg-rose-500/10 border border-rose-500/30 rounded-md px-2.5 py-1.5">
+            <p role="alert" className="text-xs text-rose-700 dark:text-rose-200 bg-rose-500/15 border border-rose-500/30 rounded-md px-2.5 py-1.5">
               {mediaUploadError}
             </p>
           )}
@@ -950,21 +950,21 @@ export function BlogEditorToolbar({
               value={singleImgUrl}
               onChange={(e) => setSingleImgUrl(e.target.value)}
               placeholder="/assets/my-photo.jpg, preset:electrical, or https://..."
-              className="sm:col-span-4 min-h-[36px] px-3 rounded-md bg-[#0A0C10] border border-white/15 font-mono text-xs text-white focus:outline-none focus:border-accent"
+              className="sm:col-span-4 min-h-[36px] px-3 rounded-md input-inset font-mono text-xs text-ink focus:outline-none focus:border-accent"
             />
             <input
               type="text"
               value={singleImgAlt}
               onChange={(e) => setSingleImgAlt(e.target.value)}
               placeholder="Alt description"
-              className="sm:col-span-3 min-h-[36px] px-3 rounded-md bg-[#0A0C10] border border-white/15 text-xs text-white focus:outline-none focus:border-accent"
+              className="sm:col-span-3 min-h-[36px] px-3 rounded-md input-inset text-xs text-ink focus:outline-none focus:border-accent"
             />
             <input
               type="text"
               value={singleImgCaption}
               onChange={(e) => setSingleImgCaption(e.target.value)}
               placeholder="Optional caption"
-              className="sm:col-span-3 min-h-[36px] px-3 rounded-md bg-[#0A0C10] border border-white/15 text-xs text-white focus:outline-none focus:border-accent"
+              className="sm:col-span-3 min-h-[36px] px-3 rounded-md input-inset text-xs text-ink focus:outline-none focus:border-accent"
             />
             <button
               type="button"
@@ -977,7 +977,7 @@ export function BlogEditorToolbar({
                 setSingleImgCaption('');
                 setActiveBuilder(null);
               }}
-              className="sm:col-span-2 min-h-[36px] px-3 rounded-md bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer"
+              className="sm:col-span-2 min-h-[36px] px-3 rounded-md os-cta-glow text-xs font-semibold cursor-pointer"
             >
               Insert
             </button>
@@ -986,14 +986,14 @@ export function BlogEditorToolbar({
       )}
 
       {activeBuilder === 'callout' && (
-        <div className="rounded-lg bg-[#13161E] border border-white/12 p-3 space-y-2.5">
+        <div className="rounded-lg bg-surface-raised border border-line p-3 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#F8FAFC]">Insert Callout / Alert Box</span>
+            <span className="text-xs font-semibold text-ink">Insert Callout / Alert Box</span>
             <button
               type="button"
               aria-label="Close callout builder"
               onClick={() => setActiveBuilder(null)}
-              className="text-[#94A3B8] hover:text-white cursor-pointer"
+              className="text-ink-muted hover:text-ink cursor-pointer"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -1026,7 +1026,7 @@ export function BlogEditorToolbar({
                 value={calloutTitle}
                 onChange={(e) => setCalloutTitle(e.target.value)}
                 placeholder="Optional heading (e.g. Battery Safety Check)"
-                className="flex-1 min-w-[200px] min-h-[36px] px-3 rounded-md bg-[#0A0C10] border border-white/15 text-xs text-white focus:outline-none focus:border-accent"
+                className="flex-1 min-w-[200px] min-h-[36px] px-3 rounded-md input-inset text-xs text-ink focus:outline-none focus:border-accent"
               />
             )}
             <button
@@ -1043,7 +1043,7 @@ export function BlogEditorToolbar({
                 setCalloutTitle('');
                 setActiveBuilder(null);
               }}
-              className="min-h-[36px] px-4 rounded-md bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer"
+              className="min-h-[36px] px-4 rounded-md os-cta-glow text-xs font-semibold cursor-pointer"
             >
               Insert Callout
             </button>
@@ -1052,16 +1052,16 @@ export function BlogEditorToolbar({
       )}
 
       {activeBuilder === 'video' && (
-        <div className="rounded-lg bg-[#13161E] border border-white/12 p-3 space-y-2.5">
+        <div className="rounded-lg bg-surface-raised border border-line p-3 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#F8FAFC]">
+            <span className="text-xs font-semibold text-ink">
               Embed YouTube or Vimeo Video
             </span>
             <button
               type="button"
               aria-label="Close video builder"
               onClick={() => setActiveBuilder(null)}
-              className="text-[#94A3B8] hover:text-white cursor-pointer"
+              className="text-ink-muted hover:text-ink cursor-pointer"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -1072,14 +1072,14 @@ export function BlogEditorToolbar({
               value={videoUrl}
               onChange={(e) => setVideoUrl(e.target.value)}
               placeholder="https://www.youtube.com/watch?v=..."
-              className="sm:col-span-6 min-h-[36px] px-3 rounded-md bg-[#0A0C10] border border-white/15 font-mono text-xs text-white focus:outline-none focus:border-accent"
+              className="sm:col-span-6 min-h-[36px] px-3 rounded-md input-inset font-mono text-xs text-ink focus:outline-none focus:border-accent"
             />
             <input
               type="text"
               value={videoCaption}
               onChange={(e) => setVideoCaption(e.target.value)}
               placeholder="Optional video caption"
-              className="sm:col-span-4 min-h-[36px] px-3 rounded-md bg-[#0A0C10] border border-white/15 text-xs text-white focus:outline-none focus:border-accent"
+              className="sm:col-span-4 min-h-[36px] px-3 rounded-md input-inset text-xs text-ink focus:outline-none focus:border-accent"
             />
             <button
               type="button"
@@ -1092,7 +1092,7 @@ export function BlogEditorToolbar({
                 setVideoCaption('');
                 setActiveBuilder(null);
               }}
-              className="sm:col-span-2 min-h-[36px] px-3 rounded-md bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer"
+              className="sm:col-span-2 min-h-[36px] px-3 rounded-md os-cta-glow text-xs font-semibold cursor-pointer"
             >
               Insert
             </button>
@@ -1103,10 +1103,10 @@ export function BlogEditorToolbar({
       {activeBuilder === 'pdf' && (
         <div
           data-testid="blog-pdf-builder"
-          className="rounded-lg bg-[#13161E] border border-white/12 p-3 space-y-2.5"
+          className="rounded-lg bg-surface-raised border border-line p-3 space-y-2.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#F8FAFC]">
+            <span className="text-xs font-semibold text-ink">
               Embed PDF Document (Server PDF, Direct URL, or Google Drive)
             </span>
             <div className="flex items-center gap-2">
@@ -1114,10 +1114,10 @@ export function BlogEditorToolbar({
                 type="button"
                 onClick={() => setShowPdfServerPicker((prev) => !prev)}
                 aria-expanded={showPdfServerPicker}
-                className={`min-h-[30px] px-2.5 rounded-md border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                className={`min-h-[30px] px-2.5 rounded-md text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                   showPdfServerPicker
-                    ? 'bg-accent border-accent text-white font-medium'
-                    : 'border-white/15 hover:bg-white/10 text-white'
+                    ? 'os-cta-glow font-medium'
+                    : 'os-glass-control text-ink'
                 }`}
               >
                 <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1127,7 +1127,7 @@ export function BlogEditorToolbar({
                 type="button"
                 aria-label="Close PDF builder"
                 onClick={() => setActiveBuilder(null)}
-                className="text-[#94A3B8] hover:text-white cursor-pointer"
+                className="text-ink-muted hover:text-ink cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -1152,7 +1152,7 @@ export function BlogEditorToolbar({
           {pdfError && (
             <p
               role="alert"
-              className="text-xs text-[#FCA5A5] bg-rose-500/10 border border-rose-500/30 rounded-md px-2.5 py-1.5"
+              className="text-xs text-rose-700 dark:text-rose-200 bg-rose-500/15 border border-rose-500/30 rounded-md px-2.5 py-1.5"
             >
               {pdfError}
             </p>
@@ -1167,20 +1167,20 @@ export function BlogEditorToolbar({
                 if (pdfError) setPdfError('');
               }}
               placeholder="/assets/manual.pdf, https://...pdf, or Google Drive share link"
-              className="sm:col-span-5 min-h-[36px] px-3 rounded-md bg-[#0A0C10] border border-white/15 font-mono text-xs text-white focus:outline-none focus:border-accent"
+              className="sm:col-span-5 min-h-[36px] px-3 rounded-md input-inset font-mono text-xs text-ink focus:outline-none focus:border-accent"
             />
             <input
               type="text"
               value={pdfTitle}
               onChange={(e) => setPdfTitle(e.target.value)}
               placeholder="Document title (e.g. Ninebot G30 Service Manual)"
-              className="sm:col-span-3 min-h-[36px] px-3 rounded-md bg-[#0A0C10] border border-white/15 text-xs text-white focus:outline-none focus:border-accent"
+              className="sm:col-span-3 min-h-[36px] px-3 rounded-md input-inset text-xs text-ink focus:outline-none focus:border-accent"
             />
             <select
               aria-label="PDF viewer height"
               value={pdfHeight}
               onChange={(e) => setPdfHeight(Number(e.target.value))}
-              className="sm:col-span-2 min-h-[36px] px-2.5 rounded-md bg-[#0A0C10] border border-white/15 text-xs text-white focus:outline-none focus:border-accent"
+              className="sm:col-span-2 min-h-[36px] px-2.5 rounded-md input-inset text-xs text-ink focus:outline-none focus:border-accent"
             >
               <option value={460}>Compact (460px)</option>
               <option value={640}>Standard (640px)</option>
@@ -1215,7 +1215,7 @@ export function BlogEditorToolbar({
                   setActiveBuilder(null);
                 }
               }}
-              className="sm:col-span-2 min-h-[36px] px-3 rounded-md bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+              className="sm:col-span-2 min-h-[36px] px-3 rounded-md os-cta-glow text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
               Insert PDF
             </button>
@@ -1224,16 +1224,16 @@ export function BlogEditorToolbar({
       )}
 
       {activeBuilder === 'button' && (
-        <div className="rounded-lg bg-[#13161E] border border-white/12 p-3 space-y-2.5">
+        <div className="rounded-lg bg-surface-raised border border-line p-3 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#F8FAFC]">
+            <span className="text-xs font-semibold text-ink">
               Insert Action / Manual Download Button
             </span>
             <button
               type="button"
               aria-label="Close button builder"
               onClick={() => setActiveBuilder(null)}
-              className="text-[#94A3B8] hover:text-white cursor-pointer"
+              className="text-ink-muted hover:text-ink cursor-pointer"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -1244,14 +1244,14 @@ export function BlogEditorToolbar({
               value={buttonLabel}
               onChange={(e) => setButtonLabel(e.target.value)}
               placeholder="Button label"
-              className="sm:col-span-5 min-h-[36px] px-3 rounded-md bg-[#0A0C10] border border-white/15 text-xs text-white focus:outline-none focus:border-accent"
+              className="sm:col-span-5 min-h-[36px] px-3 rounded-md input-inset text-xs text-ink focus:outline-none focus:border-accent"
             />
             <input
               type="text"
               value={buttonHref}
               onChange={(e) => setButtonHref(e.target.value)}
               placeholder="/book or https://manual.pdf"
-              className="sm:col-span-5 min-h-[36px] px-3 rounded-md bg-[#0A0C10] border border-white/15 font-mono text-xs text-white focus:outline-none focus:border-accent"
+              className="sm:col-span-5 min-h-[36px] px-3 rounded-md input-inset font-mono text-xs text-ink focus:outline-none focus:border-accent"
             />
             <button
               type="button"
@@ -1261,7 +1261,7 @@ export function BlogEditorToolbar({
                 onInsertBlock(`:::button [${label}](${href}) :::`);
                 setActiveBuilder(null);
               }}
-              className="sm:col-span-2 min-h-[36px] px-3 rounded-md bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer"
+              className="sm:col-span-2 min-h-[36px] px-3 rounded-md os-cta-glow text-xs font-semibold cursor-pointer"
             >
               Insert
             </button>
@@ -1270,16 +1270,16 @@ export function BlogEditorToolbar({
       )}
 
       {activeBuilder === 'cheatsheet' && (
-        <div className="rounded-lg bg-[#13161E] border border-white/12 p-3.5 space-y-2 text-[11px] text-[#CBD5E1]">
+        <div className="rounded-lg bg-surface-raised border border-line p-3.5 space-y-2 text-[11px] text-ink-secondary">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#F8FAFC]">
+            <span className="text-xs font-semibold text-ink">
               Formatting Syntax Quick Reference
             </span>
             <button
               type="button"
               aria-label="Close syntax reference"
               onClick={() => setActiveBuilder(null)}
-              className="text-[#94A3B8] hover:text-white cursor-pointer"
+              className="text-ink-muted hover:text-ink cursor-pointer"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>

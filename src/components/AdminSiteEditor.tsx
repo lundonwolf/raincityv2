@@ -58,7 +58,19 @@ import {
   resolveHeroImageSrc,
 } from '../utils/heroImageAssets';
 import {
+  BUILT_IN_DESIGN_PRESETS,
+  applyDesignPresetToState,
+  applyLayoutArchitectureToDocument,
+  detectMatchingDesignPresetId,
+  getLayoutArchitectureMeta,
+  mergeDesignPresets,
+  resolveLayoutArchitectureId,
+  type DesignPresetRecord,
+  type LayoutArchitectureId,
+} from '../utils/designPresets';
+import {
   DEFAULT_THEME_CUSTOMIZATION,
+  THEME_PALETTES,
   applyThemePaletteToDocument,
   normalizeThemeCustomization,
   resolveThemePalette,
@@ -92,6 +104,14 @@ interface AdminSiteEditorProps {
   settings: SiteSettings;
   saving: boolean;
   initialSection?: SiteEditorSection;
+  customDesignPresets?: readonly DesignPresetRecord[];
+  savingDesignPreset?: boolean;
+  onSaveDesignPreset?: (input: {
+    name: string;
+    subtitle: string;
+    draftSettings: SiteSettings;
+  }) => Promise<DesignPresetRecord | null>;
+  onDeleteDesignPreset?: (presetId: string) => Promise<void>;
   onSave: (nextSettings: SiteSettings) => Promise<void>;
   onNavigate: (route: AppRoute) => void;
   onOpenCodeSnippets?: () => void;
@@ -104,7 +124,12 @@ const SECTION_TABS: {
   previewLabel?: string;
 }[] = [
   { id: 'global', label: 'Brand & Contact', previewRoute: '/', previewLabel: 'Open Site' },
-  { id: 'theme', label: 'Theme & Colors (14)', previewRoute: '/', previewLabel: 'Preview Theme' },
+  {
+    id: 'theme',
+    label: `Theme & Layout (${BUILT_IN_DESIGN_PRESETS.length})`,
+    previewRoute: '/',
+    previewLabel: 'Preview Theme',
+  },
   {
     id: 'typography',
     label: 'Fonts & Typography',
@@ -154,6 +179,10 @@ export function AdminSiteEditor({
   settings,
   saving,
   initialSection,
+  customDesignPresets = [],
+  savingDesignPreset = false,
+  onSaveDesignPreset,
+  onDeleteDesignPreset,
   onSave,
   onNavigate,
   onOpenCodeSnippets,
@@ -195,6 +224,9 @@ export function AdminSiteEditor({
     }
   }, [initialSection]);
 
+  const savedLayoutRef = useRef<LayoutArchitectureId>(
+    resolveLayoutArchitectureId(settings.layoutArchitecture, settings.colorPalette),
+  );
   const savedPaletteRef = useRef<ThemePaletteId>(settings.colorPalette);
   const savedThemeCustomRef = useRef<ThemeCustomization>(
     normalizeThemeCustomization(settings.themeCustomization),
@@ -204,6 +236,10 @@ export function AdminSiteEditor({
   );
 
   useEffect(() => {
+    savedLayoutRef.current = resolveLayoutArchitectureId(
+      settings.layoutArchitecture,
+      settings.colorPalette,
+    );
     savedPaletteRef.current = settings.colorPalette;
     savedThemeCustomRef.current = normalizeThemeCustomization(settings.themeCustomization);
     savedTypographyRef.current = normalizeTypographySettings(settings.typography);
@@ -216,28 +252,50 @@ export function AdminSiteEditor({
     setWarrantyExcludedText(settings.warrantyExcludedItems.join('\n'));
   }, [settings]);
 
-  // Live-preview the selected cockpit palette, custom theme controls & element typography across the document while editing
+  // Live-preview the selected layout architecture, palette, custom theme controls & element typography across the document while editing
   useEffect(() => {
+    applyLayoutArchitectureToDocument(draft.layoutArchitecture, draft.colorPalette);
     applyThemePaletteToDocument(draft.colorPalette, draft.themeCustomization);
-  }, [draft.colorPalette, draft.themeCustomization]);
+  }, [draft.layoutArchitecture, draft.colorPalette, draft.themeCustomization]);
 
   useEffect(() => {
     applyTypographyToDocument(draft.typography);
   }, [draft.typography]);
 
-  // Restore saved palette, theme controls & typography if the admin leaves the editor without publishing
+  // Restore saved layout, palette, theme controls & typography if the admin leaves the editor without publishing
   useEffect(() => {
     return () => {
+      applyLayoutArchitectureToDocument(savedLayoutRef.current, savedPaletteRef.current);
       applyThemePaletteToDocument(savedPaletteRef.current, savedThemeCustomRef.current);
       applyTypographyToDocument(savedTypographyRef.current);
     };
   }, []);
 
-  const buildPayload = (): SiteSettings => ({
-    ...draft,
-    themeCustomization: normalizeThemeCustomization(draft.themeCustomization),
-    typography: normalizeTypographySettings(draft.typography),
-    operatingDays: normalizeOperatingDays(draft.operatingDays),
+  const buildPayload = (): SiteSettings => {
+    const normalizedTheme = normalizeThemeCustomization(draft.themeCustomization);
+    const normalizedTypo = normalizeTypographySettings(draft.typography);
+    const normalizedLayout = resolveLayoutArchitectureId(
+      draft.layoutArchitecture,
+      draft.colorPalette,
+    );
+    const allPresets = mergeDesignPresets(customDesignPresets);
+    const matchedPresetId = detectMatchingDesignPresetId(
+      {
+        layoutArchitecture: normalizedLayout,
+        activeDesignPresetId: draft.activeDesignPresetId,
+        colorPalette: draft.colorPalette,
+        themeCustomization: normalizedTheme,
+        typography: normalizedTypo,
+      },
+      allPresets,
+    );
+    return {
+      ...draft,
+      layoutArchitecture: normalizedLayout,
+      activeDesignPresetId: matchedPresetId,
+      themeCustomization: normalizedTheme,
+      typography: normalizedTypo,
+      operatingDays: normalizeOperatingDays(draft.operatingDays),
     bookingTimeSlots: draft.bookingTimeSlots
       .map((s) => s.trim().slice(0, 40))
       .filter(Boolean)
@@ -251,9 +309,10 @@ export function AdminSiteEditor({
     mobilityHourlyItems: linesToList(mobilityText, 16, 160),
     estimateRules: linesToList(rulesText, 16, 240),
     supportedBrands: linesToList(brandsText, 30, 60),
-    warrantyCoveredItems: linesToList(warrantyCoveredText, 12, 180),
-    warrantyExcludedItems: linesToList(warrantyExcludedText, 12, 180),
-  });
+      warrantyCoveredItems: linesToList(warrantyCoveredText, 12, 180),
+      warrantyExcludedItems: linesToList(warrantyExcludedText, 12, 180),
+    };
+  };
 
   const hasUnsavedChanges = JSON.stringify(buildPayload()) !== JSON.stringify(settings);
 
@@ -467,6 +526,8 @@ export function AdminSiteEditor({
     if (section === 'theme') {
       setDraft((prev) => ({
         ...prev,
+        layoutArchitecture: DEFAULT_SITE_SETTINGS.layoutArchitecture,
+        activeDesignPresetId: DEFAULT_SITE_SETTINGS.activeDesignPresetId,
         colorPalette: DEFAULT_SITE_SETTINGS.colorPalette,
         themeCustomization: { ...DEFAULT_THEME_CUSTOMIZATION },
       }));
@@ -571,18 +632,18 @@ export function AdminSiteEditor({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-[22px] bg-[#F4F4F0] text-[#121214] p-6 sm:p-8 border border-black/10 space-y-6"
+      className="rounded-[22px] cockpit-panel text-ink p-6 sm:p-8 space-y-6"
     >
       {/* Editor Header + Publish Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-black/10 pb-5">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-line pb-5">
         <div className="space-y-1">
-          <div className="font-mono text-xs text-[#52525B]">
+          <div className="font-mono text-xs text-ink-muted">
             FULL-SITE VISUAL CONTENT &amp; AVAILABILITY EDITOR ·{' '}
-            <span className={hasUnsavedChanges ? 'text-accent font-semibold' : 'text-[#52525B]'}>
+            <span className={hasUnsavedChanges ? 'text-accent-soft font-semibold' : 'text-ink-muted'}>
               {hasUnsavedChanges ? 'UNSAVED CHANGES' : 'LIVE & SYNCED'}
             </span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-semibold">Edit Any Page, Palette &amp; Slots</h2>
+          <h2 className="text-xl sm:text-2xl font-semibold text-ink">Edit Any Page, Palette &amp; Slots</h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -590,7 +651,7 @@ export function AdminSiteEditor({
             <button
               type="button"
               onClick={() => onNavigate(activeMeta.previewRoute as AppRoute)}
-              className="min-h-[40px] px-3.5 py-2 rounded-[10px] border border-black/15 hover:bg-black/5 text-xs font-semibold text-[#121214] inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[40px] px-3.5 py-2 rounded-[10px] os-glass-control text-xs font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Eye className="w-3.5 h-3.5" aria-hidden="true" />
               {activeMeta.previewLabel}
@@ -599,7 +660,7 @@ export function AdminSiteEditor({
           <button
             type="button"
             onClick={handleResetSection}
-            className="min-h-[40px] px-3.5 py-2 rounded-[10px] border border-black/15 hover:bg-black/5 text-xs font-semibold text-[#52525B] inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-3.5 py-2 rounded-[10px] os-glass-control text-xs font-semibold text-ink-secondary inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             Reset Section
@@ -607,7 +668,7 @@ export function AdminSiteEditor({
           <button
             type="submit"
             disabled={saving}
-            className="min-h-[40px] px-5 py-2 rounded-[10px] bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+            className="min-h-[40px] px-5 py-2 rounded-[10px] os-cta-glow disabled:opacity-60 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" aria-hidden="true" />
             {saving ? 'Publishing...' : 'Publish All Site Changes'}
@@ -619,7 +680,7 @@ export function AdminSiteEditor({
       <div
         role="tablist"
         aria-label="Website page sections"
-        className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-[14px] bg-black/5 border border-black/10"
+        className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-[14px] surface-inset"
       >
         {SECTION_TABS.map((tab) => {
           const isActive = section === tab.id;
@@ -632,8 +693,8 @@ export function AdminSiteEditor({
               onClick={() => setSection(tab.id)}
               className={`min-h-[36px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold transition-colors cursor-pointer ${
                 isActive
-                  ? 'bg-[#121214] text-[#F4F4F0]'
-                  : 'text-[#3F3F46] hover:text-[#121214] hover:bg-black/5'
+                  ? 'os-glass-control-active text-ink'
+                  : 'text-ink-secondary hover:text-ink'
               }`}
             >
               {tab.label}
@@ -646,10 +707,10 @@ export function AdminSiteEditor({
       {section === 'global' && (
         <div className="space-y-6">
           {/* Quick Theme & Palette Status Strip */}
-          <div className="rounded-[16px] bg-white border border-black/10 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="rounded-[16px] bg-surface-raised border border-line p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <div
-                className="w-11 h-11 rounded-[12px] border border-black/15 flex items-center justify-center shrink-0"
+                className="w-11 h-11 rounded-[12px] border border-line flex items-center justify-center shrink-0"
                 style={{
                   background: `linear-gradient(135deg, ${resolveThemePalette(draft.colorPalette).bezelTop} 0%, ${resolveThemePalette(draft.colorPalette).canvas} 100%)`,
                 }}
@@ -664,12 +725,13 @@ export function AdminSiteEditor({
                 />
               </div>
               <div>
-                <div className="font-mono text-[11px] font-semibold text-[#52525B] flex items-center gap-1.5">
-                  <Palette className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-                  ACTIVE COCKPIT THEME
+                <div className="font-mono text-[11px] font-semibold text-ink-muted flex items-center gap-1.5">
+                  <Palette className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
+                  ACTIVE THEME &amp; LAYOUT
                 </div>
-                <div className="text-sm font-semibold text-[#121214]">
-                  {resolveThemePalette(draft.colorPalette).name}
+                <div className="text-sm font-semibold text-ink">
+                  {resolveThemePalette(draft.colorPalette).name} ·{' '}
+                  {getLayoutArchitectureMeta(draft.layoutArchitecture).name}
                   {draft.themeCustomization?.accentOverride
                     ? ` · Custom Accent ${draft.themeCustomization.accentOverride}`
                     : ''}
@@ -679,10 +741,11 @@ export function AdminSiteEditor({
             <button
               type="button"
               onClick={() => setSection('theme')}
-              className="min-h-[38px] px-4 py-2 rounded-[10px] bg-[#121214] hover:bg-[#27272A] text-[#F4F4F0] text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+              className="min-h-[38px] px-4 py-2 rounded-[10px] os-glass-control text-ink text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
             >
               <Palette className="w-3.5 h-3.5" aria-hidden="true" />
-              Open Theme &amp; Color Studio (14 Palettes)
+              Open Theme &amp; Layout Studio ({BUILT_IN_DESIGN_PRESETS.length} Presets +{' '}
+              {THEME_PALETTES.length} Palettes)
             </button>
           </div>
 
@@ -696,7 +759,7 @@ export function AdminSiteEditor({
                 type="text"
                 value={draft.businessName}
                 onChange={(e) => setDraft({ ...draft, businessName: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
             <div className="space-y-1">
@@ -708,7 +771,7 @@ export function AdminSiteEditor({
                 type="text"
                 value={draft.phoneDisplay}
                 onChange={(e) => setDraft({ ...draft, phoneDisplay: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
             <div className="space-y-1">
@@ -720,7 +783,7 @@ export function AdminSiteEditor({
                 type="email"
                 value={draft.email}
                 onChange={(e) => setDraft({ ...draft, email: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
             <div className="space-y-1">
@@ -732,7 +795,7 @@ export function AdminSiteEditor({
                 type="text"
                 value={draft.hoursShort}
                 onChange={(e) => setDraft({ ...draft, hoursShort: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
             <div className="space-y-1">
@@ -746,7 +809,7 @@ export function AdminSiteEditor({
                 max={500}
                 value={draft.hourlyRate}
                 onChange={(e) => setDraft({ ...draft, hourlyRate: Number(e.target.value) })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm tabular-nums"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm tabular-nums"
               />
             </div>
             <div className="space-y-1">
@@ -760,7 +823,7 @@ export function AdminSiteEditor({
                 max={365}
                 value={draft.warrantyDays}
                 onChange={(e) => setDraft({ ...draft, warrantyDays: Number(e.target.value) })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm tabular-nums"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm tabular-nums"
               />
             </div>
           </div>
@@ -775,7 +838,7 @@ export function AdminSiteEditor({
                 type="text"
                 value={draft.tagline}
                 onChange={(e) => setDraft({ ...draft, tagline: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
             <div className="space-y-1">
@@ -787,7 +850,7 @@ export function AdminSiteEditor({
                 type="text"
                 value={draft.dispatchPolicyNote}
                 onChange={(e) => setDraft({ ...draft, dispatchPolicyNote: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
           </div>
@@ -803,7 +866,7 @@ export function AdminSiteEditor({
                 value={draft.announcement}
                 onChange={(e) => setDraft({ ...draft, announcement: e.target.value })}
                 placeholder="e.g. Booking winter tune-ups — $0 travel fee."
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
             <div className="space-y-1">
@@ -816,30 +879,65 @@ export function AdminSiteEditor({
                 value={draft.footerNote}
                 onChange={(e) => setDraft({ ...draft, footerNote: e.target.value })}
                 placeholder="Leave blank to use tagline and operating hours automatically"
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
           </div>
         </div>
       )}
 
-      {/* SECTION 1A: THEME & COLOR STUDIO */}
+      {/* SECTION 1A: THEME & LAYOUT PRESET STUDIO */}
       {section === 'theme' && (
         <AdminThemeStudio
+          layoutArchitecture={resolveLayoutArchitectureId(
+            draft.layoutArchitecture,
+            draft.colorPalette,
+          )}
+          activeDesignPresetId={draft.activeDesignPresetId}
           colorPalette={draft.colorPalette}
           themeCustomization={normalizeThemeCustomization(draft.themeCustomization)}
+          typography={normalizeTypographySettings(draft.typography)}
+          customPresets={customDesignPresets}
+          savingPreset={savingDesignPreset}
+          onApplyPreset={(preset) =>
+            setDraft((prev) => applyDesignPresetToState(prev, preset))
+          }
+          onChangeLayoutArchitecture={(nextLayout) =>
+            setDraft((prev) => ({
+              ...prev,
+              layoutArchitecture: nextLayout,
+              activeDesignPresetId: 'custom',
+            }))
+          }
           onChangePalette={(nextPalette) =>
             setDraft((prev) => ({
               ...prev,
               colorPalette: nextPalette,
+              activeDesignPresetId: 'custom',
             }))
           }
           onChangeCustomization={(nextCustom) =>
             setDraft((prev) => ({
               ...prev,
               themeCustomization: nextCustom,
+              activeDesignPresetId: 'custom',
             }))
           }
+          onSaveCustomPreset={
+            onSaveDesignPreset
+              ? async ({ name, subtitle }) => {
+                  const created = await onSaveDesignPreset({
+                    name,
+                    subtitle,
+                    draftSettings: draft,
+                  });
+                  if (created) {
+                    setDraft((prev) => applyDesignPresetToState(prev, created));
+                  }
+                }
+              : undefined
+          }
+          onDeleteCustomPreset={onDeleteDesignPreset}
         />
       )}
 
@@ -863,23 +961,23 @@ export function AdminSiteEditor({
           {availabilityMessage && (
             <p
               role="status"
-              className="rounded-[12px] bg-[#E8452C]/10 border border-[#E8452C]/35 px-4 py-2.5 text-xs font-medium text-[#991B1B]"
+              className="rounded-[12px] bg-accent/15 border border-accent/40 px-4 py-2.5 text-xs font-medium text-accent-soft"
             >
               {availabilityMessage}
             </p>
           )}
 
           {/* 1. Open Operating Days */}
-          <div className="rounded-[16px] bg-white border border-black/10 p-5 space-y-4">
+          <div className="rounded-[16px] bg-surface-raised border border-line p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="font-mono text-[11px] font-semibold text-[#52525B] flex items-center gap-1.5">
-                  <CalendarClock className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+                <div className="font-mono text-[11px] font-semibold text-ink-muted flex items-center gap-1.5">
+                  <CalendarClock className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
                   1. WEEKLY OPERATING DAYS
                 </div>
-                <p className="text-xs text-[#52525B] mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Choose which days of the week customers can book online. Currently:{' '}
-                  <strong className="text-[#121214]">
+                  <strong className="text-ink">
                     {formatOperatingDaysSummary(draft.operatingDays)}
                   </strong>
                 </p>
@@ -890,7 +988,7 @@ export function AdminSiteEditor({
                   onClick={() =>
                     setDraft((prev) => ({ ...prev, operatingDays: [...OPERATING_DAYS] }))
                   }
-                  className="min-h-[30px] px-2.5 rounded-[8px] border border-black/15 hover:bg-black/5 text-[11px] font-semibold cursor-pointer"
+                  className="min-h-[30px] px-2.5 rounded-[8px] os-glass-control text-[11px] font-semibold text-ink cursor-pointer"
                 >
                   Mon, Fri–Sun
                 </button>
@@ -902,7 +1000,7 @@ export function AdminSiteEditor({
                       operatingDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
                     }))
                   }
-                  className="min-h-[30px] px-2.5 rounded-[8px] border border-black/15 hover:bg-black/5 text-[11px] font-semibold cursor-pointer"
+                  className="min-h-[30px] px-2.5 rounded-[8px] os-glass-control text-[11px] font-semibold text-ink cursor-pointer"
                 >
                   Mon–Fri
                 </button>
@@ -911,7 +1009,7 @@ export function AdminSiteEditor({
                   onClick={() =>
                     setDraft((prev) => ({ ...prev, operatingDays: [...ALL_WEEKDAYS] }))
                   }
-                  className="min-h-[30px] px-2.5 rounded-[8px] border border-black/15 hover:bg-black/5 text-[11px] font-semibold cursor-pointer"
+                  className="min-h-[30px] px-2.5 rounded-[8px] os-glass-control text-[11px] font-semibold text-ink cursor-pointer"
                 >
                   All 7 Days
                 </button>
@@ -929,14 +1027,14 @@ export function AdminSiteEditor({
                     onClick={() => toggleOperatingDay(day)}
                     className={`min-h-[52px] px-3 py-2 rounded-[12px] border text-left transition-colors cursor-pointer ${
                       isOpen
-                        ? 'bg-[#121214] text-[#F4F4F0] border-[#121214]'
-                        : 'bg-[#F8F8F5] text-[#52525B] border-black/12 hover:border-black/30'
+                        ? 'os-glass-control-active text-ink border-accent/50'
+                        : 'surface-inset text-ink-muted border-line hover:text-ink'
                     }`}
                   >
                     <div className="text-xs font-semibold">{day.slice(0, 3)}</div>
                     <div
                       className={`font-mono text-[10px] mt-0.5 ${
-                        isOpen ? 'text-[#E8452C]' : 'text-[#71717A]'
+                        isOpen ? 'text-accent-soft' : 'text-ink-muted'
                       }`}
                     >
                       {isOpen ? 'OPEN' : 'CLOSED'}
@@ -948,13 +1046,13 @@ export function AdminSiteEditor({
           </div>
 
           {/* 2. Available Booking Arrival Time Slots */}
-          <div className="rounded-[16px] bg-white border border-black/10 p-5 space-y-4">
+          <div className="rounded-[16px] bg-surface-raised border border-line p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="font-mono text-[11px] font-semibold text-[#52525B]">
+                <div className="font-mono text-[11px] font-semibold text-ink-muted">
                   2. AVAILABLE BOOKING TIME SLOTS ({draft.bookingTimeSlots.length}/12)
                 </div>
-                <p className="text-xs text-[#52525B] mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Customers choose one of these arrival windows when booking. Edit, reorder, remove,
                   or add custom slots.
                 </p>
@@ -964,7 +1062,7 @@ export function AdminSiteEditor({
                 onClick={() =>
                   setDraft((prev) => ({ ...prev, bookingTimeSlots: [...TIME_WINDOWS] }))
                 }
-                className="min-h-[32px] px-3 rounded-[8px] border border-black/15 hover:bg-black/5 text-[11px] font-semibold text-[#52525B] cursor-pointer"
+                className="min-h-[32px] px-3 rounded-[8px] os-glass-control text-[11px] font-semibold text-ink-secondary cursor-pointer"
               >
                 Restore Default 3 Slots
               </button>
@@ -973,7 +1071,7 @@ export function AdminSiteEditor({
             <div className="space-y-2">
               {draft.bookingTimeSlots.map((slot, index) => (
                 <div key={index} className="flex items-center gap-2">
-                  <span className="font-mono text-[11px] text-[#71717A] w-6 text-right tabular-nums">
+                  <span className="font-mono text-[11px] text-ink-muted w-6 text-right tabular-nums">
                     {index + 1}.
                   </span>
                   <input
@@ -982,14 +1080,14 @@ export function AdminSiteEditor({
                     aria-label={`Time slot ${index + 1}`}
                     value={slot}
                     onChange={(e) => handleUpdateSlot(index, e.target.value)}
-                    className="flex-1 min-h-[40px] px-3 rounded-[10px] bg-[#F8F8F5] border border-black/15 text-sm text-[#121214]"
+                    className="flex-1 min-h-[40px] px-3 rounded-[10px] input-inset text-sm text-ink"
                   />
                   <button
                     type="button"
                     aria-label={`Move slot ${index + 1} up`}
                     disabled={index === 0}
                     onClick={() => handleMoveSlot(index, -1)}
-                    className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-[10px] border border-black/15 text-[#52525B] hover:bg-black/5 disabled:opacity-35 cursor-pointer"
+                    className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-[10px] os-glass-control text-ink-secondary disabled:opacity-35 cursor-pointer"
                   >
                     <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -998,7 +1096,7 @@ export function AdminSiteEditor({
                     aria-label={`Move slot ${index + 1} down`}
                     disabled={index === draft.bookingTimeSlots.length - 1}
                     onClick={() => handleMoveSlot(index, 1)}
-                    className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-[10px] border border-black/15 text-[#52525B] hover:bg-black/5 disabled:opacity-35 cursor-pointer"
+                    className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-[10px] os-glass-control text-ink-secondary disabled:opacity-35 cursor-pointer"
                   >
                     <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -1006,7 +1104,7 @@ export function AdminSiteEditor({
                     type="button"
                     aria-label={`Remove time slot ${slot}`}
                     onClick={() => handleRemoveSlot(index)}
-                    className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-[10px] border border-black/15 text-[#52525B] hover:text-[#E8452C] hover:border-[#E8452C] cursor-pointer"
+                    className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-[10px] os-glass-control text-ink-secondary hover:text-accent-soft cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -1027,12 +1125,12 @@ export function AdminSiteEditor({
                   }
                 }}
                 placeholder="Add new slot, e.g. 5:00 PM – 7:00 PM or 9:00 AM – 11:00 AM"
-                className="flex-1 min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="flex-1 min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
               <button
                 type="button"
                 onClick={handleAddSlot}
-                className="min-h-[40px] px-4 rounded-[10px] bg-[#121214] hover:bg-[#27272A] text-[#F4F4F0] text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                className="min-h-[40px] px-4 rounded-[10px] os-glass-control text-ink text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 Add Time Slot
@@ -1041,14 +1139,14 @@ export function AdminSiteEditor({
           </div>
 
           {/* 3. Blackout Dates (Holidays, Vacations, Blocked Days) */}
-          <div className="rounded-[16px] bg-white border border-black/10 p-5 space-y-4">
+          <div className="rounded-[16px] bg-surface-raised border border-line p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="font-mono text-[11px] font-semibold text-[#52525B] flex items-center gap-1.5">
-                  <Ban className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+                <div className="font-mono text-[11px] font-semibold text-ink-muted flex items-center gap-1.5">
+                  <Ban className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
                   3. BLACKOUT DATES ({draft.blackoutDates.length}/90)
                 </div>
-                <p className="text-xs text-[#52525B] mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Block specific dates or multi-day vacations. Blocked dates are automatically
                   removed from quick-pick buttons and rejected if manually selected.
                 </p>
@@ -1057,7 +1155,7 @@ export function AdminSiteEditor({
                 <button
                   type="button"
                   onClick={handleClearPastBlackouts}
-                  className="min-h-[32px] px-3 rounded-[8px] border border-black/15 hover:bg-black/5 text-[11px] font-semibold text-[#52525B] cursor-pointer"
+                  className="min-h-[32px] px-3 rounded-[8px] os-glass-control text-[11px] font-semibold text-ink-secondary cursor-pointer"
                 >
                   Clear {pastBlackoutCount} Past Date{pastBlackoutCount === 1 ? '' : 's'}
                 </button>
@@ -1066,8 +1164,8 @@ export function AdminSiteEditor({
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* Single Date */}
-              <div className="rounded-[12px] bg-[#F8F8F5] border border-black/10 p-3.5 space-y-2">
-                <label htmlFor="add-blackout-single" className="block text-xs font-semibold">
+              <div className="rounded-[12px] surface-inset p-3.5 space-y-2">
+                <label htmlFor="add-blackout-single" className="block text-xs font-semibold text-ink">
                   Block a Single Date
                 </label>
                 <div className="flex items-center gap-2">
@@ -1077,12 +1175,12 @@ export function AdminSiteEditor({
                     min={todayDateKey}
                     value={singleBlackoutDate}
                     onChange={(e) => setSingleBlackoutDate(e.target.value)}
-                    className="flex-1 min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                    className="flex-1 min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
                   />
                   <button
                     type="button"
                     onClick={handleAddSingleBlackout}
-                    className="min-h-[40px] px-3.5 rounded-[10px] bg-[#121214] hover:bg-[#27272A] text-[#F4F4F0] text-xs font-semibold shrink-0 cursor-pointer"
+                    className="min-h-[40px] px-3.5 rounded-[10px] os-glass-control text-ink text-xs font-semibold shrink-0 cursor-pointer"
                   >
                     Block Date
                   </button>
@@ -1090,8 +1188,8 @@ export function AdminSiteEditor({
               </div>
 
               {/* Date Range */}
-              <div className="rounded-[12px] bg-[#F8F8F5] border border-black/10 p-3.5 space-y-2">
-                <span className="block text-xs font-semibold">
+              <div className="rounded-[12px] surface-inset p-3.5 space-y-2">
+                <span className="block text-xs font-semibold text-ink">
                   Block a Date Range (Vacation / Time Off)
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1101,21 +1199,21 @@ export function AdminSiteEditor({
                     min={todayDateKey}
                     value={rangeStartDate}
                     onChange={(e) => setRangeStartDate(e.target.value)}
-                    className="flex-1 min-w-[130px] min-h-[40px] px-2.5 rounded-[10px] bg-white border border-black/15 text-xs"
+                    className="flex-1 min-w-[130px] min-h-[40px] px-2.5 rounded-[10px] input-inset text-xs"
                   />
-                  <span className="text-xs text-[#52525B]">to</span>
+                  <span className="text-xs text-ink-muted">to</span>
                   <input
                     aria-label="Blackout range end date"
                     type="date"
                     min={rangeStartDate || todayDateKey}
                     value={rangeEndDate}
                     onChange={(e) => setRangeEndDate(e.target.value)}
-                    className="flex-1 min-w-[130px] min-h-[40px] px-2.5 rounded-[10px] bg-white border border-black/15 text-xs"
+                    className="flex-1 min-w-[130px] min-h-[40px] px-2.5 rounded-[10px] input-inset text-xs"
                   />
                   <button
                     type="button"
                     onClick={handleAddBlackoutRange}
-                    className="min-h-[40px] px-3.5 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] text-white text-xs font-semibold shrink-0 cursor-pointer"
+                    className="min-h-[40px] px-3.5 rounded-[10px] os-cta-glow text-xs font-semibold shrink-0 cursor-pointer"
                   >
                     Block Range
                   </button>
@@ -1125,7 +1223,7 @@ export function AdminSiteEditor({
 
             {/* Active Blackout Chips */}
             {draft.blackoutDates.length === 0 ? (
-              <p className="text-xs text-[#71717A] py-2">
+              <p className="text-xs text-ink-muted py-2">
                 No blackout dates set. All selected weekly operating days are open for bookings.
               </p>
             ) : (
@@ -1137,8 +1235,8 @@ export function AdminSiteEditor({
                       key={dateKey}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] border text-xs font-mono ${
                         isPast
-                          ? 'bg-black/5 border-black/10 text-[#71717A] line-through'
-                          : 'bg-[#E8452C]/10 border-[#E8452C]/35 text-[#991B1B] font-semibold'
+                          ? 'surface-inset text-ink-muted line-through'
+                          : 'bg-accent/15 border-accent/40 text-accent-soft font-semibold'
                       }`}
                     >
                       <span>
@@ -1148,7 +1246,7 @@ export function AdminSiteEditor({
                         type="button"
                         aria-label={`Remove blackout date ${dateKey}`}
                         onClick={() => handleRemoveBlackout(dateKey)}
-                        className="hover:text-[#121214] cursor-pointer"
+                        className="hover:text-ink cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -1158,8 +1256,8 @@ export function AdminSiteEditor({
               </div>
             )}
 
-            <div className="space-y-1 pt-2 border-t border-black/10">
-              <label htmlFor="edit-blackout-notice" className="text-xs font-semibold">
+            <div className="space-y-1 pt-2 border-t border-line">
+              <label htmlFor="edit-blackout-notice" className="text-xs font-semibold text-ink">
                 Message Shown When a Customer Picks a Blackout Date
               </label>
               <input
@@ -1168,7 +1266,7 @@ export function AdminSiteEditor({
                 maxLength={200}
                 value={draft.blackoutNotice}
                 onChange={(e) => setDraft({ ...draft, blackoutNotice: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F8F8F5] border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
           </div>
@@ -1181,14 +1279,14 @@ export function AdminSiteEditor({
             );
             const previewEarliestKey = getEarliestBookableDateKey(new Date(), safeLeadDays);
             return (
-              <div className="rounded-[16px] bg-white border border-black/10 p-5 space-y-4">
+              <div className="rounded-[16px] bg-surface-raised border border-line p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="font-mono text-[11px] font-semibold text-[#52525B] flex items-center gap-1.5">
-                      <CalendarClock className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+                    <div className="font-mono text-[11px] font-semibold text-ink-muted flex items-center gap-1.5">
+                      <CalendarClock className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
                       4. ADVANCE BOOKING NOTICE WINDOW (LEAD TIME)
                     </div>
-                    <p className="text-xs text-[#52525B] mt-0.5">
+                    <p className="text-xs text-ink-muted mt-0.5">
                       Block upcoming days automatically so you have time to confirm bookings and
                       prepare parts. Admin manual edits are never restricted.
                     </p>
@@ -1211,10 +1309,10 @@ export function AdminSiteEditor({
                           onClick={() =>
                             setDraft((prev) => ({ ...prev, bookingLeadDays: preset.days }))
                           }
-                          className={`min-h-[30px] px-2.5 rounded-[8px] border text-[11px] font-semibold transition-colors cursor-pointer ${
+                          className={`min-h-[30px] px-2.5 rounded-[8px] text-[11px] font-semibold transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[#121214] text-[#F4F4F0] border-[#121214]'
-                              : 'border-black/15 hover:bg-black/5 text-[#3F3F46]'
+                              ? 'os-glass-control-active text-ink'
+                              : 'os-glass-control text-ink-secondary hover:text-ink'
                           }`}
                         >
                           {preset.label}
@@ -1226,7 +1324,7 @@ export function AdminSiteEditor({
 
                 <div className="grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-4 items-center">
                   <div className="space-y-1">
-                    <label htmlFor="edit-booking-lead-days" className="block text-xs font-semibold">
+                    <label htmlFor="edit-booking-lead-days" className="block text-xs font-semibold text-ink">
                       Blocked Lead Window (0–{MAX_BOOKING_LEAD_DAYS} days)
                     </label>
                     <input
@@ -1240,19 +1338,19 @@ export function AdminSiteEditor({
                         const nextVal = normalizeBookingLeadDays(e.target.value, 0);
                         setDraft((prev) => ({ ...prev, bookingLeadDays: nextVal }));
                       }}
-                      className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F8F8F5] border border-black/15 text-sm font-mono tabular-nums"
+                      className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm font-mono tabular-nums"
                     />
                   </div>
 
-                  <div className="rounded-[12px] bg-[#F8F8F5] border border-black/10 px-4 py-3 text-xs text-[#3F3F46] leading-relaxed">
+                  <div className="rounded-[12px] surface-inset px-4 py-3 text-xs text-ink-secondary leading-relaxed">
                     {safeLeadDays === 0 ? (
                       <span>
-                        <strong className="text-[#121214]">Same-day booking enabled:</strong>{' '}
+                        <strong className="text-ink">Same-day booking enabled:</strong>{' '}
                         Customers can book starting today ({formatBookingDate(previewEarliestKey)}).
                       </span>
                     ) : (
                       <span>
-                        <strong className="text-[#121214]">
+                        <strong className="text-ink">
                           {safeLeadDays}-day no-booking window active:
                         </strong>{' '}
                         {safeLeadDays === 1
@@ -1261,7 +1359,7 @@ export function AdminSiteEditor({
                             ? 'Today and tomorrow are blocked.'
                             : `Today and the next ${safeLeadDays - 1} days are blocked.`}{' '}
                         Earliest calendar date customers can select:{' '}
-                        <strong className="text-[#121214]">
+                        <strong className="text-ink">
                           {formatBookingDate(previewEarliestKey)}
                         </strong>
                         .
@@ -1279,14 +1377,14 @@ export function AdminSiteEditor({
       {section === 'home' && (
         <div className="space-y-5">
           {/* Landing Page Hero Picture Manager */}
-          <div className="rounded-[16px] bg-white border border-black/10 p-5 space-y-4">
+          <div className="rounded-[16px] bg-surface-raised border border-line p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="font-mono text-[11px] font-semibold text-[#52525B] flex items-center gap-1.5">
-                  <ImageIcon className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+                <div className="font-mono text-[11px] font-semibold text-ink-muted flex items-center gap-1.5">
+                  <ImageIcon className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
                   LANDING PAGE HERO PICTURE
                 </div>
-                <p className="text-xs text-[#52525B] mt-0.5">
+                <p className="text-xs text-ink-muted mt-0.5">
                   Pick a photo directly from your server&apos;s assets folder, upload from your
                   device, paste any image link, or choose a built-in preset below.
                 </p>
@@ -1296,10 +1394,10 @@ export function AdminSiteEditor({
                   type="button"
                   onClick={() => setShowHeroServerAssets((prev) => !prev)}
                   aria-expanded={showHeroServerAssets}
-                  className={`min-h-[36px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border transition-colors ${
+                  className={`min-h-[36px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                     showHeroServerAssets
-                      ? 'bg-[#E8452C] border-[#E8452C] text-white'
-                      : 'bg-white border-black/15 hover:bg-black/5 text-[#121214]'
+                      ? 'os-cta-glow'
+                      : 'os-glass-control text-ink'
                   }`}
                 >
                   <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1316,7 +1414,7 @@ export function AdminSiteEditor({
                   type="button"
                   disabled={uploadingHeroImage}
                   onClick={() => heroFileInputRef.current?.click()}
-                  className="min-h-[36px] px-3.5 py-1.5 rounded-[10px] bg-[#121214] hover:bg-[#27272A] disabled:opacity-60 text-[#F4F4F0] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[36px] px-3.5 py-1.5 rounded-[10px] os-glass-control disabled:opacity-60 text-ink text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                   {uploadingHeroImage ? 'Uploading...' : 'Upload Photo'}
@@ -1327,7 +1425,7 @@ export function AdminSiteEditor({
                     onClick={() =>
                       handleSelectHeroPreset('preset:studio', DEFAULT_HERO_IMAGE_ALT)
                     }
-                    className="min-h-[36px] px-3 py-1.5 rounded-[10px] border border-black/15 hover:bg-black/5 text-xs font-semibold text-[#52525B] cursor-pointer"
+                    className="min-h-[36px] px-3 py-1.5 rounded-[10px] os-glass-control text-xs font-semibold text-ink-secondary cursor-pointer"
                   >
                     Use Default Photo
                   </button>
@@ -1340,8 +1438,8 @@ export function AdminSiteEditor({
                 role={heroImageFeedback.tone === 'error' ? 'alert' : 'status'}
                 className={`rounded-[10px] px-3.5 py-2 text-xs font-medium border ${
                   heroImageFeedback.tone === 'error'
-                    ? 'bg-[#E8452C]/10 border-[#E8452C]/35 text-[#991B1B]'
-                    : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    ? 'bg-accent/15 border-accent/40 text-accent-soft'
+                    : 'bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-200'
                 }`}
               >
                 {heroImageFeedback.message}
@@ -1402,7 +1500,7 @@ export function AdminSiteEditor({
 
             {/* Built-in Presets */}
             <div className="space-y-2">
-              <div className="font-mono text-[10px] font-semibold text-[#52525B]">
+              <div className="font-mono text-[10px] font-semibold text-ink-muted">
                 QUICK BUILT-IN PHOTO PRESETS
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1419,8 +1517,8 @@ export function AdminSiteEditor({
                       onClick={() => handleSelectHeroPreset(preset.id, preset.defaultAlt)}
                       className={`group rounded-[12px] overflow-hidden border text-left transition-colors cursor-pointer ${
                         isSelected
-                          ? 'border-[#E8452C] ring-2 ring-[#E8452C]/25 bg-[#FFF7F5]'
-                          : 'border-black/12 hover:border-black/30 bg-[#F8F8F5]'
+                          ? 'border-accent ring-2 ring-accent/25 bg-accent/10'
+                          : 'border-line hover:border-accent/50 surface-inset'
                       }`}
                     >
                       <div className="relative h-20 w-full bg-[#111114] overflow-hidden">
@@ -1431,16 +1529,16 @@ export function AdminSiteEditor({
                           className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform"
                         />
                         {isSelected && (
-                          <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#E8452C] text-white flex items-center justify-center">
+                          <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-accent text-white flex items-center justify-center">
                             <Check className="w-3 h-3" aria-hidden="true" />
                           </span>
                         )}
                       </div>
                       <div className="px-2.5 py-2">
-                        <div className="text-xs font-semibold text-[#121214] leading-tight">
+                        <div className="text-xs font-semibold text-ink leading-tight">
                           {preset.label}
                         </div>
-                        <div className="text-[11px] text-[#52525B] leading-tight mt-0.5">
+                        <div className="text-[11px] text-ink-muted leading-tight mt-0.5">
                           {preset.caption}
                         </div>
                       </div>
@@ -1455,9 +1553,9 @@ export function AdminSiteEditor({
               <div className="space-y-1">
                 <label
                   htmlFor="edit-hero-image-url"
-                  className="text-xs font-semibold inline-flex items-center gap-1.5"
+                  className="text-xs font-semibold inline-flex items-center gap-1.5 text-ink"
                 >
-                  <Link2 className="w-3.5 h-3.5 text-[#52525B]" aria-hidden="true" />
+                  <Link2 className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
                   Custom Image URL (Optional — leave blank for default)
                 </label>
                 <input
@@ -1472,11 +1570,11 @@ export function AdminSiteEditor({
                     }
                   }}
                   placeholder="https://example.com/my-scooter-photo.jpg or /assets/my-photo.jpg"
-                  className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F8F8F5] border border-black/15 text-xs font-mono"
+                  className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-xs font-mono"
                 />
               </div>
               <div className="space-y-1">
-                <label htmlFor="edit-hero-image-alt" className="text-xs font-semibold">
+                <label htmlFor="edit-hero-image-alt" className="text-xs font-semibold text-ink">
                   Image Description (Alt Text for SEO &amp; Accessibility)
                 </label>
                 <input
@@ -1486,7 +1584,7 @@ export function AdminSiteEditor({
                   value={draft.heroImageAlt}
                   onChange={(e) => setDraft({ ...draft, heroImageAlt: e.target.value })}
                   placeholder="Describe what appears in your landing page photo"
-                  className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F8F8F5] border border-black/15 text-xs"
+                  className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-xs"
                 />
               </div>
             </div>
@@ -1503,7 +1601,7 @@ export function AdminSiteEditor({
                 maxLength={80}
                 value={draft.heroEyebrow}
                 onChange={(e) => setDraft({ ...draft, heroEyebrow: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
             <div className="space-y-1">
@@ -1516,7 +1614,7 @@ export function AdminSiteEditor({
                 maxLength={80}
                 value={draft.studioKicker}
                 onChange={(e) => setDraft({ ...draft, studioKicker: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
           </div>
@@ -1531,7 +1629,7 @@ export function AdminSiteEditor({
               maxLength={160}
               value={draft.heroHeadline}
               onChange={(e) => setDraft({ ...draft, heroHeadline: e.target.value })}
-              className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
             />
           </div>
 
@@ -1545,7 +1643,7 @@ export function AdminSiteEditor({
               maxLength={360}
               value={draft.heroSubcopy}
               onChange={(e) => setDraft({ ...draft, heroSubcopy: e.target.value })}
-              className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              className="w-full p-3 rounded-[10px] input-inset text-sm"
             />
           </div>
 
@@ -1560,7 +1658,7 @@ export function AdminSiteEditor({
                 maxLength={50}
                 value={draft.heroPrimaryCta}
                 onChange={(e) => setDraft({ ...draft, heroPrimaryCta: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
             <div className="space-y-1">
@@ -1573,7 +1671,7 @@ export function AdminSiteEditor({
                 maxLength={50}
                 value={draft.heroSecondaryCta}
                 onChange={(e) => setDraft({ ...draft, heroSecondaryCta: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
           </div>
@@ -1588,22 +1686,22 @@ export function AdminSiteEditor({
               maxLength={160}
               value={draft.studioHeadline}
               onChange={(e) => setDraft({ ...draft, studioHeadline: e.target.value })}
-              className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
             />
           </div>
 
           {/* Editable 4 Launchpad Module Cards */}
-          <div className="space-y-3 pt-2 border-t border-black/10">
-            <div className="font-mono text-[11px] font-semibold text-[#52525B]">
+          <div className="space-y-3 pt-2 border-t border-line">
+            <div className="font-mono text-[11px] font-semibold text-ink-muted">
               HOME PAGE FEATURE MODULE CARDS (BOTTOM 4 CARDS)
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {HOME_CARD_LABELS.map((label, idx) => (
                 <div
                   key={label}
-                  className="rounded-[14px] bg-white border border-black/10 p-4 space-y-2.5"
+                  className="rounded-[14px] bg-surface-raised border border-line p-4 space-y-2.5"
                 >
-                  <div className="font-mono text-[11px] font-semibold text-[#52525B]">{label}</div>
+                  <div className="font-mono text-[11px] font-semibold text-ink-muted">{label}</div>
                   <input
                     type="text"
                     maxLength={60}
@@ -1611,7 +1709,7 @@ export function AdminSiteEditor({
                     value={draft.homeCardTitles[idx] ?? ''}
                     onChange={(e) => updateHomeCardField('homeCardTitles', idx, e.target.value)}
                     placeholder="Card Title"
-                    className="w-full min-h-[38px] px-3 rounded-[8px] bg-[#F8F8F5] border border-black/15 text-sm font-medium"
+                    className="w-full min-h-[38px] px-3 rounded-[8px] input-inset text-sm font-medium"
                   />
                   <textarea
                     rows={2}
@@ -1622,7 +1720,7 @@ export function AdminSiteEditor({
                       updateHomeCardField('homeCardDescriptions', idx, e.target.value)
                     }
                     placeholder="Card description"
-                    className="w-full p-2.5 rounded-[8px] bg-[#F8F8F5] border border-black/15 text-xs leading-relaxed"
+                    className="w-full p-2.5 rounded-[8px] input-inset text-xs leading-relaxed"
                   />
                   <input
                     type="text"
@@ -1631,7 +1729,7 @@ export function AdminSiteEditor({
                     value={draft.homeCardCtas[idx] ?? ''}
                     onChange={(e) => updateHomeCardField('homeCardCtas', idx, e.target.value)}
                     placeholder="Link CTA label"
-                    className="w-full min-h-[36px] px-3 rounded-[8px] bg-[#F8F8F5] border border-black/15 text-xs font-semibold"
+                    className="w-full min-h-[36px] px-3 rounded-[8px] input-inset text-xs font-semibold"
                   />
                 </div>
               ))}
@@ -1654,7 +1752,7 @@ export function AdminSiteEditor({
                 maxLength={100}
                 value={draft.pricingEyebrow}
                 onChange={(e) => setDraft({ ...draft, pricingEyebrow: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
             <div className="space-y-1">
@@ -1667,7 +1765,7 @@ export function AdminSiteEditor({
                 maxLength={140}
                 value={draft.pricingHeadline}
                 onChange={(e) => setDraft({ ...draft, pricingHeadline: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
           </div>
@@ -1682,7 +1780,7 @@ export function AdminSiteEditor({
               maxLength={360}
               value={draft.pricingIntro}
               onChange={(e) => setDraft({ ...draft, pricingIntro: e.target.value })}
-              className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              className="w-full p-3 rounded-[10px] input-inset text-sm"
             />
           </div>
 
@@ -1696,7 +1794,7 @@ export function AdminSiteEditor({
                 rows={7}
                 value={standupText}
                 onChange={(e) => setStandupText(e.target.value)}
-                className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-xs font-mono leading-relaxed"
+                className="w-full p-3 rounded-[10px] input-inset text-xs font-mono leading-relaxed"
               />
             </div>
 
@@ -1710,10 +1808,10 @@ export function AdminSiteEditor({
                   rows={4}
                   value={mobilityText}
                   onChange={(e) => setMobilityText(e.target.value)}
-                  className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-xs font-mono leading-relaxed"
+                  className="w-full p-3 rounded-[10px] input-inset text-xs font-mono leading-relaxed"
                 />
               </div>
-              <p className="text-xs text-[#52525B]">
+              <p className="text-xs text-ink-muted">
                 Edit individual service cards, prices, and packages directly in the{' '}
                 <strong>Pricing &amp; Service Catalog</strong> section right below this editor.
               </p>
@@ -1729,7 +1827,7 @@ export function AdminSiteEditor({
               rows={6}
               value={rulesText}
               onChange={(e) => setRulesText(e.target.value)}
-              className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-xs font-mono leading-relaxed"
+              className="w-full p-3 rounded-[10px] input-inset text-xs font-mono leading-relaxed"
             />
           </div>
         </div>
@@ -1739,20 +1837,20 @@ export function AdminSiteEditor({
       {section === 'reviews' && (
         <div className="space-y-4">
           {onOpenCodeSnippets && (
-            <div className="rounded-[14px] bg-white border border-black/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="rounded-[14px] bg-surface-raised border border-line p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5">
-                <div className="font-mono text-[11px] font-semibold text-[#52525B]">
+                <div className="font-mono text-[11px] font-semibold text-ink-muted">
                   LIVE GOOGLE REVIEWS EMBED SCRIPT
                 </div>
-                <p className="text-xs text-[#3F3F46] leading-relaxed">
+                <p className="text-xs text-ink-secondary leading-relaxed">
                   Swap your Trustindex reviews code snippet or add other widgets anytime in the{' '}
-                  <strong>Code Snippets</strong> tab.
+                  <strong className="text-ink">Code Snippets</strong> tab.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onOpenCodeSnippets}
-                className="min-h-[38px] px-3.5 py-2 rounded-[10px] bg-[#121214] hover:bg-[#27272A] text-[#F4F4F0] text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                className="min-h-[38px] px-3.5 py-2 rounded-[10px] os-glass-control text-ink text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
                 Edit Reviews Code Snippet
@@ -1771,7 +1869,7 @@ export function AdminSiteEditor({
                 maxLength={100}
                 value={draft.reviewsEyebrow}
                 onChange={(e) => setDraft({ ...draft, reviewsEyebrow: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
 
@@ -1785,7 +1883,7 @@ export function AdminSiteEditor({
                 maxLength={140}
                 value={draft.reviewsHeadline}
                 onChange={(e) => setDraft({ ...draft, reviewsHeadline: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
           </div>
@@ -1801,7 +1899,7 @@ export function AdminSiteEditor({
                 maxLength={80}
                 value={draft.reviewsWidgetKicker}
                 onChange={(e) => setDraft({ ...draft, reviewsWidgetKicker: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
             <div className="space-y-1">
@@ -1814,7 +1912,7 @@ export function AdminSiteEditor({
                 maxLength={120}
                 value={draft.reviewsWidgetHeading}
                 onChange={(e) => setDraft({ ...draft, reviewsWidgetHeading: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
           </div>
@@ -1830,7 +1928,7 @@ export function AdminSiteEditor({
                 maxLength={360}
                 value={draft.reviewsIntro}
                 onChange={(e) => setDraft({ ...draft, reviewsIntro: e.target.value })}
-                className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full p-3 rounded-[10px] input-inset text-sm"
               />
             </div>
 
@@ -1843,7 +1941,7 @@ export function AdminSiteEditor({
                   href="https://developers.google.com/maps/documentation/javascript/examples/places-placeid-finder?utm_campaign=gmp_mcp_codeassist_v1_aistudio"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[11px] font-semibold text-[#E8452C] hover:underline inline-flex items-center gap-1"
+                  className="text-[11px] font-semibold text-accent-soft hover:underline inline-flex items-center gap-1"
                 >
                   Find Place ID
                   <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -1855,7 +1953,7 @@ export function AdminSiteEditor({
                 value={draft.googlePlaceId}
                 onChange={(e) => setDraft({ ...draft, googlePlaceId: e.target.value })}
                 placeholder="Optional ChIJ... ID"
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm font-mono"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm font-mono"
               />
             </div>
           </div>
@@ -1869,7 +1967,7 @@ export function AdminSiteEditor({
               rows={6}
               value={brandsText}
               onChange={(e) => setBrandsText(e.target.value)}
-              className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-xs font-mono leading-relaxed"
+              className="w-full p-3 rounded-[10px] input-inset text-xs font-mono leading-relaxed"
             />
           </div>
         </div>
@@ -1878,24 +1976,24 @@ export function AdminSiteEditor({
       {/* SECTION 6: BOOKING PAGE COPY */}
       {section === 'booking' && (
         <div className="space-y-4">
-          <div className="rounded-[14px] bg-white border border-black/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-[14px] bg-surface-raised border border-line p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
-              <div className="font-mono text-[11px] font-semibold text-[#52525B]">
+              <div className="font-mono text-[11px] font-semibold text-ink-muted">
                 OPEN DAYS, ARRIVAL SLOTS &amp; BLACKOUT DATES
               </div>
-              <p className="text-xs text-[#3F3F46]">
-                Currently open <strong>{formatOperatingDaysSummary(draft.operatingDays)}</strong> ·{' '}
-                <strong>{draft.bookingTimeSlots.length}</strong> arrival slots ·{' '}
-                <strong>
+              <p className="text-xs text-ink-secondary">
+                Currently open <strong className="text-ink">{formatOperatingDaysSummary(draft.operatingDays)}</strong> ·{' '}
+                <strong className="text-ink">{draft.bookingTimeSlots.length}</strong> arrival slots ·{' '}
+                <strong className="text-ink">
                   {normalizeBookingLeadDays(draft.bookingLeadDays, DEFAULT_BOOKING_LEAD_DAYS)}d
                 </strong>{' '}
-                advance notice · <strong>{draft.blackoutDates.length}</strong> blackout dates.
+                advance notice · <strong className="text-ink">{draft.blackoutDates.length}</strong> blackout dates.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setSection('availability')}
-              className="min-h-[38px] px-3.5 py-2 rounded-[10px] bg-[#121214] hover:bg-[#27272A] text-[#F4F4F0] text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="min-h-[38px] px-3.5 py-2 rounded-[10px] os-glass-control text-ink text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
               <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
               Edit Slots &amp; Blackouts
@@ -1912,7 +2010,7 @@ export function AdminSiteEditor({
               maxLength={140}
               value={draft.bookingHeadline}
               onChange={(e) => setDraft({ ...draft, bookingHeadline: e.target.value })}
-              className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
             />
           </div>
 
@@ -1926,7 +2024,7 @@ export function AdminSiteEditor({
               maxLength={360}
               value={draft.bookingIntro}
               onChange={(e) => setDraft({ ...draft, bookingIntro: e.target.value })}
-              className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              className="w-full p-3 rounded-[10px] input-inset text-sm"
             />
           </div>
 
@@ -1941,7 +2039,7 @@ export function AdminSiteEditor({
                 maxLength={60}
                 value={draft.bookingSubmitLabel}
                 onChange={(e) => setDraft({ ...draft, bookingSubmitLabel: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
 
@@ -1955,7 +2053,7 @@ export function AdminSiteEditor({
                 maxLength={240}
                 value={draft.bookingNoUpfrontNote}
                 onChange={(e) => setDraft({ ...draft, bookingNoUpfrontNote: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
           </div>
@@ -1976,7 +2074,7 @@ export function AdminSiteEditor({
                 maxLength={60}
                 value={draft.policyEffectiveDate}
                 onChange={(e) => setDraft({ ...draft, policyEffectiveDate: e.target.value })}
-                className="w-full min-h-[40px] px-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>
 
@@ -1984,21 +2082,21 @@ export function AdminSiteEditor({
               <button
                 type="button"
                 onClick={() => onNavigate('/warranty')}
-                className="min-h-[36px] px-3 py-1.5 rounded-[10px] border border-black/15 text-xs font-semibold hover:bg-black/5 cursor-pointer"
+                className="min-h-[36px] px-3 py-1.5 rounded-[10px] os-glass-control text-ink text-xs font-semibold cursor-pointer"
               >
                 Open Warranty
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('/terms')}
-                className="min-h-[36px] px-3 py-1.5 rounded-[10px] border border-black/15 text-xs font-semibold hover:bg-black/5 cursor-pointer"
+                className="min-h-[36px] px-3 py-1.5 rounded-[10px] os-glass-control text-ink text-xs font-semibold cursor-pointer"
               >
                 Open Terms
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('/privacy')}
-                className="min-h-[36px] px-3 py-1.5 rounded-[10px] border border-black/15 text-xs font-semibold hover:bg-black/5 cursor-pointer"
+                className="min-h-[36px] px-3 py-1.5 rounded-[10px] os-glass-control text-ink text-xs font-semibold cursor-pointer"
               >
                 Open Privacy
               </button>
@@ -2015,7 +2113,7 @@ export function AdminSiteEditor({
               maxLength={600}
               value={draft.warrantyHighlightNote}
               onChange={(e) => setDraft({ ...draft, warrantyHighlightNote: e.target.value })}
-              className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              className="w-full p-3 rounded-[10px] input-inset text-sm"
             />
           </div>
 
@@ -2029,7 +2127,7 @@ export function AdminSiteEditor({
                 rows={4}
                 value={warrantyCoveredText}
                 onChange={(e) => setWarrantyCoveredText(e.target.value)}
-                className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-xs font-mono leading-relaxed"
+                className="w-full p-3 rounded-[10px] input-inset text-xs font-mono leading-relaxed"
               />
             </div>
 
@@ -2042,7 +2140,7 @@ export function AdminSiteEditor({
                 rows={4}
                 value={warrantyExcludedText}
                 onChange={(e) => setWarrantyExcludedText(e.target.value)}
-                className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-xs font-mono leading-relaxed"
+                className="w-full p-3 rounded-[10px] input-inset text-xs font-mono leading-relaxed"
               />
             </div>
           </div>
@@ -2058,7 +2156,7 @@ export function AdminSiteEditor({
                 maxLength={600}
                 value={draft.warrantyPartsNote}
                 onChange={(e) => setDraft({ ...draft, warrantyPartsNote: e.target.value })}
-                className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full p-3 rounded-[10px] input-inset text-sm"
               />
             </div>
 
@@ -2072,7 +2170,7 @@ export function AdminSiteEditor({
                 maxLength={600}
                 value={draft.warrantyBatteriesNote}
                 onChange={(e) => setDraft({ ...draft, warrantyBatteriesNote: e.target.value })}
-                className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full p-3 rounded-[10px] input-inset text-sm"
               />
             </div>
           </div>
@@ -2087,7 +2185,7 @@ export function AdminSiteEditor({
               maxLength={600}
               value={draft.termsScopeNote}
               onChange={(e) => setDraft({ ...draft, termsScopeNote: e.target.value })}
-              className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              className="w-full p-3 rounded-[10px] input-inset text-sm"
             />
           </div>
 
@@ -2101,7 +2199,7 @@ export function AdminSiteEditor({
               maxLength={600}
               value={draft.privacyIntroNote}
               onChange={(e) => setDraft({ ...draft, privacyIntroNote: e.target.value })}
-              className="w-full p-3 rounded-[10px] bg-white border border-black/15 text-sm"
+              className="w-full p-3 rounded-[10px] input-inset text-sm"
             />
           </div>
         </div>
@@ -2110,21 +2208,21 @@ export function AdminSiteEditor({
       {/* SECTION 8: AI ASSISTANT KNOWLEDGE */}
       {section === 'assistant' && (
         <div className="space-y-4">
-          <div className="rounded-[14px] bg-white border border-black/10 p-4 space-y-2">
-            <div className="font-mono text-[11px] font-semibold text-[#52525B] flex items-center gap-1.5">
-              <Bot className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+          <div className="rounded-[14px] bg-surface-raised border border-line p-4 space-y-2">
+            <div className="font-mono text-[11px] font-semibold text-ink-muted flex items-center gap-1.5">
+              <Bot className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
               AUTOMATIC LIVE SYNC TO CHAT &amp; VOICE ASSISTANT
             </div>
-            <p className="text-xs text-[#3F3F46] leading-relaxed">
+            <p className="text-xs text-ink-secondary leading-relaxed">
               Your AI chat and voice assistant automatically reads your live pricing catalog, hourly
-              rate (<strong>${draft.hourlyRate}/hr</strong>), warranty ({draft.warrantyDays} days),
-              open days (<strong>{formatOperatingDaysSummary(draft.operatingDays)}</strong>),
-              arrival slots (<strong>{draft.bookingTimeSlots.length}</strong>),{' '}
-              <strong>
+              rate (<strong className="text-ink">${draft.hourlyRate}/hr</strong>), warranty ({draft.warrantyDays} days),
+              open days (<strong className="text-ink">{formatOperatingDaysSummary(draft.operatingDays)}</strong>),
+              arrival slots (<strong className="text-ink">{draft.bookingTimeSlots.length}</strong>),{' '}
+              <strong className="text-ink">
                 {normalizeBookingLeadDays(draft.bookingLeadDays, DEFAULT_BOOKING_LEAD_DAYS)}-day
               </strong>{' '}
               advance notice window, and upcoming blackout dates (
-              <strong>{draft.blackoutDates.filter((d) => d >= todayDateKey).length}</strong>).
+              <strong className="text-ink">{draft.blackoutDates.filter((d) => d >= todayDateKey).length}</strong>).
             </p>
           </div>
 
@@ -2140,9 +2238,9 @@ export function AdminSiteEditor({
               value={draft.aiCustomInstructions}
               onChange={(e) => setDraft({ ...draft, aiCustomInstructions: e.target.value })}
               placeholder="Example: We currently have Segway Max G2 10x2.5 tubeless tires in stock for same-visit swaps. We do not repair gas mopeds or e-bikes. For parking garages without clearance, we meet riders on the street level."
-              className="w-full p-3.5 rounded-[10px] bg-white border border-black/15 text-sm leading-relaxed"
+              className="w-full p-3.5 rounded-[10px] input-inset text-sm leading-relaxed"
             />
-            <div className="flex items-center justify-between text-[11px] font-mono text-[#71717A]">
+            <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted">
               <span>Applies to both Text Chat and Live Voice conversations immediately on publish.</span>
               <span className="tabular-nums">{draft.aiCustomInstructions.length}/1500</span>
             </div>

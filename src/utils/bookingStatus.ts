@@ -43,9 +43,10 @@ export const BOOKING_STATUS_META: Record<BookingStatus, BookingStatusMeta> = {
     headline: 'Booking Request Pending',
     description: 'Request received — awaiting mechanic confirmation of parts and arrival window.',
     analyticsColor: '#E8452C',
-    dotColorClass: 'bg-[#E8452C]',
-    textColorClass: 'text-[#E8452C]',
-    calendarChipClass: 'bg-[#E8452C]/20 text-[#FCA5A5] border-[#E8452C]/40',
+    dotColorClass: 'bg-[#D93829] dark:bg-[#E8452C]',
+    textColorClass: 'text-[#B92B1D] dark:text-[#FF7A68]',
+    calendarChipClass:
+      'bg-[#E8452C]/15 text-[#991B1B] dark:text-[#FCA5A5] border-[#E8452C]/40',
   },
   contacted: {
     value: 'contacted',
@@ -55,9 +56,10 @@ export const BOOKING_STATUS_META: Record<BookingStatus, BookingStatusMeta> = {
     description:
       'Mechanic has reached out to confirm scooter details, parts availability, or arrival timing.',
     analyticsColor: '#38BDF8',
-    dotColorClass: 'bg-sky-400',
-    textColorClass: 'text-sky-400',
-    calendarChipClass: 'bg-sky-500/18 text-sky-300 border-sky-400/40',
+    dotColorClass: 'bg-sky-600 dark:bg-sky-400',
+    textColorClass: 'text-sky-800 dark:text-sky-400',
+    calendarChipClass:
+      'bg-sky-500/15 text-sky-900 dark:text-sky-300 border-sky-500/35',
   },
   confirmed: {
     value: 'confirmed',
@@ -66,9 +68,10 @@ export const BOOKING_STATUS_META: Record<BookingStatus, BookingStatusMeta> = {
     headline: 'Booking Confirmed',
     description: 'Appointment confirmed and scheduled on the mobile dispatch calendar.',
     analyticsColor: '#4A82E8',
-    dotColorClass: 'bg-emerald-400',
-    textColorClass: 'text-emerald-400',
-    calendarChipClass: 'bg-emerald-500/18 text-emerald-300 border-emerald-500/35',
+    dotColorClass: 'bg-emerald-600 dark:bg-emerald-400',
+    textColorClass: 'text-emerald-800 dark:text-emerald-400',
+    calendarChipClass:
+      'bg-emerald-500/15 text-emerald-900 dark:text-emerald-300 border-emerald-500/35',
   },
   ongoing: {
     value: 'ongoing',
@@ -77,9 +80,10 @@ export const BOOKING_STATUS_META: Record<BookingStatus, BookingStatusMeta> = {
     headline: 'Repair Ongoing',
     description: 'Active repair in progress, awaiting parts, or scheduled for multi-visit follow-up.',
     analyticsColor: '#F59E0B',
-    dotColorClass: 'bg-amber-400',
-    textColorClass: 'text-amber-400',
-    calendarChipClass: 'bg-amber-500/20 text-amber-200 border-amber-400/45',
+    dotColorClass: 'bg-amber-600 dark:bg-amber-400',
+    textColorClass: 'text-amber-800 dark:text-amber-400',
+    calendarChipClass:
+      'bg-amber-500/18 text-amber-900 dark:text-amber-200 border-amber-500/40',
   },
   needs_reschedule: {
     value: 'needs_reschedule',
@@ -89,9 +93,10 @@ export const BOOKING_STATUS_META: Record<BookingStatus, BookingStatusMeta> = {
     description:
       'Missed appointment — apology sent asking if you would like to pick a new time or cancel.',
     analyticsColor: '#F43F5E',
-    dotColorClass: 'bg-rose-400',
-    textColorClass: 'text-rose-400',
-    calendarChipClass: 'bg-rose-500/18 text-rose-300 border-rose-400/45',
+    dotColorClass: 'bg-rose-600 dark:bg-rose-400',
+    textColorClass: 'text-rose-800 dark:text-rose-400',
+    calendarChipClass:
+      'bg-rose-500/15 text-rose-900 dark:text-rose-300 border-rose-500/40',
   },
   completed: {
     value: 'completed',
@@ -100,9 +105,9 @@ export const BOOKING_STATUS_META: Record<BookingStatus, BookingStatusMeta> = {
     headline: 'Repair Completed',
     description: 'Work finished, safety-checked, and closed under workmanship warranty.',
     analyticsColor: '#22C55E',
-    dotColorClass: 'bg-emerald-500',
-    textColorClass: 'text-[#A1A1AA]',
-    calendarChipClass: 'bg-white/8 text-[#A1A1AA] border-white/10',
+    dotColorClass: 'bg-emerald-600 dark:bg-emerald-500',
+    textColorClass: 'text-ink-secondary',
+    calendarChipClass: 'bg-surface-inset text-ink-secondary border-line',
   },
   cancelled: {
     value: 'cancelled',
@@ -111,9 +116,9 @@ export const BOOKING_STATUS_META: Record<BookingStatus, BookingStatusMeta> = {
     headline: 'Booking Cancelled',
     description: 'This booking request was cancelled.',
     analyticsColor: '#71717A',
-    dotColorClass: 'bg-[#52525B]',
-    textColorClass: 'text-[#71717A]',
-    calendarChipClass: 'bg-white/5 text-[#71717A] border-white/10 line-through',
+    dotColorClass: 'bg-slate-500 dark:bg-[#52525B]',
+    textColorClass: 'text-ink-muted',
+    calendarChipClass: 'bg-surface-inset/70 text-ink-muted border-line line-through',
   },
 };
 

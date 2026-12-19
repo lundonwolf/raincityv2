@@ -35,7 +35,7 @@ function renderFormattedMessage(text: string) {
   return segments.map((segment, index) => {
     if (segment.startsWith('**') && segment.endsWith('**') && segment.length > 4) {
       return (
-        <strong key={index} className="font-semibold text-[#F4F4F0]">
+        <strong key={index} className="font-semibold text-ink">
           {segment.slice(2, -2)}
         </strong>
       );
@@ -180,23 +180,23 @@ export function AssistantWidget({
 
   return (
     <>
-      {/* Floating Frosted Glass Launcher */}
+      {/* Floating Architectural Launcher */}
       {!open && (
         <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40">
           <button
             type="button"
             onClick={() => setOpen(true)}
             aria-label="Open Rain City Scooter Mechanic Assistant"
-            className="os-glass-bar hover:border-white/25 min-h-[48px] pl-3.5 pr-4 sm:pl-4 sm:pr-5 py-2 rounded-[18px] text-[#F4F8FF] inline-flex items-center gap-3 transition-all cursor-pointer"
+            className="os-glass hover:border-line-strong min-h-[48px] pl-3.5 pr-4 sm:pl-4 sm:pr-5 py-2 rounded-[11px] text-ink inline-flex items-center gap-3 transition-all cursor-pointer"
           >
-            <span className="os-cta-glow relative flex items-center justify-center w-8 h-8 rounded-[10px] text-white shrink-0">
+            <span className="os-cta-glow relative flex items-center justify-center w-8 h-8 rounded-[7px] text-white shrink-0">
               <Wrench className="w-4 h-4" aria-hidden="true" />
             </span>
             <span className="text-left leading-tight">
-              <span className="block text-xs font-medium text-[#F4F8FF]">
+              <span className="block text-xs font-semibold text-ink">
                 Ask Mechanic
               </span>
-              <span className="block font-mono text-[10px] text-[#94A3B8]">
+              <span className="block font-mono text-[10px] text-ink-muted">
                 Chat &amp; Live Voice
               </span>
             </span>
@@ -211,20 +211,20 @@ export function AssistantWidget({
           aria-modal="false"
           aria-label="Rain City Scooter Mechanic Assistant"
           data-testid="assistant-drawer"
-          className="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-50 w-[min(430px,calc(100vw-1.5rem))] h-[min(660px,calc(100dvh-2rem))] rounded-[22px] bg-[#0E0E11] border border-white/15 shadow-2xl shadow-black/80 flex flex-col overflow-hidden"
+          className="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-50 w-[min(430px,calc(100vw-1.5rem))] h-[min(660px,calc(100dvh-2rem))] rounded-[14px] os-glass text-ink flex flex-col overflow-hidden"
         >
           {/* Console Header */}
-          <div className="px-4 py-3.5 bg-[#141418] border-b border-white/10 space-y-3 shrink-0">
+          <div className="px-4 py-3.5 surface-inset border-b border-line space-y-3 shrink-0">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-8 h-8 rounded-[10px] bg-accent text-white flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-[7px] bg-accent text-white flex items-center justify-center shrink-0">
                   <Wrench className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-sm font-semibold text-[#F4F4F0] truncate">
+                  <h2 className="text-sm font-semibold text-ink truncate">
                     {settings.businessName} Assistant
                   </h2>
-                  <p className="font-mono text-[10px] text-[#A1A1AA] truncate">
+                  <p className="font-mono text-[10px] text-ink-muted truncate">
                     Repair advice · Pricing · Live Voice
                   </p>
                 </div>
@@ -234,7 +234,7 @@ export function AssistantWidget({
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close assistant"
-                className="w-9 h-9 rounded-[10px] border border-white/12 hover:bg-white/10 text-[#A1A1AA] hover:text-[#F4F4F0] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="os-glass-control w-9 h-9 rounded-[10px] text-ink-muted hover:text-ink flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -244,7 +244,7 @@ export function AssistantWidget({
             <div
               role="tablist"
               aria-label="Assistant mode"
-              className="grid grid-cols-2 gap-1 p-1 rounded-[12px] bg-[#09090B] border border-white/10"
+              className="grid grid-cols-2 gap-1 p-1 rounded-[12px] surface-well"
             >
               <button
                 type="button"
@@ -253,8 +253,8 @@ export function AssistantWidget({
                 onClick={() => setMode('chat')}
                 className={`min-h-[36px] px-3 py-1.5 rounded-[9px] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   mode === 'chat'
-                    ? 'bg-[#F4F4F0] text-[#121214]'
-                    : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+                    ? 'bg-surface-card text-ink shadow-xs'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
@@ -267,8 +267,8 @@ export function AssistantWidget({
                 onClick={() => setMode('voice')}
                 className={`min-h-[36px] px-3 py-1.5 rounded-[9px] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   mode === 'voice'
-                    ? 'bg-[#F4F4F0] text-[#121214]'
-                    : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+                    ? 'bg-surface-card text-ink shadow-xs'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 <AudioLines className="w-3.5 h-3.5" aria-hidden="true" />
@@ -281,7 +281,7 @@ export function AssistantWidget({
           {mode === 'chat' && (
             <div className="flex-1 flex flex-col min-h-0">
               {/* Model Tier Bar + Reset Thread */}
-              <div className="px-4 py-2.5 bg-[#121216] border-b border-white/8 flex items-center justify-between gap-2 shrink-0">
+              <div className="px-4 py-2.5 bg-surface-card/80 border-b border-line flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-1.5">
                   {CHAT_MODEL_OPTIONS.map((opt) => {
                     const active = selectedModel === opt.id;
@@ -294,8 +294,8 @@ export function AssistantWidget({
                         aria-pressed={active}
                         className={`min-h-[30px] px-2.5 py-1 rounded-[8px] text-[11px] font-medium transition-colors cursor-pointer ${
                           active
-                            ? 'bg-white/14 text-[#F4F4F0] border border-white/20'
-                            : 'text-[#A1A1AA] hover:text-[#F4F4F0] border border-transparent'
+                            ? 'surface-inset text-ink font-semibold'
+                            : 'text-ink-muted hover:text-ink border border-transparent'
                         }`}
                       >
                         {opt.label}
@@ -309,7 +309,7 @@ export function AssistantWidget({
                     type="button"
                     onClick={handleClearThread}
                     aria-label="Clear chat history"
-                    className="min-h-[30px] px-2 py-1 rounded-[8px] text-[11px] text-[#A1A1AA] hover:text-[#F4F4F0] hover:bg-white/8 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                    className="min-h-[30px] px-2 py-1 rounded-[8px] text-[11px] text-ink-muted hover:text-ink hover:bg-surface-inset inline-flex items-center gap-1 transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" aria-hidden="true" />
                     Clear
@@ -327,18 +327,18 @@ export function AssistantWidget({
               >
                 {messages.length === 0 ? (
                   <div className="space-y-4">
-                    <div className="rounded-[16px] bg-[#15151A] border border-white/10 p-4 space-y-1.5">
-                      <div className="font-mono text-[10px] text-[#A1A1AA] uppercase tracking-wider">
+                    <div className="rounded-[16px] surface-inset p-4 space-y-1.5">
+                      <div className="font-mono text-[10px] text-ink-muted uppercase tracking-wider">
                         Rain City Scooter · Repair Advisor
                       </div>
-                      <p className="text-xs text-[#E4E4E7] leading-relaxed">
+                      <p className="text-xs text-ink-secondary leading-relaxed">
                         Ask about flat tires, brake adjustments, error codes, labor pricing, or
                         which service package fits your scooter.
                       </p>
                     </div>
 
                     <div className="space-y-2">
-                      <p className="font-mono text-[10px] text-[#71717A] uppercase tracking-wider px-0.5">
+                      <p className="font-mono text-[10px] text-ink-muted uppercase tracking-wider px-0.5">
                         Common questions
                       </p>
                       <div className="space-y-2">
@@ -347,7 +347,7 @@ export function AssistantWidget({
                             key={prompt}
                             type="button"
                             onClick={() => void sendUserMessage(prompt)}
-                            className="w-full text-left rounded-[12px] bg-[#141418] hover:bg-[#1C1C22] border border-white/10 hover:border-accent/50 px-3.5 py-2.5 text-xs text-[#E4E4E7] leading-snug transition-colors cursor-pointer"
+                            className="w-full text-left rounded-[12px] bg-surface-card hover:bg-surface-inset border border-line hover:border-accent/45 px-3.5 py-2.5 text-xs text-ink-secondary hover:text-ink leading-snug transition-colors cursor-pointer shadow-xs"
                           >
                             {prompt}
                           </button>
@@ -364,18 +364,18 @@ export function AssistantWidget({
                         key={msg.id}
                         className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
                       >
-                        <span className="font-mono text-[10px] text-[#71717A] mb-1 uppercase">
+                        <span className="font-mono text-[10px] text-ink-muted mb-1 uppercase">
                           {isUser ? 'You' : 'Rain City Mechanic'}
                         </span>
                         <div
                           className={`max-w-[90%] rounded-[15px] px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap break-words ${
                             isUser
                               ? 'bg-accent text-white'
-                              : 'bg-[#17171C] border border-white/10 text-[#E4E4E7]'
+                              : 'surface-inset text-ink-secondary'
                           }`}
                         >
                           {isEmptyStreaming ? (
-                            <span className="inline-flex items-center gap-1.5 text-[#A1A1AA]">
+                            <span className="inline-flex items-center gap-1.5 text-ink-muted">
                               <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
                               Thinking…
                             </span>
@@ -393,10 +393,10 @@ export function AssistantWidget({
                 {chatError && (
                   <div
                     role="alert"
-                    className="rounded-[12px] bg-[#E8452C]/15 border border-[#E8452C]/40 px-3.5 py-2.5 flex items-start gap-2 text-xs text-[#FCA5A5]"
+                    className="rounded-[12px] bg-rose-500/12 border border-rose-500/35 px-3.5 py-2.5 flex items-start gap-2 text-xs text-rose-800 dark:text-rose-200"
                   >
                     <AlertCircle
-                      className="w-4 h-4 shrink-0 mt-0.5 text-[#E8452C]"
+                      className="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400"
                       aria-hidden="true"
                     />
                     <span className="leading-relaxed">{chatError}</span>
@@ -407,7 +407,7 @@ export function AssistantWidget({
               </div>
 
               {/* Message Composer + Book Repair Shortcut */}
-              <div className="p-3.5 border-t border-white/10 bg-[#121216] space-y-2.5 shrink-0">
+              <div className="p-3.5 border-t border-line surface-inset space-y-2.5 shrink-0">
                 <form onSubmit={handleFormSubmit} className="flex items-end gap-2">
                   <label htmlFor="assistant-chat-input" className="sr-only">
                     Ask a scooter repair question
@@ -421,14 +421,14 @@ export function AssistantWidget({
                     onChange={(e) => setDraft(e.target.value)}
                     onKeyDown={handleTextareaKeyDown}
                     placeholder="Ask about a repair, error code, or price…"
-                    className="flex-1 resize-none rounded-[12px] bg-[#09090B] border border-white/15 focus:border-accent focus:outline-none px-3 py-2 text-xs text-[#F4F4F0] placeholder:text-[#71717A] leading-relaxed"
+                    className="flex-1 resize-none rounded-[12px] input-inset px-3 py-2 text-xs leading-relaxed"
                   />
                   {streaming ? (
                     <button
                       type="button"
                       onClick={handleStopStreaming}
                       aria-label="Stop response"
-                      className="h-10 w-10 rounded-[12px] bg-[#27272A] hover:bg-[#3F3F46] text-[#F4F4F0] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                      className="os-glass-control h-10 w-10 rounded-[12px] text-ink flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                     >
                       <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                     </button>
@@ -444,12 +444,12 @@ export function AssistantWidget({
                   )}
                 </form>
 
-                <div className="flex items-center justify-between gap-2 text-[11px] text-[#A1A1AA]">
+                <div className="flex items-center justify-between gap-2 text-[11px] text-ink-muted">
                   <span>Enter to send · Shift+Enter for new line</span>
                   <button
                     type="button"
                     onClick={handleNavigateBook}
-                    className="font-semibold text-[#F4F4F0] hover:text-accent-soft inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                    className="font-semibold text-ink hover:text-accent-soft inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     Book Repair
                     <ArrowRight className="w-3 h-3" aria-hidden="true" />
@@ -459,7 +459,7 @@ export function AssistantWidget({
             </div>
           )}
 
-          {/* MODE 2: REAL-TIME GEMINI 3.8 LIVE VOICE CONVERSATION */}
+          {/* MODE 2: REAL-TIME GEMINI LIVE VOICE CONVERSATION */}
           {mode === 'voice' && (
             <LiveVoicePanel onNavigateBook={handleNavigateBook} />
           )}

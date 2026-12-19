@@ -65,6 +65,7 @@ import {
   shouldClearConfirmedBookingFromLiveList,
   shouldClearConfirmedBookingOnDelete,
 } from '../utils/bookingSync';
+import { isLightThemePaletteId } from '../utils/themePalettes';
 import type { ConfirmedBooking } from './BookingConsole';
 import { BookingMessagesPanel } from './BookingMessagesPanel';
 
@@ -88,6 +89,7 @@ export function CustomerAccountPortal({
   onClearConfirmedBooking,
   onNavigate,
 }: CustomerAccountPortalProps) {
+  const isLightTheme = isLightThemePaletteId(settings.colorPalette);
   const [user, setUser] = useState<User | null>(null);
   const [emailVerified, setEmailVerified] = useState(false);
   const [authReady, setAuthReady] = useState(false);
@@ -451,7 +453,7 @@ export function CustomerAccountPortal({
       <section className="py-20">
         <div className="max-w-md mx-auto px-5 text-center space-y-3">
           <Loader2 className="w-6 h-6 animate-spin text-accent mx-auto" aria-hidden="true" />
-          <p className="font-mono text-xs text-[#A1A1AA]">
+          <p className="font-mono text-xs text-ink-muted">
             {redirectingToAdmin ? 'OPENING ADMIN CONSOLE...' : 'LOADING RIDER ACCOUNT...'}
           </p>
         </div>
@@ -463,32 +465,32 @@ export function CustomerAccountPortal({
     return (
       <section aria-labelledby="account-signin-heading" className="py-12 sm:py-20">
         <div className="max-w-xl mx-auto px-5">
-          <div className="scooter-bezel scooter-bezel-crimson rounded-[24px] text-[#EEF4FF] p-6 sm:p-9 space-y-6">
+          <div className="scooter-bezel scooter-bezel-crimson rounded-[24px] text-ink p-6 sm:p-9 space-y-6">
             <div className="space-y-2">
-              <div className="font-mono text-xs text-[#94A3B8]">
+              <div className="font-mono text-xs text-ink-muted">
                 RIDER ACCOUNT · UPDATES &amp; DIRECT MESSAGING
               </div>
-              <h1 id="account-signin-heading" className="text-3xl font-semibold tracking-tight text-white">
+              <h1 id="account-signin-heading" className="text-3xl font-semibold tracking-tight text-ink">
                 Track your scooter repairs &amp; message your mechanic.
               </h1>
-              <p className="text-sm text-[#CBD5E1] leading-relaxed">
-                Create an account or sign in with <strong className="text-white">any email address</strong> (iCloud,
+              <p className="text-sm text-ink-secondary leading-relaxed">
+                Create an account or sign in with <strong className="text-ink">any email address</strong> (iCloud,
                 Outlook, Yahoo, Gmail, or work email) matching your booking to view live repair
                 status and message {settings.businessName}.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs text-[#CBD5E1]">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs text-ink-secondary">
               <div className="lcd-screen rounded-[12px] p-3 space-y-1">
-                <div className="font-mono font-semibold text-[#EEF4FF]">01 · LIVE STATUS</div>
+                <div className="font-mono font-semibold text-ink">01 · LIVE STATUS</div>
                 <p>Track pending, confirmed, ongoing, and completed repair stages live.</p>
               </div>
               <div className="lcd-screen rounded-[12px] p-3 space-y-1">
-                <div className="font-mono font-semibold text-[#EEF4FF]">02 · DIRECT CHAT</div>
+                <div className="font-mono font-semibold text-ink">02 · DIRECT CHAT</div>
                 <p>Share gate codes, parking notes, or questions directly with the shop.</p>
               </div>
               <div className="lcd-screen rounded-[12px] p-3 space-y-1">
-                <div className="font-mono font-semibold text-[#EEF4FF]">03 · SAVED SCOOTER</div>
+                <div className="font-mono font-semibold text-ink">03 · SAVED SCOOTER</div>
                 <p>Save your phone, address, and scooter model for faster booking.</p>
               </div>
             </div>
@@ -497,7 +499,7 @@ export function CustomerAccountPortal({
               <div
                 role="tablist"
                 aria-label="Account authentication mode"
-                className="grid grid-cols-2 gap-1 p-1 rounded-[12px] bg-[#060911] border border-[#E2EEFF]/12"
+                className="grid grid-cols-2 gap-1 p-1 rounded-[12px] surface-inset"
               >
                 <button
                   type="button"
@@ -506,8 +508,8 @@ export function CustomerAccountPortal({
                   onClick={() => switchAuthMode('signin')}
                   className={`min-h-[40px] rounded-[9px] text-xs font-semibold transition-colors cursor-pointer ${
                     authMode === 'signin'
-                      ? 'bg-accent text-white'
-                      : 'text-[#94A3B8] hover:text-[#EEF4FF]'
+                      ? 'bg-accent text-white shadow-xs'
+                      : 'text-ink-muted hover:text-ink'
                   }`}
                 >
                   Sign In
@@ -519,23 +521,23 @@ export function CustomerAccountPortal({
                   onClick={() => switchAuthMode('signup')}
                   className={`min-h-[40px] rounded-[9px] text-xs font-semibold transition-colors cursor-pointer ${
                     authMode === 'signup'
-                      ? 'bg-accent text-white'
-                      : 'text-[#94A3B8] hover:text-[#EEF4FF]'
+                      ? 'bg-accent text-white shadow-xs'
+                      : 'text-ink-muted hover:text-ink'
                   }`}
                 >
                   Create Account
                 </button>
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-2 border-b border-[#E2EEFF]/12 pb-3">
+              <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
                 <div>
-                  <div className="font-mono text-[11px] text-[#94A3B8]">PASSWORD RECOVERY</div>
-                  <h2 className="text-base font-semibold text-white">Reset your password</h2>
+                  <div className="font-mono text-[11px] text-ink-muted">PASSWORD RECOVERY</div>
+                  <h2 className="text-base font-semibold text-ink">Reset your password</h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => switchAuthMode('signin')}
-                  className="text-xs font-semibold text-[#94A3B8] hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-ink-muted hover:text-ink inline-flex items-center gap-1 cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                   Back to Sign In
@@ -555,7 +557,7 @@ export function CustomerAccountPortal({
             {authNotice && (
               <p
                 role="status"
-                className="rounded-[10px] bg-emerald-500/15 border border-emerald-400/35 px-4 py-3 text-xs font-medium text-emerald-200"
+                className="rounded-[10px] bg-emerald-500/15 border border-emerald-500/35 px-4 py-3 text-xs font-medium text-emerald-800 dark:text-emerald-200"
               >
                 {authNotice}
               </p>
@@ -564,7 +566,7 @@ export function CustomerAccountPortal({
             <form onSubmit={handleEmailAuthSubmit} noValidate className="space-y-3.5">
               {authMode === 'signup' && (
                 <div className="space-y-1">
-                  <label htmlFor="auth-name" className="block text-xs font-semibold text-[#CBD5E1]">
+                  <label htmlFor="auth-name" className="block text-xs font-semibold text-ink-secondary">
                     Full Name
                   </label>
                   <input
@@ -575,10 +577,10 @@ export function CustomerAccountPortal({
                     onChange={(e) => setAuthName(e.target.value)}
                     placeholder="Alex Rivera"
                     aria-invalid={Boolean(fieldErrors.fullName)}
-                    className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none text-sm text-[#EEF4FF] placeholder:text-[#64748B]"
+                    className="w-full min-h-[44px] px-3.5 rounded-[10px] input-inset text-sm"
                   />
                   {fieldErrors.fullName && (
-                    <p role="alert" className="text-xs font-medium text-[#FF8573]">
+                    <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-400">
                       {fieldErrors.fullName}
                     </p>
                   )}
@@ -586,7 +588,7 @@ export function CustomerAccountPortal({
               )}
 
               <div className="space-y-1">
-                <label htmlFor="auth-email" className="block text-xs font-semibold text-[#CBD5E1]">
+                <label htmlFor="auth-email" className="block text-xs font-semibold text-ink-secondary">
                   Email Address
                 </label>
                 <input
@@ -597,10 +599,10 @@ export function CustomerAccountPortal({
                   onChange={(e) => setAuthEmail(e.target.value)}
                   placeholder="you@example.com"
                   aria-invalid={Boolean(fieldErrors.email)}
-                  className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none text-sm text-[#EEF4FF] placeholder:text-[#64748B]"
+                  className="w-full min-h-[44px] px-3.5 rounded-[10px] input-inset text-sm"
                 />
                 {fieldErrors.email && (
-                  <p role="alert" className="text-xs font-medium text-[#FF8573]">
+                  <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-400">
                     {fieldErrors.email}
                   </p>
                 )}
@@ -611,7 +613,7 @@ export function CustomerAccountPortal({
                   <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="auth-password"
-                      className="block text-xs font-semibold text-[#CBD5E1]"
+                      className="block text-xs font-semibold text-ink-secondary"
                     >
                       Password
                     </label>
@@ -636,13 +638,13 @@ export function CustomerAccountPortal({
                         authMode === 'signup' ? 'At least 6 characters' : 'Enter your password'
                       }
                       aria-invalid={Boolean(fieldErrors.password)}
-                      className="w-full min-h-[44px] pl-3.5 pr-11 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none text-sm text-[#EEF4FF] placeholder:text-[#64748B]"
+                      className="w-full min-h-[44px] pl-3.5 pr-11 rounded-[10px] input-inset text-sm"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-[8px] text-[#94A3B8] hover:text-white inline-flex items-center justify-center cursor-pointer"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-[8px] text-ink-muted hover:text-ink inline-flex items-center justify-center cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -652,7 +654,7 @@ export function CustomerAccountPortal({
                     </button>
                   </div>
                   {fieldErrors.password && (
-                    <p role="alert" className="text-xs font-medium text-[#FF8573]">
+                    <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-400">
                       {fieldErrors.password}
                     </p>
                   )}
@@ -663,7 +665,7 @@ export function CustomerAccountPortal({
                 <div className="space-y-1">
                   <label
                     htmlFor="auth-confirm-password"
-                    className="block text-xs font-semibold text-[#CBD5E1]"
+                    className="block text-xs font-semibold text-ink-secondary"
                   >
                     Confirm Password
                   </label>
@@ -675,10 +677,10 @@ export function CustomerAccountPortal({
                     onChange={(e) => setAuthConfirmPassword(e.target.value)}
                     placeholder="Re-enter your password"
                     aria-invalid={Boolean(fieldErrors.confirmPassword)}
-                    className="w-full min-h-[44px] px-3.5 rounded-[10px] bg-[#060911] border border-[#E2EEFF]/16 focus:border-accent focus:outline-none text-sm text-[#EEF4FF] placeholder:text-[#64748B]"
+                    className="w-full min-h-[44px] px-3.5 rounded-[10px] input-inset text-sm"
                   />
                   {fieldErrors.confirmPassword && (
-                    <p role="alert" className="text-xs font-medium text-[#FF8573]">
+                    <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-400">
                       {fieldErrors.confirmPassword}
                     </p>
                   )}
@@ -688,7 +690,7 @@ export function CustomerAccountPortal({
               <button
                 type="submit"
                 disabled={signingIn}
-                className="w-full min-h-[46px] px-6 py-2.5 rounded-[12px] bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(var(--cockpit-accent-rgb),0.3)] transition-colors cursor-pointer"
+                className="os-cta-glow w-full min-h-[46px] px-6 py-2.5 rounded-[12px] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 {signingIn && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
                 {authMode === 'signup'
@@ -702,11 +704,11 @@ export function CustomerAccountPortal({
             {authMode !== 'reset' && (
               <>
                 <div className="relative flex items-center justify-center">
-                  <div className="w-full border-t border-[#E2EEFF]/12" aria-hidden="true" />
-                  <span className="bg-[#0E1219] px-3 font-mono text-[11px] text-[#64748B] whitespace-nowrap">
+                  <div className="w-full border-t border-line" aria-hidden="true" />
+                  <span className="px-3 font-mono text-[11px] text-ink-muted whitespace-nowrap">
                     OR CONTINUE WITH
                   </span>
-                  <div className="w-full border-t border-[#E2EEFF]/12" aria-hidden="true" />
+                  <div className="w-full border-t border-line" aria-hidden="true" />
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
@@ -714,14 +716,14 @@ export function CustomerAccountPortal({
                     type="button"
                     onClick={handleGoogleSignIn}
                     disabled={signingIn}
-                    className="hw-key flex-1 min-h-[44px] px-5 py-2.5 rounded-[12px] disabled:opacity-60 text-sm font-semibold text-[#EEF4FF] inline-flex items-center justify-center gap-2 cursor-pointer"
+                    className="hw-key flex-1 min-h-[44px] px-5 py-2.5 rounded-[12px] disabled:opacity-60 text-sm font-semibold text-ink inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
                     Continue with Google
                   </button>
                   <button
                     type="button"
                     onClick={() => onNavigate('/book')}
-                    className="min-h-[44px] px-4 py-2.5 rounded-[12px] border border-[#E2EEFF]/18 hover:bg-white/10 text-sm font-semibold text-[#EEF4FF] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    className="os-glass-control min-h-[44px] px-4 py-2.5 rounded-[12px] text-sm font-semibold text-ink inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     Book a Repair First
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -739,21 +741,21 @@ export function CustomerAccountPortal({
     return (
       <section aria-labelledby="verify-email-heading" className="py-16 sm:py-24">
         <div className="max-w-lg mx-auto px-5">
-          <div className="rounded-[24px] bg-[#F4F4F0] text-[#121214] p-7 sm:p-9 border border-black/10 space-y-6">
+          <div className="os-glass rounded-[24px] text-ink p-7 sm:p-9 space-y-6">
             <div className="flex items-start gap-3.5">
               <div className="w-11 h-11 rounded-[12px] bg-accent/12 text-accent flex items-center justify-center shrink-0">
                 <MailCheck className="w-5 h-5" aria-hidden="true" />
               </div>
               <div className="space-y-1.5">
-                <div className="font-mono text-xs text-[#52525B]">EMAIL VERIFICATION REQUIRED</div>
-                <h1 id="verify-email-heading" className="text-2xl font-semibold tracking-tight">
+                <div className="font-mono text-xs text-ink-muted">EMAIL VERIFICATION REQUIRED</div>
+                <h1 id="verify-email-heading" className="text-2xl font-semibold tracking-tight text-ink">
                   Verify your email to unlock your repairs
                 </h1>
               </div>
             </div>
 
-            <p className="text-sm text-[#3F3F46] leading-relaxed">
-              We sent a verification link to <strong>{user.email}</strong>. Confirming your email
+            <p className="text-sm text-ink-secondary leading-relaxed">
+              We sent a verification link to <strong className="text-ink">{user.email}</strong>. Confirming your email
               protects your home address, booking history, and private messages with{' '}
               {settings.businessName}.
             </p>
@@ -761,7 +763,7 @@ export function CustomerAccountPortal({
             {authError && (
               <p
                 role="alert"
-                className="rounded-[10px] bg-accent/10 border border-accent/35 px-4 py-3 text-xs font-medium text-[#991B1B]"
+                className="rounded-[10px] bg-accent/12 border border-accent/35 px-4 py-3 text-xs font-medium text-accent-soft"
               >
                 {authError}
               </p>
@@ -770,7 +772,7 @@ export function CustomerAccountPortal({
             {authNotice && (
               <p
                 role="status"
-                className="rounded-[10px] bg-white border border-black/12 px-4 py-3 text-xs font-medium text-[#27272A]"
+                className="rounded-[10px] surface-inset px-4 py-3 text-xs font-medium text-ink-secondary"
               >
                 {authNotice}
               </p>
@@ -796,7 +798,7 @@ export function CustomerAccountPortal({
                   type="button"
                   onClick={handleResendVerification}
                   disabled={resendingVerification}
-                  className="flex-1 min-h-[42px] px-4 py-2 rounded-[10px] bg-white border border-black/15 hover:bg-black/5 disabled:opacity-60 text-xs font-semibold text-[#121214] inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="os-glass-control flex-1 min-h-[42px] px-4 py-2 rounded-[10px] disabled:opacity-60 text-xs font-semibold text-ink inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {resendingVerification && (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -806,7 +808,7 @@ export function CustomerAccountPortal({
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="min-h-[42px] px-4 py-2 rounded-[10px] border border-black/15 hover:bg-black/5 text-xs font-semibold text-[#52525B] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="os-glass-control min-h-[42px] px-4 py-2 rounded-[10px] text-xs font-semibold text-ink-secondary inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                   Switch Email
@@ -825,14 +827,14 @@ export function CustomerAccountPortal({
     <section aria-labelledby="customer-account-heading" className="py-12 sm:py-16">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 space-y-8">
         {/* Account Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-white/10 pb-6">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-line pb-6">
           <div className="space-y-2">
-            <p className="font-mono text-xs text-[#A1A1AA]">
+            <p className="font-mono text-xs text-ink-muted">
               RIDER ACCOUNT · {user.email?.toUpperCase()}
             </p>
             <h1
               id="customer-account-heading"
-              className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#F4F4F0]"
+              className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink"
             >
               Welcome back, {account?.displayName || user.displayName || 'Rider'}
             </h1>
@@ -842,17 +844,17 @@ export function CustomerAccountPortal({
             <div
               role="tablist"
               aria-label="Account sections"
-              className="flex items-center gap-1 p-1.5 rounded-[14px] bg-[#141418] border border-white/10"
+              className="flex items-center gap-1 p-1.5 rounded-[14px] surface-inset"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'bookings'}
                 onClick={() => setActiveTab('bookings')}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                   activeTab === 'bookings'
-                    ? 'bg-[#F4F4F0] text-[#121214]'
-                    : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+                    ? 'bg-accent text-white shadow-xs'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
@@ -863,10 +865,10 @@ export function CustomerAccountPortal({
                 role="tab"
                 aria-selected={activeTab === 'profile'}
                 onClick={() => setActiveTab('profile')}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                   activeTab === 'profile'
-                    ? 'bg-[#F4F4F0] text-[#121214]'
-                    : 'text-[#A1A1AA] hover:text-[#F4F4F0]'
+                    ? 'bg-accent text-white shadow-xs'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 <UserIcon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -877,7 +879,7 @@ export function CustomerAccountPortal({
             <button
               type="button"
               onClick={handleSignOut}
-              className="min-h-[42px] px-3.5 py-2 rounded-[10px] border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#F4F4F0] inline-flex items-center gap-2 cursor-pointer"
+              className="os-glass-control min-h-[42px] px-3.5 py-2 rounded-[10px] text-xs font-semibold text-ink inline-flex items-center gap-2 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
               Sign Out
@@ -897,7 +899,7 @@ export function CustomerAccountPortal({
         {profileSavedToast && (
           <div
             role="status"
-            className="rounded-[12px] bg-[#F4F4F0] text-[#121214] px-4 py-3 text-xs font-semibold flex items-center gap-2"
+            className="os-glass rounded-[12px] text-ink px-4 py-3 text-xs font-semibold flex items-center gap-2"
           >
             <Check className="w-4 h-4 text-accent" aria-hidden="true" />
             {profileSavedToast}
@@ -908,11 +910,11 @@ export function CustomerAccountPortal({
         {activeTab === 'bookings' && (
           <>
             {bookings.length === 0 ? (
-              <div className="rounded-[22px] bg-[#131316] border border-white/10 p-10 text-center space-y-4">
-                <h2 className="text-xl font-semibold text-[#F4F4F0]">
+              <div className="rounded-[22px] surface-inset p-10 text-center space-y-4">
+                <h2 className="text-xl font-semibold text-ink">
                   No bookings found for {user.email} yet.
                 </h2>
-                <p className="text-sm text-[#A1A1AA] max-w-md mx-auto leading-relaxed">
+                <p className="text-sm text-ink-secondary max-w-md mx-auto leading-relaxed">
                   Any mobile repair you book while signed in—or booked previously with this email
                   address—will automatically appear here with live updates and messaging.
                 </p>
@@ -920,25 +922,25 @@ export function CustomerAccountPortal({
                 {confirmedBooking && isConfirmedBookingDifferentAccount(confirmedBooking, user) && (
                   <div
                     role="status"
-                    className="max-w-lg mx-auto rounded-[14px] bg-[#0B0F18] border border-amber-400/30 p-4 text-left space-y-3"
+                    className="max-w-lg mx-auto rounded-[14px] bg-surface-card border border-amber-500/35 p-4 text-left space-y-3"
                   >
-                    <div className="font-mono text-[11px] text-amber-300 uppercase">
+                    <div className="font-mono text-[11px] text-amber-800 dark:text-amber-300 uppercase font-semibold">
                       DIFFERENT EMAIL ON RECENT BOOKING
                     </div>
-                    <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                      Booking <strong className="text-white">{confirmedBooking.referenceId}</strong>{' '}
+                    <p className="text-xs text-ink-secondary leading-relaxed">
+                      Booking <strong className="text-ink">{confirmedBooking.referenceId}</strong>{' '}
                       was booked under{' '}
-                      <strong className="text-white">{confirmedBooking.contactEmail}</strong>, while
+                      <strong className="text-ink">{confirmedBooking.contactEmail}</strong>, while
                       you are currently signed in as{' '}
-                      <strong className="text-white">{user.email}</strong>. Sign in with{' '}
-                      <strong className="text-white">{confirmedBooking.contactEmail}</strong> to
+                      <strong className="text-ink">{user.email}</strong>. Sign in with{' '}
+                      <strong className="text-ink">{confirmedBooking.contactEmail}</strong> to
                       view and manage it here, or dismiss that saved confirmation ticket.
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={handleSignOut}
-                        className="min-h-[36px] px-3.5 py-1.5 rounded-[10px] bg-white/10 hover:bg-white/15 text-xs font-semibold text-white cursor-pointer"
+                        className="os-glass-control min-h-[36px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold text-ink cursor-pointer"
                       >
                         Switch Account
                       </button>
@@ -946,7 +948,7 @@ export function CustomerAccountPortal({
                         <button
                           type="button"
                           onClick={onClearConfirmedBooking}
-                          className="min-h-[36px] px-3.5 py-1.5 rounded-[10px] border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#CBD5E1] cursor-pointer"
+                          className="os-glass-control min-h-[36px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold text-ink-secondary cursor-pointer"
                         >
                           Dismiss Saved Ticket
                         </button>
@@ -967,9 +969,9 @@ export function CustomerAccountPortal({
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-[0.95fr_1.35fr] gap-6 items-start">
                 {/* Left Column: Customer Bookings List */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between px-1">
-                    <span className="font-mono text-xs text-[#A1A1AA]">YOUR REPAIR REQUESTS</span>
+                <div className="surface-inset rounded-[22px] p-3.5 space-y-3">
+                  <div className="flex items-center justify-between px-1.5 pt-0.5">
+                    <span className="font-mono text-xs text-ink-muted">YOUR REPAIR REQUESTS</span>
                     <button
                       type="button"
                       onClick={() => onNavigate('/book')}
@@ -987,52 +989,40 @@ export function CustomerAccountPortal({
                         key={b.id}
                         type="button"
                         onClick={() => setSelectedBookingId(b.id)}
-                        className={`w-full text-left rounded-[18px] p-5 border transition-colors cursor-pointer space-y-2.5 ${
+                        className={`w-full text-left rounded-[16px] p-4 border transition-colors cursor-pointer space-y-2 ${
                           isSelected
-                            ? 'bg-[#F4F4F0] text-[#121214] border-accent ring-1 ring-accent'
-                            : 'bg-[#131316] text-[#F4F4F0] border-white/10 hover:border-white/25'
+                            ? 'bg-surface-card text-ink border-accent ring-1 ring-accent shadow-sm'
+                            : 'bg-surface-card/65 text-ink-secondary border-line hover:border-line-strong hover:text-ink'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                          <span className="font-semibold">{b.referenceId}</span>
+                          <span className="font-semibold text-ink">{b.referenceId}</span>
                           <span
                             className={`font-semibold ${
                               b.status === 'contacted'
-                                ? isSelected
-                                  ? 'text-sky-700'
-                                  : 'text-sky-400'
+                                ? 'text-sky-700 dark:text-sky-400'
                                 : b.status === 'confirmed'
-                                  ? isSelected
-                                    ? 'text-emerald-700'
-                                    : 'text-emerald-400'
+                                  ? 'text-emerald-700 dark:text-emerald-400'
                                   : b.status === 'ongoing'
-                                    ? isSelected
-                                      ? 'text-amber-700'
-                                      : 'text-amber-400'
+                                    ? 'text-amber-700 dark:text-amber-400'
                                     : b.status === 'needs_reschedule'
-                                      ? isSelected
-                                        ? 'text-rose-700'
-                                        : 'text-rose-400'
+                                      ? 'text-rose-700 dark:text-rose-400'
                                       : b.status === 'cancelled'
-                                        ? 'text-[#71717A]'
-                                        : 'text-accent'
+                                        ? 'text-ink-muted'
+                                        : 'text-accent-soft'
                             }`}
                           >
                             {STATUS_LABELS[b.status].toUpperCase()}
                           </span>
                         </div>
-                        <div className="text-base font-semibold">{b.scooterModel}</div>
-                        <div
-                          className={`text-xs space-y-0.5 ${
-                            isSelected ? 'text-[#3F3F46]' : 'text-[#A1A1AA]'
-                          }`}
-                        >
+                        <div className="text-base font-semibold text-ink">{b.scooterModel}</div>
+                        <div className="text-xs space-y-0.5 text-ink-secondary">
                           <p>
                             {formatBookingDate(b.bookingDate, b.preferredDay)} · {b.preferredWindow}
                           </p>
                           <p className="truncate">{b.serviceTitles.join(', ')}</p>
                           {sentLabel && (
-                            <p className="font-mono text-[11px] text-emerald-600">
+                            <p className="font-mono text-[11px] text-emerald-700 dark:text-emerald-400">
                               Confirmation email sent {sentLabel}
                             </p>
                           )}
@@ -1045,16 +1035,16 @@ export function CustomerAccountPortal({
                 {/* Right Column: Selected Booking Status Stepper + Updates & Live Messaging */}
                 {activeBooking && user.email && (
                   <div className="space-y-5">
-                    <div className="rounded-[22px] bg-[#131316] border border-white/10 p-6 space-y-5">
-                      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-4">
+                    <div className="os-glass rounded-[22px] p-6 space-y-5">
+                      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
                         <div className="space-y-1">
-                          <div className="font-mono text-xs text-[#A1A1AA]">
+                          <div className="font-mono text-xs text-ink-muted">
                             BOOKING {activeBooking.referenceId}
                           </div>
-                          <h2 className="text-2xl font-semibold text-[#F4F4F0]">
+                          <h2 className="text-2xl font-semibold text-ink">
                             {activeBooking.scooterModel}
                           </h2>
-                          <p className="text-xs text-[#A1A1AA]">
+                          <p className="text-xs text-ink-secondary">
                             {formatBookingDate(
                               activeBooking.bookingDate,
                               activeBooking.preferredDay,
@@ -1063,8 +1053,8 @@ export function CustomerAccountPortal({
                           </p>
                         </div>
                         <div className="text-right">
-                          <div className="font-mono text-[11px] text-[#A1A1AA]">EST. LABOR</div>
-                          <div className="font-dot text-2xl font-bold text-[#F4F4F0] tabular-nums">
+                          <div className="font-mono text-[11px] text-ink-muted">EST. LABOR</div>
+                          <div className="font-dot text-2xl font-bold text-ink tabular-nums">
                             {activeBooking.estimatedLaborLabel}
                           </div>
                         </div>
@@ -1072,13 +1062,13 @@ export function CustomerAccountPortal({
 
                       {/* Visual Status Progress Stepper */}
                       {activeBooking.status === 'cancelled' ? (
-                        <div className="rounded-[12px] bg-[#1A1A20] border border-white/10 px-4 py-3 text-xs text-[#A1A1AA]">
-                          This booking is marked <strong className="text-[#F4F4F0]">Cancelled</strong>.
+                        <div className="rounded-[12px] surface-inset px-4 py-3 text-xs text-ink-secondary">
+                          This booking is marked <strong className="text-ink">Cancelled</strong>.
                           Message us below if you would like to reschedule.
                         </div>
                       ) : activeBooking.status === 'needs_reschedule' ? (
-                        <div className="rounded-[12px] bg-rose-500/12 border border-rose-400/35 px-4 py-3.5 text-xs text-rose-100 space-y-1.5">
-                          <div className="font-mono text-[11px] font-semibold text-rose-300 uppercase">
+                        <div className="rounded-[12px] bg-rose-500/12 border border-rose-500/35 px-4 py-3.5 text-xs text-rose-900 dark:text-rose-100 space-y-1.5">
+                          <div className="font-mono text-[11px] font-semibold text-rose-700 dark:text-rose-300 uppercase">
                             Missed Appointment · Action Needed
                           </div>
                           <p className="leading-relaxed">
@@ -1089,7 +1079,7 @@ export function CustomerAccountPortal({
                           </p>
                         </div>
                       ) : (
-                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                        <div className="surface-inset rounded-[14px] p-3.5 grid grid-cols-2 sm:grid-cols-5 gap-2">
                           {STATUS_STEPS.map((step, idx) => {
                             const currentIdx = getWorkflowStepIndex(activeBooking.status);
                             const isComplete = idx <= currentIdx;
@@ -1099,27 +1089,27 @@ export function CustomerAccountPortal({
                                   className={`h-1.5 rounded-full ${
                                     isComplete
                                       ? activeBooking.status === 'ongoing' && step.id === 'ongoing'
-                                        ? 'bg-amber-400'
+                                        ? 'bg-amber-500'
                                         : activeBooking.status === 'contacted' &&
                                             step.id === 'contacted'
-                                          ? 'bg-sky-400'
+                                          ? 'bg-sky-500'
                                           : 'bg-accent'
-                                      : 'bg-white/12'
+                                      : 'bg-ink/12'
                                   }`}
                                 />
                                 <div
                                   className={`font-mono text-[11px] flex items-center gap-1 ${
-                                    isComplete ? 'text-[#F4F4F0] font-semibold' : 'text-[#71717A]'
+                                    isComplete ? 'text-ink font-semibold' : 'text-ink-muted'
                                   }`}
                                 >
                                   {isComplete && (
                                     <CheckCircle2
                                       className={`w-3 h-3 shrink-0 ${
                                         activeBooking.status === 'ongoing' && step.id === 'ongoing'
-                                          ? 'text-amber-400'
+                                          ? 'text-amber-600 dark:text-amber-400'
                                           : activeBooking.status === 'contacted' &&
                                               step.id === 'contacted'
-                                            ? 'text-sky-400'
+                                            ? 'text-sky-600 dark:text-sky-400'
                                             : 'text-accent'
                                       }`}
                                       aria-hidden="true"
@@ -1133,14 +1123,14 @@ export function CustomerAccountPortal({
                         </div>
                       )}
 
-                      <div className="text-xs text-[#D4D4D8] space-y-1 pt-1">
+                      <div className="text-xs text-ink-secondary space-y-1 pt-1">
                         <div>
-                          <span className="font-mono text-[#A1A1AA]">SERVICES: </span>
+                          <span className="font-mono text-ink-muted">SERVICES: </span>
                           {activeBooking.serviceTitles.join(', ')}
                         </div>
                         {activeBooking.notes && (
                           <div>
-                            <span className="font-mono text-[#A1A1AA]">YOUR NOTES: </span>
+                            <span className="font-mono text-ink-muted">YOUR NOTES: </span>
                             {activeBooking.notes}
                           </div>
                         )}
@@ -1148,12 +1138,12 @@ export function CustomerAccountPortal({
 
                       {(canCustomerCancelBooking(activeBooking.status) ||
                         canCustomerDeleteBooking(activeBooking.status)) && (
-                        <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5">
+                        <div className="pt-3 border-t border-line flex flex-wrap items-center justify-between gap-2.5">
                           {confirmBookingAction === 'cancel' ? (
                             <div className="flex flex-wrap items-center gap-2 w-full justify-between">
-                              <span className="text-xs text-[#CBD5E1]">
+                              <span className="text-xs text-ink-secondary">
                                 Cancel repair request{' '}
-                                <strong className="text-white">{activeBooking.referenceId}</strong>?
+                                <strong className="text-ink">{activeBooking.referenceId}</strong>?
                               </span>
                               <div className="flex items-center gap-2">
                                 <button
@@ -1171,7 +1161,7 @@ export function CustomerAccountPortal({
                                   type="button"
                                   disabled={mutatingBookingId === activeBooking.id}
                                   onClick={() => setConfirmBookingAction(null)}
-                                  className="min-h-[36px] px-3 py-1.5 rounded-[10px] border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#A1A1AA] cursor-pointer"
+                                  className="os-glass-control min-h-[36px] px-3 py-1.5 rounded-[10px] text-xs font-semibold text-ink-secondary cursor-pointer"
                                 >
                                   Keep Booking
                                 </button>
@@ -1179,9 +1169,9 @@ export function CustomerAccountPortal({
                             </div>
                           ) : confirmBookingAction === 'delete' ? (
                             <div className="flex flex-wrap items-center gap-2 w-full justify-between">
-                              <span className="text-xs text-[#CBD5E1]">
+                              <span className="text-xs text-ink-secondary">
                                 Permanently remove{' '}
-                                <strong className="text-white">{activeBooking.referenceId}</strong>{' '}
+                                <strong className="text-ink">{activeBooking.referenceId}</strong>{' '}
                                 from your account?
                               </span>
                               <div className="flex items-center gap-2">
@@ -1200,7 +1190,7 @@ export function CustomerAccountPortal({
                                   type="button"
                                   disabled={mutatingBookingId === activeBooking.id}
                                   onClick={() => setConfirmBookingAction(null)}
-                                  className="min-h-[36px] px-3 py-1.5 rounded-[10px] border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#A1A1AA] cursor-pointer"
+                                  className="os-glass-control min-h-[36px] px-3 py-1.5 rounded-[10px] text-xs font-semibold text-ink-secondary cursor-pointer"
                                 >
                                   Keep
                                 </button>
@@ -1208,7 +1198,7 @@ export function CustomerAccountPortal({
                             </div>
                           ) : (
                             <>
-                              <span className="font-mono text-[11px] text-[#71717A]">
+                              <span className="font-mono text-[11px] text-ink-muted">
                                 BOOKING ACTIONS
                               </span>
                               <div className="flex flex-wrap items-center gap-2">
@@ -1216,7 +1206,7 @@ export function CustomerAccountPortal({
                                   <button
                                     type="button"
                                     onClick={() => setConfirmBookingAction('cancel')}
-                                    className="min-h-[36px] px-3 py-1.5 rounded-[10px] border border-white/15 hover:border-amber-400/50 hover:text-amber-300 text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                    className="os-glass-control min-h-[36px] px-3 py-1.5 rounded-[10px] hover:border-amber-500/50 hover:text-amber-700 dark:hover:text-amber-300 text-xs font-semibold text-ink-secondary inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                                   >
                                     <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                                     Cancel Booking
@@ -1226,7 +1216,7 @@ export function CustomerAccountPortal({
                                   <button
                                     type="button"
                                     onClick={() => setConfirmBookingAction('delete')}
-                                    className="min-h-[36px] px-3 py-1.5 rounded-[10px] border border-white/15 hover:border-accent hover:text-accent-soft text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                    className="os-glass-control min-h-[36px] px-3 py-1.5 rounded-[10px] hover:border-accent hover:text-accent-soft text-xs font-semibold text-ink-secondary inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                     Delete Booking
@@ -1246,7 +1236,7 @@ export function CustomerAccountPortal({
                       viewerEmail={user.email}
                       viewerName={account?.displayName || user.displayName || activeBooking.riderName}
                       businessName={settings.businessName}
-                      surface="dark"
+                      surface={isLightTheme ? 'light' : 'dark'}
                     />
                   </div>
                 )}
@@ -1259,19 +1249,19 @@ export function CustomerAccountPortal({
         {activeTab === 'profile' && (
           <form
             onSubmit={handleSaveProfile}
-            className="max-w-2xl rounded-[22px] bg-[#F4F4F0] text-[#121214] p-6 sm:p-8 border border-black/10 space-y-5"
+            className="max-w-2xl os-glass rounded-[22px] text-ink p-6 sm:p-8 space-y-5"
           >
-            <div className="border-b border-black/10 pb-4">
-              <div className="font-mono text-xs text-[#52525B]">SAVED RIDER DETAILS</div>
-              <h2 className="text-xl font-semibold mt-1">Default Contact &amp; Scooter Info</h2>
-              <p className="text-xs text-[#52525B] mt-1">
+            <div className="border-b border-line pb-4">
+              <div className="font-mono text-xs text-ink-muted">SAVED RIDER DETAILS</div>
+              <h2 className="text-xl font-semibold mt-1 text-ink">Default Contact &amp; Scooter Info</h2>
+              <p className="text-xs text-ink-secondary mt-1">
                 Used to automatically pre-fill the Book Repair form whenever you are signed in.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label htmlFor="acct-name" className="text-xs font-semibold">
+                <label htmlFor="acct-name" className="text-xs font-semibold text-ink-secondary">
                   Full Name
                 </label>
                 <input
@@ -1280,12 +1270,12 @@ export function CustomerAccountPortal({
                   required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full min-h-[42px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm"
+                  className="w-full min-h-[42px] px-3.5 rounded-[10px] input-inset text-sm"
                 />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="acct-phone" className="text-xs font-semibold">
+                <label htmlFor="acct-phone" className="text-xs font-semibold text-ink-secondary">
                   Mobile Phone
                 </label>
                 <input
@@ -1294,13 +1284,13 @@ export function CustomerAccountPortal({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="(206) 555-0148"
-                  className="w-full min-h-[42px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm"
+                  className="w-full min-h-[42px] px-3.5 rounded-[10px] input-inset text-sm"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="acct-scooter" className="text-xs font-semibold">
+              <label htmlFor="acct-scooter" className="text-xs font-semibold text-ink-secondary">
                 Default Scooter Make &amp; Model
               </label>
               <input
@@ -1309,12 +1299,12 @@ export function CustomerAccountPortal({
                 value={defaultScooterModel}
                 onChange={(e) => setDefaultScooterModel(e.target.value)}
                 placeholder="e.g. Segway Ninebot Max G2"
-                className="w-full min-h-[42px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[42px] px-3.5 rounded-[10px] input-inset text-sm"
               />
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="acct-address" className="text-xs font-semibold">
+              <label htmlFor="acct-address" className="text-xs font-semibold text-ink-secondary">
                 Default Service Address
               </label>
               <input
@@ -1323,7 +1313,7 @@ export function CustomerAccountPortal({
                 value={defaultAddress}
                 onChange={(e) => setDefaultAddress(e.target.value)}
                 placeholder="1420 E Pine St, Seattle, WA 98122"
-                className="w-full min-h-[42px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm"
+                className="w-full min-h-[42px] px-3.5 rounded-[10px] input-inset text-sm"
               />
             </div>
 

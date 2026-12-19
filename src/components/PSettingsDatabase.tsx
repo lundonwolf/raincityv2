@@ -120,14 +120,14 @@ export function PSettingsDatabase({
   return (
     <div className="space-y-5 sm:space-y-6" data-testid="p-settings-database">
       {/* Search + Brand Filter Bar */}
-      <div className="rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 p-4 sm:p-5 space-y-4">
+      <div className="os-glass rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <div className="relative flex-1">
             <label htmlFor="p-settings-search" className="sr-only">
               Search by scooter model, display type, or P-code
             </label>
             <Search
-              className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -137,14 +137,14 @@ export function PSettingsDatabase({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search model (VSETT 10+, Dualtron EY3, Kukirin G4, P09, regen, cruise)..."
-              className="w-full min-h-[44px] pl-10 pr-10 py-2 rounded-xl bg-[#070B12] border border-[#E2EEFF]/14 text-sm text-[#EEF4FF] placeholder:text-[#64748B] focus:outline-none focus:border-accent transition-colors"
+              className="w-full min-h-[44px] pl-10 pr-10 py-2 rounded-xl input-inset text-sm"
             />
             {searchQuery && (
               <button
                 type="button"
                 aria-label="Clear P-settings search"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[32px] min-h-[32px] inline-flex items-center justify-center rounded-md text-[#94A3B8] hover:text-white cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[32px] min-h-[32px] inline-flex items-center justify-center rounded-md text-ink-muted hover:text-ink cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -152,18 +152,18 @@ export function PSettingsDatabase({
           </div>
 
           <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 shrink-0">
-            <span className="font-mono text-xs text-[#94A3B8] tabular-nums whitespace-nowrap">
+            <span className="font-mono text-xs text-ink-muted tabular-nums whitespace-nowrap">
               {catalog.length} model platforms · {totalPCodeCount} P-settings
             </span>
             {pageViewStats && pageViewStats.views > 0 && (
               <span
                 data-testid="p-settings-view-count"
-                className="inline-flex items-center gap-1.5 font-mono text-xs text-[#CBD5E1] tabular-nums whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-secondary tabular-nums whitespace-nowrap"
               >
                 <Eye className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
                 {formatViewCountLabel(pageViewStats.views)}
                 {pageViewStats.uniqueVisitors > 0 && (
-                  <span className="text-[#94A3B8]">
+                  <span className="text-ink-muted">
                     · {formatVisitorCountLabel(pageViewStats.uniqueVisitors)}
                   </span>
                 )}
@@ -173,7 +173,7 @@ export function PSettingsDatabase({
               <button
                 type="button"
                 onClick={handleReset}
-                className="min-h-[40px] px-3 rounded-xl border border-[#E2EEFF]/14 hover:bg-white/[0.06] text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="os-glass-control min-h-[40px] px-3 rounded-xl text-xs font-semibold text-ink inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 Reset
@@ -182,21 +182,21 @@ export function PSettingsDatabase({
           </div>
         </div>
 
-        {/* Brand Filter Tabs (horizontally scrollable on mobile) */}
-        <div className="pt-3 border-t border-[#E2EEFF]/10">
+        {/* Brand Filter Tabs inside Shadowed Inset Track */}
+        <div className="pt-3 border-t border-line">
           <div
             role="group"
             aria-label="Filter P-settings by scooter brand"
-            className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 -mx-1 px-1"
+            className="surface-inset p-1.5 rounded-xl flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto sm:overflow-visible"
           >
             <button
               type="button"
               aria-pressed={selectedBrand === 'all'}
               onClick={() => setSelectedBrand('all')}
-              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
+              className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
                 selectedBrand === 'all'
-                  ? 'bg-accent text-white'
-                  : 'bg-[#070B12] border border-[#E2EEFF]/12 text-[#94A3B8] hover:text-[#EEF4FF] hover:border-[#E2EEFF]/25'
+                  ? 'bg-accent text-white shadow-xs'
+                  : 'bg-surface-card border border-line text-ink-secondary hover:text-ink hover:border-line-strong'
               }`}
             >
               All Models ({catalog.length})
@@ -207,10 +207,10 @@ export function PSettingsDatabase({
                 type="button"
                 aria-pressed={selectedBrand === stat.brand}
                 onClick={() => setSelectedBrand(stat.brand)}
-                className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
+                className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
                   selectedBrand === stat.brand
-                    ? 'bg-accent text-white'
-                    : 'bg-[#070B12] border border-[#E2EEFF]/12 text-[#94A3B8] hover:text-[#EEF4FF] hover:border-[#E2EEFF]/25'
+                    ? 'bg-accent text-white shadow-xs'
+                    : 'bg-surface-card border border-line text-ink-secondary hover:text-ink hover:border-line-strong'
                 }`}
               >
                 {stat.brand} ({stat.profileCount})
@@ -222,11 +222,11 @@ export function PSettingsDatabase({
 
       {/* Empty State */}
       {filteredProfiles.length === 0 || !activeProfile ? (
-        <div className="rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 p-10 text-center space-y-4">
-          <Sliders className="w-8 h-8 text-[#64748B] mx-auto" aria-hidden="true" />
+        <div className="rounded-2xl surface-inset p-10 text-center space-y-4">
+          <Sliders className="w-8 h-8 text-ink-muted mx-auto" aria-hidden="true" />
           <div className="space-y-1.5">
-            <h2 className="text-lg font-semibold text-[#F8FAFC]">No matching P-settings platform</h2>
-            <p className="text-sm text-[#94A3B8] max-w-md mx-auto">
+            <h2 className="text-lg font-semibold text-ink">No matching P-settings platform</h2>
+            <p className="text-sm text-ink-secondary max-w-md mx-auto">
               Try searching your display type (like <span className="font-mono text-accent-soft">QS-S4</span> or{' '}
               <span className="font-mono text-accent-soft">EY3</span>) or reset filters.
             </p>
@@ -242,16 +242,16 @@ export function PSettingsDatabase({
       ) : (
         /* Master-Detail Split View */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Model Platform Directory (4 cols) */}
+          {/* Left Shadowed-Inset Model Platform Directory (4 cols) */}
           <div
             ref={directoryRef}
-            className="lg:col-span-4 rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 overflow-hidden"
+            className="lg:col-span-4 rounded-2xl surface-inset overflow-hidden"
           >
-            <div className="px-4 py-3 border-b border-[#E2EEFF]/10 bg-white/[0.02] flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-semibold text-[#94A3B8]">
+            <div className="px-4 py-3 border-b border-line bg-surface-card/70 flex items-center justify-between gap-2">
+              <span className="font-mono text-[11px] font-semibold text-ink-muted">
                 SELECT MODEL / DISPLAY
               </span>
-              <span className="font-mono text-[11px] text-[#64748B] tabular-nums">
+              <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                 {filteredProfiles.length} shown
               </span>
             </div>
@@ -259,7 +259,7 @@ export function PSettingsDatabase({
             <ul
               role="listbox"
               aria-label="Scooter P-settings platforms"
-              className="divide-y divide-[#E2EEFF]/8 max-h-[380px] lg:max-h-[720px] overflow-y-auto"
+              className="divide-y divide-line max-h-[380px] lg:max-h-[720px] overflow-y-auto"
             >
               {filteredProfiles.map((profile) => {
                 const isSelected = profile.id === activeProfile.id;
@@ -272,22 +272,22 @@ export function PSettingsDatabase({
                       onClick={() => handleSelectProfile(profile)}
                       className={`w-full px-4 py-3.5 text-left space-y-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${
                         isSelected
-                          ? 'bg-accent/[0.14] text-white'
-                          : 'hover:bg-white/[0.03] text-[#CBD5E1]'
+                          ? 'bg-surface-card text-ink shadow-xs'
+                          : 'hover:bg-surface-card/60 text-ink-secondary'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                        <span className={isSelected ? 'text-accent-soft font-semibold' : 'text-[#94A3B8]'}>
+                        <span className={isSelected ? 'text-accent-soft font-semibold' : 'text-ink-muted'}>
                           {profile.brand}
                         </span>
-                        <span className="text-[#64748B] tabular-nums shrink-0">
+                        <span className="text-ink-muted tabular-nums shrink-0">
                           {profile.settings.length} settings
                         </span>
                       </div>
-                      <div className="text-sm font-semibold text-[#F8FAFC] leading-snug">
+                      <div className="text-sm font-semibold text-ink leading-snug">
                         {profile.modelFamily}
                       </div>
-                      <div className="text-[11px] text-[#94A3B8] line-clamp-1">
+                      <div className="text-[11px] text-ink-muted line-clamp-1">
                         {profile.models.join(' · ')}
                       </div>
                     </button>
@@ -297,37 +297,37 @@ export function PSettingsDatabase({
             </ul>
           </div>
 
-          {/* Right Model-Specific P-Settings Inspector (8 cols) */}
+          {/* Right Elevated Model-Specific P-Settings Inspector (8 cols) */}
           <div
             ref={inspectorRef}
-            className="lg:col-span-8 rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 overflow-hidden scroll-mt-20"
+            className="lg:col-span-8 rounded-2xl os-glass overflow-hidden scroll-mt-20"
           >
             {/* Model Header */}
-            <div className="p-5 sm:p-7 border-b border-[#E2EEFF]/10 space-y-4">
-              <div className="flex items-center justify-between gap-2 lg:hidden pb-2 border-b border-[#E2EEFF]/10">
+            <div className="p-5 sm:p-7 border-b border-line space-y-4">
+              <div className="flex items-center justify-between gap-2 lg:hidden pb-2 border-b border-line">
                 <button
                   type="button"
                   onClick={() =>
                     directoryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                   }
-                  className="min-h-[36px] px-2.5 py-1 rounded-lg border border-[#E2EEFF]/14 text-xs font-medium text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
+                  className="os-glass-control min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
                   Switch Scooter Model
                 </button>
-                <span className="font-mono text-[11px] text-[#94A3B8]">
+                <span className="font-mono text-[11px] text-ink-muted">
                   {activeProfile.brand}
                 </span>
               </div>
 
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs text-[#94A3B8]">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs text-ink-muted">
                     <span className="text-accent-soft font-semibold">{activeProfile.brand}</span>
                     <span aria-hidden="true">·</span>
                     <span>{activeProfile.displayType}</span>
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#F8FAFC] leading-snug">
+                  <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-ink leading-snug">
                     {activeProfile.modelFamily}
                   </h2>
                 </div>
@@ -335,7 +335,7 @@ export function PSettingsDatabase({
                 <button
                   type="button"
                   onClick={() => handleCopyCheatSheet(activeProfile)}
-                  className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#E2EEFF]/14 hover:bg-white/[0.06] text-xs font-medium text-[#E2E8F0] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+                  className="os-glass-control min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
                 >
                   {copiedId === activeProfile.id ? (
                     <>
@@ -351,28 +351,28 @@ export function PSettingsDatabase({
                 </button>
               </div>
 
-              <p className="text-sm text-[#CBD5E1] leading-relaxed">{activeProfile.summary}</p>
+              <p className="text-sm text-ink-secondary leading-relaxed">{activeProfile.summary}</p>
 
-              <div className="text-xs text-[#94A3B8]">
-                <span className="font-mono text-[11px] text-[#64748B] mr-2">COMPATIBLE MODELS:</span>
-                <span className="text-[#EEF4FF]">{activeProfile.models.join(' · ')}</span>
+              <div className="text-xs text-ink-muted">
+                <span className="font-mono text-[11px] mr-2">COMPATIBLE MODELS:</span>
+                <span className="text-ink">{activeProfile.models.join(' · ')}</span>
               </div>
             </div>
 
-            {/* STEP 1: ACTIVATION PROCEDURE (Always rendered BEFORE the P-Code List) */}
+            {/* STEP 1: ACTIVATION PROCEDURE (Shadowed Inset Well) */}
             <div
-              className="p-5 sm:p-7 border-b border-[#E2EEFF]/12 bg-accent/[0.045] space-y-4"
+              className="p-5 sm:p-7 border-b border-line surface-inset space-y-4"
               data-testid="p-settings-activation-procedure"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-2">
                   <Terminal className="w-4 h-4 text-accent-soft" aria-hidden="true" />
-                  <h3 className="font-mono text-xs sm:text-sm font-semibold tracking-wide text-[#F8FAFC] uppercase">
+                  <h3 className="font-mono text-xs sm:text-sm font-semibold tracking-wide text-ink uppercase">
                     Step 1 — How to Activate P-Mode on This Model
                   </h3>
                 </div>
                 {activeProfile.activationProcedure.pinCode && (
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-amber-200 bg-amber-500/15 border border-amber-400/30 px-2.5 py-1 rounded-md">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-amber-900 dark:text-amber-200 bg-amber-500/15 border border-amber-500/35 px-2.5 py-1 rounded-md">
                     <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
                     PIN: {activeProfile.activationProcedure.pinCode}
                   </span>
@@ -380,39 +380,39 @@ export function PSettingsDatabase({
               </div>
 
               {/* Key Combo Highlight */}
-              <div className="rounded-xl bg-[#070B12] border border-accent/30 px-4 py-3 font-mono text-xs sm:text-sm text-accent-soft font-semibold">
+              <div className="rounded-xl surface-well border border-accent/30 px-4 py-3 font-mono text-xs sm:text-sm text-accent-soft font-semibold">
                 {activeProfile.activationProcedure.keyCombo}
               </div>
 
               {/* Entry / Navigate / Save Steps */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
-                <div className="space-y-2 rounded-xl bg-[#070B12]/70 border border-[#E2EEFF]/10 p-3.5">
+                <div className="space-y-2 rounded-xl bg-surface-card border border-line p-3.5 shadow-xs">
                   <div className="font-mono text-[11px] font-semibold text-accent-soft">
                     1. ENTER P-MODE
                   </div>
-                  <ol className="space-y-1.5 text-[#CBD5E1] list-decimal list-inside leading-relaxed">
+                  <ol className="space-y-1.5 text-ink-secondary list-decimal list-inside leading-relaxed">
                     {activeProfile.activationProcedure.entrySteps.map((step, i) => (
                       <li key={i}>{step}</li>
                     ))}
                   </ol>
                 </div>
 
-                <div className="space-y-2 rounded-xl bg-[#070B12]/70 border border-[#E2EEFF]/10 p-3.5">
+                <div className="space-y-2 rounded-xl bg-surface-card border border-line p-3.5 shadow-xs">
                   <div className="font-mono text-[11px] font-semibold text-accent-soft">
                     2. NAVIGATE &amp; EDIT
                   </div>
-                  <ol className="space-y-1.5 text-[#CBD5E1] list-decimal list-inside leading-relaxed">
+                  <ol className="space-y-1.5 text-ink-secondary list-decimal list-inside leading-relaxed">
                     {activeProfile.activationProcedure.navigationSteps.map((step, i) => (
                       <li key={i}>{step}</li>
                     ))}
                   </ol>
                 </div>
 
-                <div className="space-y-2 rounded-xl bg-[#070B12]/70 border border-[#E2EEFF]/10 p-3.5">
+                <div className="space-y-2 rounded-xl bg-surface-card border border-line p-3.5 shadow-xs">
                   <div className="font-mono text-[11px] font-semibold text-accent-soft">
                     3. SAVE &amp; EXIT
                   </div>
-                  <ol className="space-y-1.5 text-[#CBD5E1] list-decimal list-inside leading-relaxed">
+                  <ol className="space-y-1.5 text-ink-secondary list-decimal list-inside leading-relaxed">
                     {activeProfile.activationProcedure.saveExitSteps.map((step, i) => (
                       <li key={i}>{step}</li>
                     ))}
@@ -421,10 +421,10 @@ export function PSettingsDatabase({
               </div>
 
               {/* Safety Warning */}
-              <div className="rounded-xl bg-amber-500/[0.08] border border-amber-400/25 px-4 py-3 flex items-start gap-2.5 text-xs sm:text-sm">
-                <AlertTriangle className="w-4 h-4 text-amber-300 mt-0.5 shrink-0" aria-hidden="true" />
-                <p className="text-[#E2E8F0] leading-relaxed">
-                  <span className="font-semibold text-amber-200">Technician Note: </span>
+              <div className="rounded-xl bg-amber-500/[0.08] border border-amber-500/30 px-4 py-3 flex items-start gap-2.5 text-xs sm:text-sm">
+                <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-300 mt-0.5 shrink-0" aria-hidden="true" />
+                <p className="text-ink-secondary leading-relaxed">
+                  <span className="font-semibold text-amber-900 dark:text-amber-200">Technician Note: </span>
                   {activeProfile.activationProcedure.safetyWarning}
                 </p>
               </div>
@@ -433,13 +433,13 @@ export function PSettingsDatabase({
             {/* STEP 2: MODEL-SPECIFIC P-CODES LIST & WHAT THEY MEAN/DO */}
             <div className="p-5 sm:p-7 space-y-4" data-testid="p-settings-code-list">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <h3 className="font-mono text-xs sm:text-sm font-semibold tracking-wide text-[#F8FAFC] uppercase">
+                <h3 className="font-mono text-xs sm:text-sm font-semibold tracking-wide text-ink uppercase">
                   Step 2 — P-Codes &amp; What Each Setting Does ({visibleSettings.length})
                 </h3>
 
                 <div className="relative w-full sm:w-64">
                   <Search
-                    className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                     aria-hidden="true"
                   />
                   <input
@@ -448,30 +448,30 @@ export function PSettingsDatabase({
                     onChange={(e) => setInModelFilter(e.target.value)}
                     placeholder="Filter P-codes (e.g. P09, brake)..."
                     aria-label="Filter P-codes for this scooter model"
-                    className="w-full min-h-[38px] pl-8 pr-3 py-1.5 rounded-lg bg-[#070B12] border border-[#E2EEFF]/14 text-xs text-[#EEF4FF] placeholder:text-[#64748B] focus:outline-none focus:border-accent"
+                    className="w-full min-h-[38px] pl-8 pr-3 py-1.5 rounded-lg input-inset text-xs"
                   />
                 </div>
               </div>
 
               {visibleSettings.length === 0 ? (
-                <div className="rounded-xl border border-[#E2EEFF]/10 bg-[#070B12]/60 p-6 text-center text-xs text-[#94A3B8]">
+                <div className="rounded-xl surface-inset p-6 text-center text-xs text-ink-muted">
                   No P-codes in {activeProfile.modelFamily} matched &ldquo;{inModelFilter}&rdquo;.
                 </div>
               ) : (
-                <div className="divide-y divide-[#E2EEFF]/10 rounded-xl border border-[#E2EEFF]/10 bg-[#070B12]/50 overflow-hidden">
+                <div className="divide-y divide-line rounded-xl surface-inset overflow-hidden">
                   {visibleSettings.map((item) => {
                     const riskMeta = P_SETTING_RISK_META[item.risk];
                     return (
                       <div
                         key={item.code}
-                        className="p-4 sm:px-5 space-y-2 hover:bg-white/[0.02] transition-colors"
+                        className="p-4 sm:px-5 space-y-2 hover:bg-surface-card/70 transition-colors"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="flex flex-wrap items-baseline gap-2.5">
                             <span className="font-mono text-base sm:text-lg font-bold text-accent-soft tabular-nums">
                               {item.code}
                             </span>
-                            <h4 className="text-sm sm:text-[15px] font-semibold text-[#F8FAFC]">
+                            <h4 className="text-sm sm:text-[15px] font-semibold text-ink">
                               {item.name}
                             </h4>
                           </div>
@@ -483,21 +483,21 @@ export function PSettingsDatabase({
                           </span>
                         </div>
 
-                        <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+                        <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
                           {item.meaning}
                         </p>
 
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-[#94A3B8] pt-0.5">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-ink-muted pt-0.5">
                           <span>
-                            RANGE: <span className="text-[#EEF4FF]">{item.range}</span>
+                            RANGE: <span className="text-ink">{item.range}</span>
                           </span>
                           <span>
-                            DEFAULT: <span className="text-[#EEF4FF]">{item.defaultValue}</span>
+                            DEFAULT: <span className="text-ink">{item.defaultValue}</span>
                           </span>
                         </div>
 
                         {item.note && (
-                          <p className="text-xs text-amber-200/90 leading-relaxed pt-1 border-t border-white/[0.06]">
+                          <p className="text-xs text-amber-800 dark:text-amber-200 leading-relaxed pt-1 border-t border-line">
                             Note: {item.note}
                           </p>
                         )}
@@ -509,8 +509,8 @@ export function PSettingsDatabase({
             </div>
 
             {/* Action Footer */}
-            <div className="px-5 sm:px-7 py-4 border-t border-[#E2EEFF]/10 bg-[#070B12]/60 flex flex-wrap items-center justify-between gap-3">
-              <div className="text-xs text-[#94A3B8]">
+            <div className="px-5 sm:px-7 py-4 border-t border-line surface-inset flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-ink-secondary">
                 Unsure about voltage cutoff or regen tuning? {settings.businessName} can dial in
                 your controller safely on-site.
               </div>

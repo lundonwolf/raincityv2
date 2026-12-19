@@ -160,17 +160,17 @@ export function BookingConfirmationModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
-      className="rounded-[22px] bg-[#F4F4F0] text-[#121214] p-6 sm:p-7 border-2 border-[#E8452C] space-y-5 shadow-2xl"
+      className="rounded-[22px] cockpit-panel text-ink p-6 sm:p-7 border-2 border-accent space-y-5 shadow-2xl"
     >
-      <div className="flex items-start justify-between gap-4 border-b border-black/10 pb-4">
+      <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
         <div className="space-y-1">
-          <div className="font-mono text-xs text-[#E8452C] font-semibold">
+          <div className="font-mono text-xs text-accent-soft font-semibold">
             SEND BOOKING CONFIRMATION · {booking.referenceId}
           </div>
-          <h2 id="confirm-modal-title" className="text-xl font-semibold">
+          <h2 id="confirm-modal-title" className="text-xl font-semibold text-ink">
             Confirm {booking.riderName} ({booking.scooterModel})
           </h2>
-          <p className="text-xs text-[#52525B]">
+          <p className="text-xs text-ink-muted">
             {formatBookingDate(booking.bookingDate, booking.preferredDay)} ·{' '}
             {booking.preferredWindow} · {booking.address}
             {sentDisplay ? ` · Last sent ${sentDisplay}` : ''}
@@ -180,7 +180,7 @@ export function BookingConfirmationModal({
           type="button"
           onClick={onClose}
           aria-label="Close confirmation composer"
-          className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[10px] border border-black/15 text-[#52525B] hover:text-[#121214] cursor-pointer"
+          className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[10px] os-glass-control cursor-pointer"
         >
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
@@ -188,10 +188,10 @@ export function BookingConfirmationModal({
 
       {/* Gmail Connection Banner when not yet connected in this session */}
       {!isGmailConnected && (
-        <div className="rounded-[14px] bg-white border border-black/15 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="rounded-[14px] bg-surface-raised border border-line p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5 text-xs">
-            <div className="font-semibold text-[#121214]">Connect Gmail to Send Real Emails</div>
-            <p className="text-[#52525B]">
+            <div className="font-semibold text-ink">Connect Gmail to Send Real Emails</div>
+            <p className="text-ink-muted">
               Sign in with Google once per session to send confirmation emails directly from your
               Gmail account.
             </p>
@@ -209,28 +209,28 @@ export function BookingConfirmationModal({
       {receipt && (
         <div
           role="status"
-          className="rounded-[14px] bg-emerald-50 border border-emerald-300 p-4 text-xs text-emerald-950 space-y-1.5"
+          className="rounded-[14px] bg-emerald-500/12 border border-emerald-500/35 p-4 text-xs text-emerald-900 dark:text-emerald-100 space-y-1.5"
         >
-          <div className="flex items-center gap-2 font-semibold text-emerald-900">
-            <MailCheck className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+          <div className="flex items-center gap-2 font-semibold text-emerald-900 dark:text-emerald-200">
+            <MailCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" aria-hidden="true" />
             <span>
               {receipt.ownerCopyTo
                 ? 'Confirmation Emails Sent via Gmail (Customer + Your Copy)'
                 : 'Confirmation Email Sent via Gmail'}
             </span>
           </div>
-          <p className="font-mono text-[11px] text-emerald-800">
+          <p className="font-mono text-[11px] text-emerald-800 dark:text-emerald-200/90">
             Customer: {receipt.to} · Gmail ID: {receipt.messageId}
           </p>
           {receipt.ownerCopyTo && (
-            <p className="font-mono text-[11px] text-emerald-800">
+            <p className="font-mono text-[11px] text-emerald-800 dark:text-emerald-200/90">
               Your Copy: {receipt.ownerCopyTo} · Gmail ID: {receipt.ownerCopyMessageId}
             </p>
           )}
           {receipt.ownerCopyWarning && (
-            <p className="text-amber-800 font-medium">{receipt.ownerCopyWarning}</p>
+            <p className="text-amber-800 dark:text-amber-300 font-medium">{receipt.ownerCopyWarning}</p>
           )}
-          <p className="text-emerald-900">
+          <p className="text-emerald-900 dark:text-emerald-100">
             Sent {formatConfirmationTimestamp(receipt.acceptedAt)} and posted automatically to the
             customer&apos;s My Account timeline.
           </p>
@@ -240,7 +240,7 @@ export function BookingConfirmationModal({
       {apiError && (
         <div
           role="alert"
-          className="rounded-[12px] bg-[#E8452C]/12 border border-[#E8452C]/35 p-3.5 text-xs text-[#991B1B]"
+          className="rounded-[12px] bg-red-500/12 border border-red-500/35 p-3.5 text-xs text-red-800 dark:text-[#FCA5A5]"
         >
           {apiError}
         </div>
@@ -249,7 +249,7 @@ export function BookingConfirmationModal({
       {/* Owner Copy Email + Optional Custom Arrival / Mechanic Note */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <label htmlFor="confirm-owner-email" className="text-xs font-semibold text-[#121214]">
+          <label htmlFor="confirm-owner-email" className="text-xs font-semibold text-ink">
             Your Copy Email (Admin / Shop Inbox)
           </label>
           <input
@@ -261,11 +261,11 @@ export function BookingConfirmationModal({
               setConfirmingSend(false);
             }}
             placeholder="iglenn@raincityscooter.com"
-            className="w-full min-h-[40px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm"
+            className="w-full min-h-[40px] px-3.5 rounded-[10px] input-inset text-sm"
           />
         </div>
         <div className="space-y-1.5">
-          <label htmlFor="confirm-custom-note" className="text-xs font-semibold text-[#121214]">
+          <label htmlFor="confirm-custom-note" className="text-xs font-semibold text-ink">
             Optional Personal Note for Rider
           </label>
           <input
@@ -277,7 +277,7 @@ export function BookingConfirmationModal({
               setConfirmingSend(false);
             }}
             placeholder="e.g. Texting 15 min before arrival."
-            className="w-full min-h-[40px] px-3.5 rounded-[10px] bg-white border border-black/15 text-sm"
+            className="w-full min-h-[40px] px-3.5 rounded-[10px] input-inset text-sm"
           />
         </div>
       </div>
@@ -285,14 +285,14 @@ export function BookingConfirmationModal({
       {/* Preview Mode Switcher */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1 p-1 rounded-[10px] bg-black/5 border border-black/10">
+          <div className="flex items-center gap-1 p-1 rounded-[10px] surface-inset">
             <button
               type="button"
               onClick={() => setPreviewMode('email')}
               className={`min-h-[32px] px-3 rounded-[8px] text-xs font-semibold cursor-pointer ${
                 previewMode === 'email'
-                  ? 'bg-[#121214] text-[#F4F4F0]'
-                  : 'text-[#52525B] hover:text-[#121214]'
+                  ? 'os-glass-control-active text-ink'
+                  : 'text-ink-muted hover:text-ink'
               }`}
             >
               Email Preview
@@ -302,15 +302,15 @@ export function BookingConfirmationModal({
               onClick={() => setPreviewMode('sms')}
               className={`min-h-[32px] px-3 rounded-[8px] text-xs font-semibold cursor-pointer ${
                 previewMode === 'sms'
-                  ? 'bg-[#121214] text-[#F4F4F0]'
-                  : 'text-[#52525B] hover:text-[#121214]'
+                  ? 'os-glass-control-active text-ink'
+                  : 'text-ink-muted hover:text-ink'
               }`}
             >
               SMS / Text Preview
             </button>
           </div>
 
-          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#121214] cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
             <input
               type="checkbox"
               checked={setConfirmed}
@@ -321,32 +321,32 @@ export function BookingConfirmationModal({
           </label>
         </div>
 
-        <div className="rounded-[14px] bg-white border border-black/12 p-4 space-y-2">
+        <div className="rounded-[14px] bg-surface-raised border border-line p-4 space-y-2">
           {previewMode === 'email' ? (
             <>
-              <div className="text-xs font-mono text-[#52525B] border-b border-black/8 pb-2 space-y-0.5">
+              <div className="text-xs font-mono text-ink-muted border-b border-line pb-2 space-y-0.5">
                 <div>
-                  <strong className="text-[#121214]">Customer To:</strong> {booking.contactEmail}
+                  <strong className="text-ink">Customer To:</strong> {booking.contactEmail}
                 </div>
                 {hasValidOwnerCopy && (
                   <div>
-                    <strong className="text-[#121214]">Your Copy To:</strong> {cleanOwnerEmail}
+                    <strong className="text-ink">Your Copy To:</strong> {cleanOwnerEmail}
                   </div>
                 )}
                 <div>
-                  <strong className="text-[#121214]">Subject:</strong> {bundle.subject}
+                  <strong className="text-ink">Subject:</strong> {bundle.subject}
                 </div>
               </div>
-              <pre className="text-xs text-[#27272A] whitespace-pre-wrap font-sans leading-relaxed max-h-56 overflow-y-auto">
+              <pre className="text-xs text-ink-secondary whitespace-pre-wrap font-sans leading-relaxed max-h-56 overflow-y-auto">
                 {bundle.emailBody}
               </pre>
             </>
           ) : (
             <>
-              <div className="text-xs font-mono text-[#52525B] border-b border-black/8 pb-2">
-                <strong className="text-[#121214]">To SMS:</strong> {booking.contactPhone}
+              <div className="text-xs font-mono text-ink-muted border-b border-line pb-2">
+                <strong className="text-ink">To SMS:</strong> {booking.contactPhone}
               </div>
-              <p className="text-xs text-[#27272A] leading-relaxed">{bundle.smsBody}</p>
+              <p className="text-xs text-ink-secondary leading-relaxed">{bundle.smsBody}</p>
             </>
           )}
         </div>
@@ -357,17 +357,17 @@ export function BookingConfirmationModal({
         <div
           role="alertdialog"
           aria-labelledby="gmail-confirm-send-title"
-          className="rounded-[14px] bg-amber-50 border border-amber-300 p-4 space-y-3 text-xs text-amber-950"
+          className="rounded-[14px] bg-amber-500/12 border border-amber-500/35 p-4 space-y-3 text-xs text-amber-900 dark:text-amber-100"
         >
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
-              <div id="gmail-confirm-send-title" className="font-semibold text-amber-950">
+              <div id="gmail-confirm-send-title" className="font-semibold text-amber-950 dark:text-amber-200">
                 {hasValidOwnerCopy
                   ? 'Confirm sending both confirmation emails via Gmail?'
                   : 'Confirm sending real email via Gmail?'}
               </div>
-              <p className="text-amber-900 leading-relaxed">
+              <p className="text-amber-800 dark:text-amber-200/90 leading-relaxed">
                 This will immediately send confirmation emails from your connected Gmail account to{' '}
                 <strong>{booking.riderName}</strong> ({booking.contactEmail})
                 {hasValidOwnerCopy ? (
@@ -386,7 +386,7 @@ export function BookingConfirmationModal({
               type="button"
               disabled={saving || sendingEmail}
               onClick={handleConfirmAndSendViaGmail}
-              className="min-h-[38px] px-4 py-1.5 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+              className="min-h-[38px] px-4 py-1.5 rounded-[10px] os-cta-glow disabled:opacity-60 text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
             >
               {sendingEmail ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -403,7 +403,7 @@ export function BookingConfirmationModal({
               type="button"
               disabled={sendingEmail}
               onClick={() => setConfirmingSend(false)}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-[10px] border border-amber-400/70 bg-white hover:bg-amber-100/60 text-amber-950 text-xs font-semibold cursor-pointer"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-[10px] os-glass-control text-xs font-semibold cursor-pointer"
             >
               Cancel
             </button>
@@ -412,7 +412,7 @@ export function BookingConfirmationModal({
       )}
 
       {/* Dispatch Buttons */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-black/10">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-line">
         <div className="flex flex-wrap items-center gap-2.5">
           {isGmailConnected && !confirmingSend && (
             <button
@@ -422,7 +422,7 @@ export function BookingConfirmationModal({
                 setApiError('');
                 setConfirmingSend(true);
               }}
-              className="min-h-[42px] px-4 py-2 rounded-[10px] bg-[#E8452C] hover:bg-[#D53A22] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+              className="min-h-[42px] px-4 py-2 rounded-[10px] os-cta-glow disabled:opacity-60 text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" aria-hidden="true" />
               Send Confirmation via Gmail
@@ -438,7 +438,7 @@ export function BookingConfirmationModal({
                 customNote,
               });
             }}
-            className="min-h-[42px] px-3.5 py-2 rounded-[10px] bg-[#121214] hover:bg-[#27272A] text-[#F4F4F0] text-xs font-semibold inline-flex items-center gap-2 transition-colors"
+            className="min-h-[42px] px-3.5 py-2 rounded-[10px] os-glass-control-active text-ink text-xs font-semibold inline-flex items-center gap-2 transition-colors"
           >
             <Mail className="w-3.5 h-3.5" aria-hidden="true" />
             Open in Mail App
@@ -453,7 +453,7 @@ export function BookingConfirmationModal({
                 customNote,
               });
             }}
-            className="min-h-[42px] px-3.5 py-2 rounded-[10px] border border-black/15 hover:bg-black/5 text-xs font-semibold text-[#121214] inline-flex items-center gap-2 transition-colors"
+            className="min-h-[42px] px-3.5 py-2 rounded-[10px] os-glass-control text-xs font-semibold inline-flex items-center gap-2 transition-colors"
           >
             <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
             Send Text / SMS
@@ -463,10 +463,10 @@ export function BookingConfirmationModal({
             type="button"
             disabled={saving || sendingEmail}
             onClick={handleCopyAndMark}
-            className="min-h-[42px] px-3.5 py-2 rounded-[10px] border border-black/15 hover:bg-black/5 text-xs font-semibold text-[#121214] inline-flex items-center gap-2 cursor-pointer"
+            className="min-h-[42px] px-3.5 py-2 rounded-[10px] os-glass-control text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
           >
             {copied ? (
-              <Check className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+              <Check className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
             ) : (
               <Copy className="w-3.5 h-3.5" aria-hidden="true" />
             )}
@@ -485,7 +485,7 @@ export function BookingConfirmationModal({
             });
             onClose();
           }}
-          className="min-h-[40px] px-3.5 py-2 rounded-[10px] text-xs font-semibold text-[#52525B] hover:text-[#121214] inline-flex items-center gap-1.5 cursor-pointer"
+          className="min-h-[40px] px-3.5 py-2 rounded-[10px] text-xs font-semibold text-ink-muted hover:text-ink inline-flex items-center gap-1.5 cursor-pointer"
         >
           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
           Mark Confirmed Only

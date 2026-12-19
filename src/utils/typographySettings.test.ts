@@ -34,13 +34,13 @@ test('FONT_OPTIONS covers all 70+ FONT_OPTION_IDS with valid kebab-case slugs, C
   }
 });
 
-test('DEFAULT_TYPOGRAPHY_SETTINGS uses digital headings and digital clock readout by default', () => {
-  assert.equal(DEFAULT_TYPOGRAPHY_SETTINGS.h1Font, 'oxanium');
-  assert.equal(DEFAULT_TYPOGRAPHY_SETTINGS.h2Font, 'oxanium');
-  assert.equal(DEFAULT_TYPOGRAPHY_SETTINGS.h3Font, 'oxanium');
-  assert.equal(DEFAULT_TYPOGRAPHY_SETTINGS.h4Font, 'oxanium');
-  assert.equal(DEFAULT_TYPOGRAPHY_SETTINGS.timeFont, 'doto');
-  assert.equal(DEFAULT_TYPOGRAPHY_SETTINGS.brandFont, 'doto');
+test('DEFAULT_TYPOGRAPHY_SETTINGS uses modern geometric headings and monospace tabular clock readout by default', () => {
+  assert.equal(DEFAULT_TYPOGRAPHY_SETTINGS.h1Font, 'outfit');
+  assert.equal(DEFAULT_TYPOGRAPHY_SETTINGS.h2Font, 'outfit');
+  assert.equal(DEFAULT_TYPOGRAPHY_SETTINGS.h3Font, 'outfit');
+  assert.equal(DEFAULT_TYPOGRAPHY_SETTINGS.h4Font, 'outfit');
+  assert.equal(DEFAULT_TYPOGRAPHY_SETTINGS.timeFont, 'jetbrains-mono');
+  assert.equal(DEFAULT_TYPOGRAPHY_SETTINGS.brandFont, 'outfit');
   assert.equal(DEFAULT_TYPOGRAPHY_SETTINGS.paragraphFont, 'plus-jakarta-sans');
   assert.equal(DEFAULT_TYPOGRAPHY_SETTINGS.monoFont, 'jetbrains-mono');
   assert.equal(DEFAULT_TYPOGRAPHY_SETTINGS.buttonFont, 'plus-jakarta-sans');

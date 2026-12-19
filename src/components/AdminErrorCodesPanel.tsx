@@ -582,15 +582,15 @@ export function AdminErrorCodesPanel({
       </datalist>
 
       {/* Action Header */}
-      <div className="rounded-[18px] bg-[#131316] border border-white/10 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="rounded-[18px] cockpit-panel p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <p className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
+          <p className="font-mono text-[11px] text-ink-muted tabular-nums">
             ERROR CODE DATABASE · {publishedCount} PUBLISHED · {draftCount} DRAFTS
           </p>
-          <h2 className="text-xl font-semibold text-[#F4F4F0]">
+          <h2 className="text-xl font-semibold text-ink">
             Scooter Error Code Library &amp; Fast Entry Studio
           </h2>
-          <p className="text-xs text-[#94A3B8] max-w-2xl">
+          <p className="text-xs text-ink-muted max-w-2xl">
             Add codes one at a time with full rich formatting (tables, checklists, keycaps, wiring
             pinouts), enter a brand chart in the Quick Spreadsheet Grid, or paste tables straight
             from Excel, Google Sheets, or service manuals.
@@ -603,7 +603,7 @@ export function AdminErrorCodesPanel({
               type="button"
               disabled={seeding}
               onClick={handleSeedStarters}
-              className="min-h-[40px] px-3.5 py-2 rounded-[10px] border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#F4F4F0] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+              className="min-h-[40px] px-3.5 py-2 rounded-[10px] os-glass-control text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
             >
               {seeding ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -619,7 +619,7 @@ export function AdminErrorCodesPanel({
           <button
             type="button"
             onClick={() => onNavigate('/blog/error-codes')}
-            className="min-h-[40px] px-3.5 py-2 rounded-[10px] border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#F4F4F0] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="min-h-[40px] px-3.5 py-2 rounded-[10px] os-glass-control text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
             View Public DB
@@ -628,10 +628,10 @@ export function AdminErrorCodesPanel({
           <button
             type="button"
             onClick={() => setStudioMode(studioMode === 'grid' ? 'none' : 'grid')}
-            className={`min-h-[40px] px-3.5 py-2 rounded-[10px] border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`min-h-[40px] px-3.5 py-2 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               studioMode === 'grid'
-                ? 'border-accent bg-accent/20 text-white'
-                : 'border-white/15 hover:bg-white/10 text-[#F4F4F0]'
+                ? 'os-glass-control-active text-ink'
+                : 'os-glass-control'
             }`}
           >
             <Table2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -641,10 +641,10 @@ export function AdminErrorCodesPanel({
           <button
             type="button"
             onClick={() => setStudioMode(studioMode === 'paste' ? 'none' : 'paste')}
-            className={`min-h-[40px] px-3.5 py-2 rounded-[10px] border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+            className={`min-h-[40px] px-3.5 py-2 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               studioMode === 'paste'
-                ? 'border-accent bg-accent/20 text-white'
-                : 'border-white/15 hover:bg-white/10 text-[#F4F4F0]'
+                ? 'os-glass-control-active text-ink'
+                : 'os-glass-control'
             }`}
           >
             <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
@@ -654,7 +654,7 @@ export function AdminErrorCodesPanel({
           <button
             type="button"
             onClick={() => openSingleNew()}
-            className="min-h-[40px] px-4 py-2 rounded-[10px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="min-h-[40px] px-4 py-2 rounded-[10px] os-cta-glow text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             Add Error Code
@@ -666,14 +666,14 @@ export function AdminErrorCodesPanel({
       {studioMode === 'single' && (
         <form
           onSubmit={(e) => handleSaveSingle(e)}
-          className="rounded-[18px] bg-[#131316] border border-white/15 p-5 sm:p-6 space-y-5"
+          className="rounded-[18px] cockpit-panel p-5 sm:p-6 space-y-5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
             <div>
               <p className="font-mono text-[11px] text-accent-soft">
                 {singleEditor.isNew ? 'NEW ERROR CODE ENTRY' : `EDITING · ${singleEditor.id}`}
               </p>
-              <h3 className="text-lg font-semibold text-[#F4F4F0]">
+              <h3 className="text-lg font-semibold text-ink">
                 {singleEditor.code && singleEditor.title
                   ? `${singleEditor.brand} ${singleEditor.code} — ${singleEditor.title}`
                   : 'Structured Error Code Editor'}
@@ -682,7 +682,7 @@ export function AdminErrorCodesPanel({
             <button
               type="button"
               onClick={() => setStudioMode('none')}
-              className="min-h-[36px] px-3 py-1.5 rounded-lg border border-white/15 hover:bg-white/10 text-xs text-[#CBD5E1] inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[36px] px-3 py-1.5 rounded-lg os-glass-control text-xs inline-flex items-center gap-1.5 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
               Close
@@ -692,7 +692,7 @@ export function AdminErrorCodesPanel({
           {/* Core Identity Row */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             <div className="md:col-span-3 space-y-1.5">
-              <label className="text-xs font-medium text-[#E2E8F0]">Scooter Brand *</label>
+              <label className="text-xs font-medium text-ink-secondary">Scooter Brand *</label>
               <input
                 type="text"
                 list="error-code-brand-presets"
@@ -702,13 +702,13 @@ export function AdminErrorCodesPanel({
                 }
                 maxLength={ERROR_CODE_FIELD_LIMITS.brandMax}
                 placeholder="e.g. Segway / Ninebot"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-sm text-[#F4F4F0] focus:outline-none focus:border-accent"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-lg input-inset text-sm text-ink focus:outline-none focus:border-accent"
               />
-              {fieldErrors.brand && <p className="text-xs text-rose-400">{fieldErrors.brand}</p>}
+              {fieldErrors.brand && <p className="text-xs text-rose-500 dark:text-rose-400">{fieldErrors.brand}</p>}
             </div>
 
             <div className="md:col-span-2 space-y-1.5">
-              <label className="text-xs font-medium text-[#E2E8F0]">Error Code *</label>
+              <label className="text-xs font-medium text-ink-secondary">Error Code *</label>
               <input
                 type="text"
                 value={singleEditor.code}
@@ -717,13 +717,13 @@ export function AdminErrorCodesPanel({
                 }
                 maxLength={ERROR_CODE_FIELD_LIMITS.codeMax}
                 placeholder="E14"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-lg bg-[#0A0C10] border border-white/15 font-mono text-sm font-bold text-accent-soft focus:outline-none focus:border-accent"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-lg input-inset font-mono text-sm font-bold text-accent-soft focus:outline-none focus:border-accent"
               />
-              {fieldErrors.code && <p className="text-xs text-rose-400">{fieldErrors.code}</p>}
+              {fieldErrors.code && <p className="text-xs text-rose-500 dark:text-rose-400">{fieldErrors.code}</p>}
             </div>
 
             <div className="md:col-span-7 space-y-1.5">
-              <label className="text-xs font-medium text-[#E2E8F0]">Short Fault Title *</label>
+              <label className="text-xs font-medium text-ink-secondary">Short Fault Title *</label>
               <input
                 type="text"
                 value={singleEditor.title}
@@ -740,16 +740,16 @@ export function AdminErrorCodesPanel({
                 }}
                 maxLength={ERROR_CODE_FIELD_LIMITS.titleMax}
                 placeholder="e.g. Throttle Hall Sensor Out of Range"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-sm text-[#F4F4F0] focus:outline-none focus:border-accent"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-lg input-inset text-sm text-ink focus:outline-none focus:border-accent"
               />
-              {fieldErrors.title && <p className="text-xs text-rose-400">{fieldErrors.title}</p>}
+              {fieldErrors.title && <p className="text-xs text-rose-500 dark:text-rose-400">{fieldErrors.title}</p>}
             </div>
           </div>
 
           {/* Classification Row */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             <div className="md:col-span-3 space-y-1.5">
-              <label className="text-xs font-medium text-[#E2E8F0]">Subsystem</label>
+              <label className="text-xs font-medium text-ink-secondary">Subsystem</label>
               <select
                 value={singleEditor.subsystem}
                 onChange={(e) =>
@@ -758,7 +758,7 @@ export function AdminErrorCodesPanel({
                     subsystem: e.target.value as ErrorCodeSubsystem,
                   }))
                 }
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset text-xs text-ink focus:outline-none focus:border-accent"
               >
                 {ALL_ERROR_CODE_SUBSYSTEMS.map((sub) => (
                   <option key={sub} value={sub}>
@@ -769,7 +769,7 @@ export function AdminErrorCodesPanel({
             </div>
 
             <div className="md:col-span-3 space-y-1.5">
-              <label className="text-xs font-medium text-[#E2E8F0]">Severity Level</label>
+              <label className="text-xs font-medium text-ink-secondary">Severity Level</label>
               <select
                 value={singleEditor.severity}
                 onChange={(e) =>
@@ -778,7 +778,7 @@ export function AdminErrorCodesPanel({
                     severity: e.target.value as ErrorCodeSeverity,
                   }))
                 }
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset text-xs text-ink focus:outline-none focus:border-accent"
               >
                 {ALL_ERROR_CODE_SEVERITIES.map((sev) => (
                   <option key={sev} value={sev}>
@@ -789,8 +789,8 @@ export function AdminErrorCodesPanel({
             </div>
 
             <div className="md:col-span-3 space-y-1.5">
-              <label className="text-xs font-medium text-[#E2E8F0]">
-                Beep / Blink Pattern <span className="text-[#71717A]">(optional)</span>
+              <label className="text-xs font-medium text-ink-secondary">
+                Beep / Blink Pattern <span className="text-ink-muted">(optional)</span>
               </label>
               <input
                 type="text"
@@ -800,13 +800,13 @@ export function AdminErrorCodesPanel({
                 }
                 maxLength={ERROR_CODE_FIELD_LIMITS.beepPatternMax}
                 placeholder="e.g. 1 long, 4 short beeps"
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 font-mono text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset font-mono text-xs text-ink focus:outline-none focus:border-accent"
               />
             </div>
 
             <div className="md:col-span-3 space-y-1.5">
-              <label className="text-xs font-medium text-[#E2E8F0]">
-                Est. Repair Time <span className="text-[#71717A]">(optional)</span>
+              <label className="text-xs font-medium text-ink-secondary">
+                Est. Repair Time <span className="text-ink-muted">(optional)</span>
               </label>
               <input
                 type="text"
@@ -816,7 +816,7 @@ export function AdminErrorCodesPanel({
                 }
                 maxLength={ERROR_CODE_FIELD_LIMITS.estimatedRepairMax}
                 placeholder="e.g. 30–45 min · On-site"
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset text-xs text-ink focus:outline-none focus:border-accent"
               />
             </div>
           </div>
@@ -824,7 +824,7 @@ export function AdminErrorCodesPanel({
           {/* Models, Verification Source & Related Post */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
             <div className="md:col-span-5 space-y-1.5">
-              <label className="text-xs font-medium text-[#E2E8F0]">
+              <label className="text-xs font-medium text-ink-secondary">
                 Applicable Scooter Models (comma-separated)
               </label>
               <input
@@ -834,12 +834,12 @@ export function AdminErrorCodesPanel({
                   setSingleEditor((prev) => ({ ...prev, modelsRaw: e.target.value }))
                 }
                 placeholder="Ninebot Max G30P, Max G30LP, Max G2, F40"
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset text-xs text-ink focus:outline-none focus:border-accent"
               />
             </div>
 
             <div className="md:col-span-3 space-y-1.5">
-              <label className="text-xs font-medium text-[#E2E8F0]">Verification Source</label>
+              <label className="text-xs font-medium text-ink-secondary">Verification Source</label>
               <select
                 value={singleEditor.verificationStatus}
                 onChange={(e) =>
@@ -848,7 +848,7 @@ export function AdminErrorCodesPanel({
                     verificationStatus: e.target.value as ErrorCodeVerificationStatus,
                   }))
                 }
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset text-xs text-ink focus:outline-none focus:border-accent"
               >
                 <option value="verified">Official Manual (Verified)</option>
                 <option value="unverified">Unverified / Community-Reported</option>
@@ -856,15 +856,15 @@ export function AdminErrorCodesPanel({
             </div>
 
             <div className="md:col-span-4 space-y-1.5">
-              <label className="text-xs font-medium text-[#E2E8F0]">
-                Link Related Blog Article <span className="text-[#71717A]">(optional)</span>
+              <label className="text-xs font-medium text-ink-secondary">
+                Link Related Blog Article <span className="text-ink-muted">(optional)</span>
               </label>
               <select
                 value={singleEditor.relatedBlogSlug}
                 onChange={(e) =>
                   setSingleEditor((prev) => ({ ...prev, relatedBlogSlug: e.target.value }))
                 }
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset text-xs text-ink focus:outline-none focus:border-accent"
               >
                 <option value="">None</option>
                 {posts.map((p) => (
@@ -879,7 +879,7 @@ export function AdminErrorCodesPanel({
           {/* Summary, Symptoms, Causes */}
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[#E2E8F0]">
+              <label className="text-xs font-medium text-ink-secondary">
                 Quick Plain-English Summary * ({singleEditor.summary.length}/
                 {ERROR_CODE_FIELD_LIMITS.summaryMax})
               </label>
@@ -891,17 +891,17 @@ export function AdminErrorCodesPanel({
                 }
                 maxLength={ERROR_CODE_FIELD_LIMITS.summaryMax}
                 placeholder="One crisp sentence explaining what this fault code means."
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-sm text-[#F4F4F0] focus:outline-none focus:border-accent"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded-lg input-inset text-sm text-ink focus:outline-none focus:border-accent"
               />
               {fieldErrors.summary && (
-                <p className="text-xs text-rose-400">{fieldErrors.summary}</p>
+                <p className="text-xs text-rose-500 dark:text-rose-400">{fieldErrors.summary}</p>
               )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#E2E8F0]">
-                  Rider Symptoms <span className="text-[#71717A]">(optional)</span>
+                <label className="text-xs font-medium text-ink-secondary">
+                  Rider Symptoms <span className="text-ink-muted">(optional)</span>
                 </label>
                 <textarea
                   rows={2}
@@ -911,12 +911,12 @@ export function AdminErrorCodesPanel({
                   }
                   maxLength={ERROR_CODE_FIELD_LIMITS.symptomsMax}
                   placeholder="What the rider sees or feels (beeps, brake light solid, wheel cogging)..."
-                  className="w-full px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                  className="w-full px-3 py-2 rounded-lg input-inset text-xs text-ink focus:outline-none focus:border-accent"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#E2E8F0]">
-                  Most Common Causes <span className="text-[#71717A]">(optional)</span>
+                <label className="text-xs font-medium text-ink-secondary">
+                  Most Common Causes <span className="text-ink-muted">(optional)</span>
                 </label>
                 <textarea
                   rows={2}
@@ -926,25 +926,25 @@ export function AdminErrorCodesPanel({
                   }
                   maxLength={ERROR_CODE_FIELD_LIMITS.causesMax}
                   placeholder="Wet stem plug, slipped Hall magnet, low tire PSI, blown MOSFET..."
-                  className="w-full px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                  className="w-full px-3 py-2 rounded-lg input-inset text-xs text-ink focus:outline-none focus:border-accent"
                 />
               </div>
             </div>
           </div>
 
           {/* Rich Diagnostic & Repair Guide Editor with Full Formatting Toolbar + Error-Code Quick Snippets */}
-          <div className="space-y-2.5 pt-2 border-t border-white/10">
+          <div className="space-y-2.5 pt-2 border-t border-line">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="space-y-0.5">
-                <label className="text-xs font-semibold text-[#F4F4F0]">
+                <label className="text-xs font-semibold text-ink">
                   Diagnostic Steps &amp; Repair Guide * (Full Rich Formatting Supported)
                 </label>
-                <p className="text-[11px] text-[#94A3B8]">
+                <p className="text-[11px] text-ink-muted">
                   Supports tables, checklists, bold/italic/underline, collapsible sections, keycap
                   reset combos, wiring pinouts, callouts, and photos.
                 </p>
               </div>
-              <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#0A0C10] border border-white/10">
+              <div className="inline-flex items-center gap-1 p-1 rounded-lg surface-inset">
                 {(
                   [
                     ['write', 'Write', Edit3],
@@ -958,8 +958,8 @@ export function AdminErrorCodesPanel({
                     onClick={() => setGuideView(mode)}
                     className={`min-h-[30px] px-2.5 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                       guideView === mode
-                        ? 'bg-[#F4F4F0] text-[#121214]'
-                        : 'text-[#A1A1AA] hover:text-white'
+                        ? 'os-glass-control-active text-ink'
+                        : 'text-ink-muted hover:text-ink'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -970,7 +970,7 @@ export function AdminErrorCodesPanel({
             </div>
 
             {/* 1-Click Error-Code Quick Format Helpers */}
-            <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-[#0A0C10] border border-white/10">
+            <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-xl surface-inset">
               <span className="font-mono text-[10px] text-accent-soft px-1.5 inline-flex items-center gap-1">
                 <Sparkles className="w-3 h-3" aria-hidden="true" />
                 ERROR CODE FORMATTERS:
@@ -981,7 +981,7 @@ export function AdminErrorCodesPanel({
                   type="button"
                   title={item.description}
                   onClick={() => handleInsertBlock(item.snippet)}
-                  className="min-h-[30px] px-2.5 py-1 rounded-md border border-white/12 hover:border-accent/60 hover:bg-accent/15 text-[11px] font-medium text-[#E2E8F0] cursor-pointer whitespace-nowrap transition-colors"
+                  className="min-h-[30px] px-2.5 py-1 rounded-md os-glass-control hover:border-accent/60 hover:bg-accent/15 text-[11px] font-medium cursor-pointer whitespace-nowrap transition-colors"
                 >
                   {item.label}
                 </button>
@@ -1015,17 +1015,17 @@ export function AdminErrorCodesPanel({
                     }
                     maxLength={ERROR_CODE_FIELD_LIMITS.fixGuideMax}
                     placeholder="Write step-by-step checks, multimeter tables, reset button combos, or collapsible technician procedures..."
-                    className="w-full px-4 py-3 rounded-xl bg-[#0A0C10] border border-white/15 font-mono text-xs leading-relaxed text-[#F4F4F0] focus:outline-none focus:border-accent"
+                    className="w-full px-4 py-3 rounded-xl input-inset font-mono text-xs leading-relaxed text-ink focus:outline-none focus:border-accent"
                   />
                   {fieldErrors.fixGuide && (
-                    <p className="text-xs text-rose-400">{fieldErrors.fixGuide}</p>
+                    <p className="text-xs text-rose-500 dark:text-rose-400">{fieldErrors.fixGuide}</p>
                   )}
                 </div>
               )}
 
               {guideView !== 'write' && (
-                <div className="rounded-xl bg-[#070B12] border border-white/12 p-4 sm:p-5 min-h-[290px] max-h-[480px] overflow-y-auto">
-                  <div className="font-mono text-[10px] text-[#94A3B8] pb-2 mb-3 border-b border-white/10">
+                <div className="rounded-xl surface-inset p-4 sm:p-5 min-h-[290px] max-h-[480px] overflow-y-auto">
+                  <div className="font-mono text-[10px] text-ink-muted pb-2 mb-3 border-b border-line">
                     LIVE DIAGNOSTIC GUIDE PREVIEW
                   </div>
                   <BlogArticleBody content={singleEditor.fixGuide} />
@@ -1035,10 +1035,10 @@ export function AdminErrorCodesPanel({
           </div>
 
           {/* Submit Buttons */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/10">
-            <div className="font-mono text-[11px] text-[#94A3B8]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line">
+            <div className="font-mono text-[11px] text-ink-muted">
               Document ID:{' '}
-              <span className="text-[#E2E8F0]">
+              <span className="text-ink-secondary">
                 {singleEditor.isNew
                   ? buildErrorCodeId(singleEditor.brand, singleEditor.code)
                   : singleEditor.id}
@@ -1050,7 +1050,7 @@ export function AdminErrorCodesPanel({
                 type="button"
                 disabled={saving}
                 onClick={(e) => handleSaveSingle(e, { overrideStatus: 'draft' })}
-                className="min-h-[42px] px-4 py-2 rounded-lg border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#F4F4F0] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                className="min-h-[42px] px-4 py-2 rounded-lg os-glass-control text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
                 <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                 Save Draft
@@ -1063,7 +1063,7 @@ export function AdminErrorCodesPanel({
                   onClick={(e) =>
                     handleSaveSingle(e, { overrideStatus: 'published', addAnother: true })
                   }
-                  className="min-h-[42px] px-4 py-2 rounded-lg border border-accent/60 bg-accent/15 hover:bg-accent/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                  className="min-h-[42px] px-4 py-2 rounded-lg border border-accent/60 bg-accent/15 hover:bg-accent/25 text-ink text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                 >
                   <CopyPlus className="w-3.5 h-3.5" aria-hidden="true" />
                   Save &amp; Add Another ({singleEditor.brand || 'Brand'})
@@ -1076,7 +1076,7 @@ export function AdminErrorCodesPanel({
                 onClick={() =>
                   setSingleEditor((prev) => ({ ...prev, status: 'published' }))
                 }
-                className="min-h-[42px] px-5 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                className="min-h-[42px] px-5 py-2 rounded-lg os-cta-glow text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
                 {saving ? (
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -1092,14 +1092,14 @@ export function AdminErrorCodesPanel({
 
       {/* MODE B: Quick Spreadsheet Grid Entry */}
       {studioMode === 'grid' && (
-        <div className="rounded-[18px] bg-[#131316] border border-white/15 p-5 sm:p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+        <div className="rounded-[18px] cockpit-panel p-5 sm:p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
             <div>
               <p className="font-mono text-[11px] text-accent-soft">FAST MULTI-ROW ENTRY</p>
-              <h3 className="text-lg font-semibold text-[#F4F4F0]">
+              <h3 className="text-lg font-semibold text-ink">
                 Quick Error Code Spreadsheet Grid
               </h3>
-              <p className="text-xs text-[#94A3B8]">
+              <p className="text-xs text-ink-muted">
                 Set the brand &amp; models once, type codes row-by-row, and we auto-format every
                 diagnostic guide with checklists and safety alerts.
               </p>
@@ -1107,7 +1107,7 @@ export function AdminErrorCodesPanel({
             <button
               type="button"
               onClick={() => setStudioMode('none')}
-              className="min-h-[36px] px-3 py-1.5 rounded-lg border border-white/15 hover:bg-white/10 text-xs text-[#CBD5E1] inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[36px] px-3 py-1.5 rounded-lg os-glass-control text-xs inline-flex items-center gap-1.5 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
               Close
@@ -1116,18 +1116,18 @@ export function AdminErrorCodesPanel({
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="md:col-span-4 space-y-1">
-              <label className="text-xs font-medium text-[#E2E8F0]">Brand for All Rows *</label>
+              <label className="text-xs font-medium text-ink-secondary">Brand for All Rows *</label>
               <input
                 type="text"
                 list="error-code-brand-presets"
                 value={gridBrand}
                 onChange={(e) => setGridBrand(e.target.value)}
                 placeholder="e.g. VSETT"
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-white focus:outline-none focus:border-accent"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset text-xs text-ink focus:outline-none focus:border-accent"
               />
             </div>
             <div className="md:col-span-6 space-y-1">
-              <label className="text-xs font-medium text-[#E2E8F0]">
+              <label className="text-xs font-medium text-ink-secondary">
                 Affected Models (comma-separated)
               </label>
               <input
@@ -1135,15 +1135,15 @@ export function AdminErrorCodesPanel({
                 value={gridModelsRaw}
                 onChange={(e) => setGridModelsRaw(e.target.value)}
                 placeholder="VSETT 8, VSETT 9+, VSETT 10+"
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-white focus:outline-none focus:border-accent"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset text-xs text-ink focus:outline-none focus:border-accent"
               />
             </div>
             <div className="md:col-span-2 space-y-1">
-              <label className="text-xs font-medium text-[#E2E8F0]">Save As</label>
+              <label className="text-xs font-medium text-ink-secondary">Save As</label>
               <select
                 value={gridStatus}
                 onChange={(e) => setGridStatus(e.target.value as ErrorCodeStatus)}
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-white"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset text-xs text-ink"
               >
                 <option value="published">Published</option>
                 <option value="draft">Draft</option>
@@ -1151,10 +1151,10 @@ export function AdminErrorCodesPanel({
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#0A0C10]">
+          <div className="overflow-x-auto rounded-xl surface-inset">
             <table className="w-full min-w-[820px] border-collapse text-xs">
               <thead>
-                <tr className="border-b border-white/10 bg-white/[0.03] font-mono text-[11px] text-[#94A3B8] text-left">
+                <tr className="border-b border-line bg-surface-raised/60 font-mono text-[11px] text-ink-muted text-left">
                   <th className="p-2.5 w-24">Code *</th>
                   <th className="p-2.5 w-48">Fault Title *</th>
                   <th className="p-2.5 w-36">Subsystem</th>
@@ -1165,7 +1165,7 @@ export function AdminErrorCodesPanel({
                   <th className="p-2.5 w-10" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/8">
+              <tbody className="divide-y divide-line">
                 {gridRows.map((row, idx) => (
                   <tr key={row.rowId}>
                     <td className="p-2">
@@ -1178,7 +1178,7 @@ export function AdminErrorCodesPanel({
                           )
                         }
                         placeholder="E07"
-                        className="w-full min-h-[34px] px-2 rounded bg-[#13161E] border border-white/12 font-mono font-bold text-accent-soft focus:outline-none focus:border-accent"
+                        className="w-full min-h-[34px] px-2 rounded input-inset font-mono font-bold text-accent-soft focus:outline-none focus:border-accent"
                       />
                     </td>
                     <td className="p-2">
@@ -1201,7 +1201,7 @@ export function AdminErrorCodesPanel({
                           );
                         }}
                         placeholder="Motor Hall Sensor Fault"
-                        className="w-full min-h-[34px] px-2 rounded bg-[#13161E] border border-white/12 text-white focus:outline-none focus:border-accent"
+                        className="w-full min-h-[34px] px-2 rounded input-inset text-ink focus:outline-none focus:border-accent"
                       />
                     </td>
                     <td className="p-2">
@@ -1216,7 +1216,7 @@ export function AdminErrorCodesPanel({
                             ),
                           )
                         }
-                        className="w-full min-h-[34px] px-1.5 rounded bg-[#13161E] border border-white/12 text-[#E2E8F0]"
+                        className="w-full min-h-[34px] px-1.5 rounded input-inset text-ink"
                       >
                         {ALL_ERROR_CODE_SUBSYSTEMS.map((sub) => (
                           <option key={sub} value={sub}>
@@ -1237,7 +1237,7 @@ export function AdminErrorCodesPanel({
                             ),
                           )
                         }
-                        className="w-full min-h-[34px] px-1.5 rounded bg-[#13161E] border border-white/12 text-[#E2E8F0]"
+                        className="w-full min-h-[34px] px-1.5 rounded input-inset text-ink"
                       >
                         {ALL_ERROR_CODE_SEVERITIES.map((sev) => (
                           <option key={sev} value={sev}>
@@ -1258,7 +1258,7 @@ export function AdminErrorCodesPanel({
                           )
                         }
                         placeholder="1 long, 4 short"
-                        className="w-full min-h-[34px] px-2 rounded bg-[#13161E] border border-white/12 font-mono text-white focus:outline-none focus:border-accent"
+                        className="w-full min-h-[34px] px-2 rounded input-inset font-mono text-ink focus:outline-none focus:border-accent"
                       />
                     </td>
                     <td className="p-2">
@@ -1271,7 +1271,7 @@ export function AdminErrorCodesPanel({
                           )
                         }
                         placeholder="Loose motor plug or wet wire"
-                        className="w-full min-h-[34px] px-2 rounded bg-[#13161E] border border-white/12 text-white focus:outline-none focus:border-accent"
+                        className="w-full min-h-[34px] px-2 rounded input-inset text-ink focus:outline-none focus:border-accent"
                       />
                     </td>
                     <td className="p-2">
@@ -1284,7 +1284,7 @@ export function AdminErrorCodesPanel({
                           )
                         }
                         placeholder="Inspect plug; test Hall pins; reseat"
-                        className="w-full min-h-[34px] px-2 rounded bg-[#13161E] border border-white/12 text-white focus:outline-none focus:border-accent"
+                        className="w-full min-h-[34px] px-2 rounded input-inset text-ink focus:outline-none focus:border-accent"
                       />
                     </td>
                     <td className="p-2 text-center">
@@ -1296,7 +1296,7 @@ export function AdminErrorCodesPanel({
                             prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev,
                           )
                         }
-                        className="min-w-[30px] min-h-[30px] rounded hover:bg-rose-500/20 text-[#94A3B8] hover:text-rose-300 inline-flex items-center justify-center cursor-pointer"
+                        className="min-w-[30px] min-h-[30px] rounded hover:bg-rose-500/20 text-ink-muted hover:text-rose-500 dark:hover:text-rose-300 inline-flex items-center justify-center cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
@@ -1313,7 +1313,7 @@ export function AdminErrorCodesPanel({
               onClick={() =>
                 setGridRows((prev) => [...prev, createEmptyGridRow(prev.length + 1)])
               }
-              className="min-h-[38px] px-3.5 py-1.5 rounded-lg border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#E2E8F0] inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-lg os-glass-control text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               Add Row
@@ -1323,7 +1323,7 @@ export function AdminErrorCodesPanel({
               type="button"
               disabled={saving}
               onClick={handleSaveGridRows}
-              className="min-h-[42px] px-5 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+              className="min-h-[42px] px-5 py-2 rounded-lg os-cta-glow text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -1338,14 +1338,14 @@ export function AdminErrorCodesPanel({
 
       {/* MODE C: Smart Paste / Table & CSV Importer */}
       {studioMode === 'paste' && (
-        <div className="rounded-[18px] bg-[#131316] border border-white/15 p-5 sm:p-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+        <div className="rounded-[18px] cockpit-panel p-5 sm:p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
             <div>
               <p className="font-mono text-[11px] text-accent-soft">SMART TABLE &amp; SPREADSHEET IMPORTER</p>
-              <h3 className="text-lg font-semibold text-[#F4F4F0]">
+              <h3 className="text-lg font-semibold text-ink">
                 Paste Markdown Table, Excel / Google Sheets, CSV, or Quick Lines
               </h3>
-              <p className="text-xs text-[#94A3B8]">
+              <p className="text-xs text-ink-muted">
                 Paste a whole manufacturer code chart and we automatically parse columns, detect
                 subsystem &amp; severity, and format interactive diagnostic checklists.
               </p>
@@ -1357,14 +1357,14 @@ export function AdminErrorCodesPanel({
                   setPasteRaw(SAMPLE_PASTE_TABLE);
                   setPasteOverrides({});
                 }}
-                className="min-h-[36px] px-3 py-1.5 rounded-lg border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#E2E8F0] cursor-pointer"
+                className="min-h-[36px] px-3 py-1.5 rounded-lg os-glass-control text-xs font-semibold cursor-pointer"
               >
                 Load Sample Table
               </button>
               <button
                 type="button"
                 onClick={() => setStudioMode('none')}
-                className="min-h-[36px] px-3 py-1.5 rounded-lg border border-white/15 hover:bg-white/10 text-xs text-[#CBD5E1] inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[36px] px-3 py-1.5 rounded-lg os-glass-control text-xs inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
                 Close
@@ -1374,18 +1374,18 @@ export function AdminErrorCodesPanel({
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="md:col-span-4 space-y-1">
-              <label className="text-xs font-medium text-[#E2E8F0]">Default Brand *</label>
+              <label className="text-xs font-medium text-ink-secondary">Default Brand *</label>
               <input
                 type="text"
                 list="error-code-brand-presets"
                 value={pasteBrand}
                 onChange={(e) => setPasteBrand(e.target.value)}
                 placeholder="e.g. NIU"
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-white focus:outline-none focus:border-accent"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset text-xs text-ink focus:outline-none focus:border-accent"
               />
             </div>
             <div className="md:col-span-6 space-y-1">
-              <label className="text-xs font-medium text-[#E2E8F0]">
+              <label className="text-xs font-medium text-ink-secondary">
                 Default Models (comma-separated)
               </label>
               <input
@@ -1393,15 +1393,15 @@ export function AdminErrorCodesPanel({
                 value={pasteModelsRaw}
                 onChange={(e) => setPasteModelsRaw(e.target.value)}
                 placeholder="KQi3 Pro, KQi3 Max, KQi2 Pro"
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-white focus:outline-none focus:border-accent"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset text-xs text-ink focus:outline-none focus:border-accent"
               />
             </div>
             <div className="md:col-span-2 space-y-1">
-              <label className="text-xs font-medium text-[#E2E8F0]">Import As</label>
+              <label className="text-xs font-medium text-ink-secondary">Import As</label>
               <select
                 value={pasteStatus}
                 onChange={(e) => setPasteStatus(e.target.value as ErrorCodeStatus)}
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-white"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset text-xs text-ink"
               >
                 <option value="published">Published</option>
                 <option value="draft">Draft</option>
@@ -1410,11 +1410,11 @@ export function AdminErrorCodesPanel({
           </div>
 
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#94A3B8]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-ink-muted">
               <span>
                 Accepted formats: Markdown table, Excel/Sheets paste (TSV), CSV,{' '}
-                <span className="text-[#E2E8F0]">Code | Title | Cause | Fix</span>, or{' '}
-                <span className="text-[#E2E8F0]">E14: Title - Fix</span>
+                <span className="text-ink-secondary">Code | Title | Cause | Fix</span>, or{' '}
+                <span className="text-ink-secondary">E14: Title - Fix</span>
               </span>
               {parsedPaste.format !== 'empty' && (
                 <span className="text-accent-soft uppercase">
@@ -1432,19 +1432,19 @@ export function AdminErrorCodesPanel({
               placeholder={
                 'Paste rows here, e.g.:\nE14 | Throttle Hall Fault | Sticking magnet | Check stem plug; replace throttle | 1 long, 4 short\nE15 | Brake Sensor Fault | Bent lever | Realign brake lever sensor | 1 long, 5 short'
               }
-              className="w-full px-3.5 py-3 rounded-xl bg-[#0A0C10] border border-white/15 font-mono text-xs leading-relaxed text-[#F4F4F0] focus:outline-none focus:border-accent"
+              className="w-full px-3.5 py-3 rounded-xl input-inset font-mono text-xs leading-relaxed text-ink focus:outline-none focus:border-accent"
             />
           </div>
 
           {effectivePasteRows.length > 0 && (
             <div className="space-y-2.5">
-              <div className="font-mono text-[11px] text-[#94A3B8]">
+              <div className="font-mono text-[11px] text-ink-muted">
                 LIVE PARSED PREVIEW ({validPasteCount} valid of {effectivePasteRows.length} rows)
               </div>
-              <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#0A0C10] max-h-72 overflow-y-auto">
+              <div className="overflow-x-auto rounded-xl surface-inset max-h-72 overflow-y-auto">
                 <table className="w-full min-w-[680px] border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-white/10 bg-white/[0.03] font-mono text-[11px] text-[#94A3B8] text-left">
+                    <tr className="border-b border-line bg-surface-raised/60 font-mono text-[11px] text-ink-muted text-left">
                       <th className="p-2.5">Code</th>
                       <th className="p-2.5">Title &amp; Summary</th>
                       <th className="p-2.5">Subsystem</th>
@@ -1452,15 +1452,15 @@ export function AdminErrorCodesPanel({
                       <th className="p-2.5">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/8">
+                  <tbody className="divide-y divide-line">
                     {effectivePasteRows.map((row, idx) => (
                       <tr key={`${row.lineNumber}-${idx}`}>
                         <td className="p-2.5 font-mono font-bold text-accent-soft whitespace-nowrap">
                           {row.draft.code || '—'}
                         </td>
                         <td className="p-2.5">
-                          <div className="font-semibold text-[#F4F4F0]">{row.draft.title || '—'}</div>
-                          <div className="text-[11px] text-[#94A3B8] line-clamp-1">
+                          <div className="font-semibold text-ink">{row.draft.title || '—'}</div>
+                          <div className="text-[11px] text-ink-muted line-clamp-1">
                             {row.draft.summary}
                           </div>
                         </td>
@@ -1477,7 +1477,7 @@ export function AdminErrorCodesPanel({
                                 },
                               }))
                             }
-                            className="min-h-[30px] px-2 rounded bg-[#13161E] border border-white/12 text-[11px] text-[#E2E8F0]"
+                            className="min-h-[30px] px-2 rounded input-inset text-[11px] text-ink"
                           >
                             {ALL_ERROR_CODE_SUBSYSTEMS.map((sub) => (
                               <option key={sub} value={sub}>
@@ -1499,7 +1499,7 @@ export function AdminErrorCodesPanel({
                                 },
                               }))
                             }
-                            className="min-h-[30px] px-2 rounded bg-[#13161E] border border-white/12 text-[11px] text-[#E2E8F0]"
+                            className="min-h-[30px] px-2 rounded input-inset text-[11px] text-ink"
                           >
                             {ALL_ERROR_CODE_SEVERITIES.map((sev) => (
                               <option key={sev} value={sev}>
@@ -1510,9 +1510,9 @@ export function AdminErrorCodesPanel({
                         </td>
                         <td className="p-2.5 font-mono text-[11px]">
                           {row.valid ? (
-                            <span className="text-emerald-300">Ready</span>
+                            <span className="text-emerald-600 dark:text-emerald-300">Ready</span>
                           ) : (
-                            <span className="text-rose-300">{row.errors[0]}</span>
+                            <span className="text-rose-600 dark:text-rose-300">{row.errors[0]}</span>
                           )}
                         </td>
                       </tr>
@@ -1528,7 +1528,7 @@ export function AdminErrorCodesPanel({
               type="button"
               disabled={saving || validPasteCount === 0}
               onClick={handleImportParsedPaste}
-              className="min-h-[42px] px-5 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              className="min-h-[42px] px-5 py-2 rounded-lg os-cta-glow text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -1547,7 +1547,7 @@ export function AdminErrorCodesPanel({
           <div
             role="group"
             aria-label="Filter error codes by status"
-            className="flex items-center gap-1 p-1 rounded-xl bg-[#131316] border border-white/10"
+            className="flex items-center gap-1 p-1 rounded-xl surface-inset"
           >
             {(
               [
@@ -1563,8 +1563,8 @@ export function AdminErrorCodesPanel({
                 onClick={() => setStatusFilter(status)}
                 className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer tabular-nums ${
                   statusFilter === status
-                    ? 'bg-[#F4F4F0] text-[#121214]'
-                    : 'text-[#A1A1AA] hover:text-white'
+                    ? 'os-glass-control-active text-ink'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 {label}
@@ -1576,7 +1576,7 @@ export function AdminErrorCodesPanel({
             aria-label="Filter error codes by brand"
             value={brandFilter}
             onChange={(e) => setBrandFilter(e.target.value)}
-            className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#131316] border border-white/10 text-xs font-medium text-[#E2E8F0] focus:outline-none focus:border-accent"
+            className="min-h-[40px] px-3 py-1.5 rounded-xl input-inset text-xs font-medium text-ink focus:outline-none focus:border-accent"
           >
             <option value="all">All Brands</option>
             {brandStats.map((stat) => (
@@ -1589,7 +1589,7 @@ export function AdminErrorCodesPanel({
 
         <div className="relative w-full md:w-72">
           <Search
-            className="w-4 h-4 text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -1597,20 +1597,20 @@ export function AdminErrorCodesPanel({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search E14, brand, model..."
-            className="w-full min-h-[40px] pl-9 pr-3 py-1.5 rounded-xl bg-[#131316] border border-white/10 text-xs text-[#F4F4F0] placeholder:text-[#71717A] focus:outline-none focus:border-accent"
+            className="w-full min-h-[40px] pl-9 pr-3 py-1.5 rounded-xl input-inset text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent"
           />
         </div>
       </div>
 
       {/* Stored Codes List */}
       {codes.length === 0 ? (
-        <div className="rounded-[18px] bg-[#131316] border border-white/10 p-8 text-center space-y-4">
-          <Cpu className="w-8 h-8 text-[#71717A] mx-auto" aria-hidden="true" />
+        <div className="rounded-[18px] cockpit-panel p-8 text-center space-y-4">
+          <Cpu className="w-8 h-8 text-ink-muted mx-auto" aria-hidden="true" />
           <div className="space-y-1.5">
-            <h3 className="text-base font-semibold text-[#F4F4F0]">
+            <h3 className="text-base font-semibold text-ink">
               No custom error codes in Firestore yet
             </h3>
-            <p className="text-xs text-[#94A3B8] max-w-lg mx-auto leading-relaxed">
+            <p className="text-xs text-ink-muted max-w-lg mx-auto leading-relaxed">
               The public Error Code Database currently serves {STARTER_ERROR_CODES.length} built-in
               starter codes across Segway/Ninebot, Xiaomi, Apollo, Dualtron, Kaabo, and Gotrax.
               Import them into Firestore to customize them, or start adding your own codes above.
@@ -1621,7 +1621,7 @@ export function AdminErrorCodesPanel({
               type="button"
               disabled={seeding}
               onClick={handleSeedStarters}
-              className="min-h-[40px] px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+              className="min-h-[40px] px-4 py-2 rounded-lg os-cta-glow text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
             >
               {seeding ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -1633,7 +1633,7 @@ export function AdminErrorCodesPanel({
             <button
               type="button"
               onClick={() => openSingleNew()}
-              className="min-h-[40px] px-4 py-2 rounded-lg border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#F4F4F0] inline-flex items-center gap-2 cursor-pointer"
+              className="min-h-[40px] px-4 py-2 rounded-lg os-glass-control text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               Add Custom Code
@@ -1641,11 +1641,11 @@ export function AdminErrorCodesPanel({
           </div>
         </div>
       ) : filteredCodes.length === 0 ? (
-        <div className="rounded-[18px] bg-[#131316] border border-white/10 p-8 text-center text-xs text-[#94A3B8]">
+        <div className="rounded-[18px] cockpit-panel p-8 text-center text-xs text-ink-muted">
           No error codes match the active filter.
         </div>
       ) : (
-        <div className="rounded-[18px] bg-[#131316] border border-white/10 overflow-hidden divide-y divide-white/8">
+        <div className="rounded-[18px] cockpit-panel overflow-hidden divide-y divide-line">
           {filteredCodes.map((entry) => {
             const sevMeta = ERROR_CODE_SEVERITY_META[entry.severity];
             const subMeta = ERROR_CODE_SUBSYSTEM_META[entry.subsystem];
@@ -1655,7 +1655,7 @@ export function AdminErrorCodesPanel({
             return (
               <div
                 key={entry.id}
-                className="p-4 sm:px-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-white/[0.02] transition-colors"
+                className="p-4 sm:px-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-surface-raised/50 transition-colors"
               >
                 <div className="flex items-start gap-4 min-w-0">
                   <div className="w-16 shrink-0 pt-0.5">
@@ -1664,8 +1664,8 @@ export function AdminErrorCodesPanel({
                     </span>
                   </div>
                   <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono text-[#94A3B8]">
-                      <span className="text-[#F4F4F0] font-semibold">{entry.brand}</span>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono text-ink-muted">
+                      <span className="text-ink font-semibold">{entry.brand}</span>
                       <span aria-hidden="true">·</span>
                       <span>{subMeta.shortLabel}</span>
                       <span aria-hidden="true">·</span>
@@ -1673,7 +1673,9 @@ export function AdminErrorCodesPanel({
                       <span aria-hidden="true">·</span>
                       <span
                         className={
-                          entry.status === 'published' ? 'text-emerald-300' : 'text-amber-300'
+                          entry.status === 'published'
+                            ? 'text-emerald-600 dark:text-emerald-300'
+                            : 'text-amber-700 dark:text-amber-300'
                         }
                       >
                         {entry.status === 'published' ? 'Published' : 'Draft'}
@@ -1681,14 +1683,14 @@ export function AdminErrorCodesPanel({
                       {getErrorCodeVerificationStatus(entry) === 'unverified' && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="text-amber-300 font-semibold">Unverified</span>
+                          <span className="text-amber-700 dark:text-amber-300 font-semibold">Unverified</span>
                         </>
                       )}
                     </div>
-                    <h4 className="text-sm font-semibold text-[#F4F4F0] truncate">
+                    <h4 className="text-sm font-semibold text-ink truncate">
                       {entry.title}
                     </h4>
-                    <p className="text-xs text-[#94A3B8] line-clamp-1">{entry.summary}</p>
+                    <p className="text-xs text-ink-muted line-clamp-1">{entry.summary}</p>
                   </div>
                 </div>
 
@@ -1696,7 +1698,7 @@ export function AdminErrorCodesPanel({
                   <button
                     type="button"
                     onClick={() => openSingleEdit(entry)}
-                    className="min-h-[34px] px-3 py-1 rounded-lg border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#F4F4F0] inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[34px] px-3 py-1 rounded-lg os-glass-control text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                     Edit
@@ -1706,7 +1708,7 @@ export function AdminErrorCodesPanel({
                     type="button"
                     disabled={isToggling}
                     onClick={() => handleToggleStatus(entry)}
-                    className="min-h-[34px] px-3 py-1 rounded-lg border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    className="min-h-[34px] px-3 py-1 rounded-lg os-glass-control text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                   >
                     {isToggling ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -1729,7 +1731,7 @@ export function AdminErrorCodesPanel({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="min-h-[34px] px-2.5 py-1 rounded-lg border border-white/15 text-xs text-[#A1A1AA] hover:text-white cursor-pointer"
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg os-glass-control text-xs cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -1739,7 +1741,7 @@ export function AdminErrorCodesPanel({
                       type="button"
                       aria-label={`Delete ${entry.brand} ${entry.code}`}
                       onClick={() => setConfirmDeleteId(entry.id)}
-                      className="min-h-[34px] px-2.5 py-1 rounded-lg border border-white/12 hover:border-[#E8452C]/50 hover:text-[#FCA5A5] text-xs text-[#A1A1AA] inline-flex items-center cursor-pointer"
+                      className="min-h-[34px] px-2.5 py-1 rounded-lg border border-line hover:border-rose-500/50 hover:text-rose-600 dark:hover:text-rose-300 text-xs text-ink-muted inline-flex items-center cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>

@@ -174,8 +174,8 @@ export function BookingMessagesPanel({
     }
   };
 
-  const isLight = surface === 'light';
   const isPostingUpdate = viewerRole === 'admin' && composeMode === 'status_update';
+  void surface;
 
   const renderDeleteControl = (
     msg: BookingMessageRecord,
@@ -192,10 +192,8 @@ export function BookingMessagesPanel({
     if (isConfirming) {
       const cancelClasses =
         tone === 'onAccent'
-          ? 'border-white/35 bg-white/15 hover:bg-white/25 text-white'
-          : isLight
-            ? 'border-black/15 bg-white hover:bg-black/5 text-[#27272A]'
-            : 'border-white/15 bg-white/5 hover:bg-white/10 text-[#E4E4E7]';
+          ? 'border-current/35 bg-black/10 dark:bg-white/15 hover:bg-black/20 dark:hover:bg-white/25'
+          : 'os-glass-control';
       const confirmClasses =
         tone === 'onAccent'
           ? 'bg-white text-[#B91C1C] hover:bg-white/90'
@@ -230,14 +228,10 @@ export function BookingMessagesPanel({
 
     const triggerClasses =
       tone === 'onAccent'
-        ? 'text-white/85 hover:text-white hover:bg-white/15'
+        ? 'opacity-85 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/15'
         : tone === 'emerald'
-          ? isLight
-            ? 'text-emerald-800/80 hover:text-[#DC2626] hover:bg-red-50'
-            : 'text-emerald-200/80 hover:text-red-300 hover:bg-red-500/15'
-          : isLight
-            ? 'text-[#71717A] hover:text-[#DC2626] hover:bg-red-50'
-            : 'text-[#A1A1AA] hover:text-red-300 hover:bg-red-500/15';
+          ? 'text-emerald-800/85 dark:text-emerald-200/85 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-500/12'
+          : 'text-ink-muted hover:text-red-700 dark:hover:text-red-300 hover:bg-red-500/12';
 
     return (
       <button
@@ -253,37 +247,19 @@ export function BookingMessagesPanel({
   };
 
   return (
-    <div
-      className={`rounded-[18px] border p-4 sm:p-5 space-y-4 ${
-        isLight
-          ? 'bg-[#F4F4F0] text-[#121214] border-black/12'
-          : 'bg-[#101014] text-[#F4F4F0] border-white/10'
-      }`}
-    >
-      <div
-        className={`flex items-center justify-between gap-3 pb-3 border-b ${
-          isLight ? 'border-black/10' : 'border-white/10'
-        }`}
-      >
+    <div className="rounded-[18px] surface-inset text-ink p-4 sm:p-5 space-y-4">
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-line">
         <div>
-          <div
-            className={`font-mono text-[11px] ${
-              isLight ? 'text-[#52525B]' : 'text-[#A1A1AA]'
-            }`}
-          >
+          <div className="font-mono text-[11px] text-ink-muted">
             REPAIR LOG &amp; DIRECT MESSAGES · {booking.referenceId}
           </div>
-          <h3 className="text-sm font-semibold mt-0.5">
+          <h3 className="text-sm font-semibold text-ink mt-0.5">
             {viewerRole === 'admin'
               ? `Scooter Updates & Chat — ${booking.riderName} (${booking.scooterModel})`
               : `Live Repair Progress & Chat with ${businessName}`}
           </h3>
         </div>
-        <span
-          className={`font-mono text-[11px] tabular-nums ${
-            isLight ? 'text-[#52525B]' : 'text-[#A1A1AA]'
-          }`}
-        >
+        <span className="font-mono text-[11px] tabular-nums text-ink-muted">
           {messages.length} {messages.length === 1 ? 'UPDATE' : 'UPDATES'}
         </span>
       </div>
@@ -291,11 +267,7 @@ export function BookingMessagesPanel({
       {/* Live Timeline */}
       <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
         {messages.length === 0 ? (
-          <p
-            className={`text-xs py-4 text-center ${
-              isLight ? 'text-[#52525B]' : 'text-[#A1A1AA]'
-            }`}
-          >
+          <p className="text-xs py-4 text-center text-ink-muted">
             {viewerRole === 'admin'
               ? 'No updates posted yet. Log what you are working on below — the customer sees repair updates live in My Account.'
               : 'No repair updates yet. As your mechanic works on your scooter, live progress notes will appear here.'}
@@ -308,11 +280,7 @@ export function BookingMessagesPanel({
               return (
                 <div
                   key={msg.id}
-                  className={`rounded-[12px] p-3 border text-xs space-y-1 ${
-                    isLight
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
-                      : 'bg-emerald-950/35 border-emerald-500/30 text-emerald-100'
-                  }`}
+                  className="rounded-[12px] p-3 border text-xs space-y-1 bg-emerald-500/12 border-emerald-500/35 text-emerald-900 dark:text-emerald-100"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
                     <span className="inline-flex items-center gap-1.5 font-semibold">
@@ -333,23 +301,19 @@ export function BookingMessagesPanel({
               return (
                 <div
                   key={msg.id}
-                  className={`rounded-[12px] p-3.5 border text-xs space-y-1.5 ${
-                    isLight
-                      ? 'bg-white border-black/12 text-[#18181B]'
-                      : 'bg-[#17171D] border-accent/30 text-[#F4F4F0]'
-                  }`}
+                  className="rounded-[12px] p-3.5 border text-xs space-y-1.5 bg-surface-raised border-accent/35 text-ink"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-accent">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-accent-soft">
                       <Wrench className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       REPAIR UPDATE
                     </span>
                     <div className="flex items-center gap-2">
-                      <span className="opacity-65 whitespace-nowrap">{timeStr}</span>
+                      <span className="text-ink-muted whitespace-nowrap">{timeStr}</span>
                       {renderDeleteControl(msg, timeStr, 'neutral')}
                     </div>
                   </div>
-                  <p className="leading-relaxed whitespace-pre-line">{msg.body}</p>
+                  <p className="leading-relaxed whitespace-pre-line text-ink-secondary">{msg.body}</p>
                 </div>
               );
             }
@@ -363,10 +327,8 @@ export function BookingMessagesPanel({
                 <div
                   className={`max-w-[85%] rounded-[14px] px-3.5 py-2.5 text-xs space-y-1 ${
                     isOwnMessage
-                      ? 'bg-accent text-white'
-                      : isLight
-                        ? 'bg-white text-[#121214] border border-black/10'
-                        : 'bg-[#1A1A22] text-[#F4F4F0] border border-white/10'
+                      ? 'os-cta-glow'
+                      : 'bg-surface-raised text-ink border border-line'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-[10px] opacity-90">
@@ -387,7 +349,7 @@ export function BookingMessagesPanel({
       </div>
 
       {error && (
-        <p role="alert" className="text-xs text-accent">
+        <p role="alert" className="text-xs text-red-700 dark:text-[#FCA5A5]">
           {error}
         </p>
       )}
@@ -396,14 +358,14 @@ export function BookingMessagesPanel({
       {viewerRole === 'admin' && (
         <div className="space-y-2.5 pt-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-1 p-1 rounded-[10px] bg-black/8">
+            <div className="inline-flex items-center gap-1 p-1 rounded-[10px] bg-surface-card border border-line">
               <button
                 type="button"
                 onClick={() => setComposeMode('status_update')}
                 className={`min-h-[32px] px-3 py-1 rounded-[8px] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                   composeMode === 'status_update'
-                    ? 'bg-[#121214] text-white'
-                    : 'text-[#52525B] hover:text-[#121214]'
+                    ? 'os-glass-control-active text-ink'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 <Wrench className="w-3.5 h-3.5" aria-hidden="true" />
@@ -414,8 +376,8 @@ export function BookingMessagesPanel({
                 onClick={() => setComposeMode('chat')}
                 className={`min-h-[32px] px-3 py-1 rounded-[8px] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                   composeMode === 'chat'
-                    ? 'bg-[#121214] text-white'
-                    : 'text-[#52525B] hover:text-[#121214]'
+                    ? 'os-glass-control-active text-ink'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
@@ -427,7 +389,7 @@ export function BookingMessagesPanel({
               <div className="flex items-center gap-2">
                 <label
                   htmlFor={`update-status-${booking.id}`}
-                  className="text-[11px] font-semibold text-[#52525B]"
+                  className="text-[11px] font-semibold text-ink-muted"
                 >
                   Also set status:
                 </label>
@@ -435,7 +397,7 @@ export function BookingMessagesPanel({
                   id={`update-status-${booking.id}`}
                   value={nextStatusChoice}
                   onChange={(e) => setNextStatusChoice(e.target.value as BookingStatus | '')}
-                  className="min-h-[34px] px-2.5 rounded-[8px] bg-white border border-black/15 text-xs font-semibold text-[#121214] cursor-pointer"
+                  className="min-h-[34px] px-2.5 rounded-[8px] input-inset text-xs font-semibold cursor-pointer"
                 >
                   <option value="">Keep current</option>
                   {UPDATE_STATUS_CHOICES.map((opt) => (
@@ -450,13 +412,13 @@ export function BookingMessagesPanel({
 
           {isPostingUpdate && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-mono text-[10px] text-[#52525B] mr-1">QUICK LOG:</span>
+              <span className="font-mono text-[10px] text-ink-muted mr-1">QUICK LOG:</span>
               {REPAIR_UPDATE_PRESETS.map((preset) => (
                 <button
                   key={preset.label}
                   type="button"
                   onClick={() => handleApplyPreset(preset)}
-                  className="min-h-[28px] px-2.5 py-1 rounded-[8px] bg-white border border-black/12 hover:border-accent hover:text-accent text-[11px] font-semibold text-[#27272A] transition-colors cursor-pointer"
+                  className="min-h-[28px] px-2.5 py-1 rounded-[8px] os-glass-control hover:border-accent hover:text-accent-soft text-[11px] font-semibold transition-colors cursor-pointer"
                 >
                   + {preset.label}
                 </button>
@@ -482,16 +444,16 @@ export function BookingMessagesPanel({
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder={`Describe what you are doing on ${booking.riderName}'s ${booking.scooterModel} (e.g., replaced rear tube, adjusted brake pads, ordered controller)...`}
-              className="w-full p-3 rounded-[10px] border bg-white border-black/15 text-xs text-[#121214] placeholder:text-[#71717A]"
+              className="w-full p-3 rounded-[10px] input-inset text-xs"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] text-[#52525B]">
+              <span className="text-[11px] text-ink-muted">
                 Visible live to {booking.riderName} in their My Account portal.
               </span>
               <button
                 type="submit"
                 disabled={sending || !draft.trim()}
-                className="min-h-[40px] px-4 py-2 rounded-[10px] bg-accent hover:bg-accent-hover disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="min-h-[40px] px-4 py-2 rounded-[10px] os-cta-glow disabled:opacity-50 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 {sending ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -515,16 +477,12 @@ export function BookingMessagesPanel({
                   ? `Message ${booking.riderName} about ETA, parts, or questions...`
                   : `Message ${businessName} (gate code, parking, timing, or questions)...`
               }
-              className={`flex-1 min-h-[42px] px-3.5 rounded-[10px] border text-xs ${
-                isLight
-                  ? 'bg-white border-black/15 text-[#121214] placeholder:text-[#71717A]'
-                  : 'bg-[#16161C] border-white/15 text-[#F4F4F0] placeholder:text-[#71717A]'
-              }`}
+              className="flex-1 min-h-[42px] px-3.5 rounded-[10px] input-inset text-xs"
             />
             <button
               type="submit"
               disabled={sending || !draft.trim()}
-              className="min-h-[42px] px-4 py-2 rounded-[10px] bg-accent hover:bg-accent-hover disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="min-h-[42px] px-4 py-2 rounded-[10px] os-cta-glow disabled:opacity-50 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               {sending ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -538,12 +496,8 @@ export function BookingMessagesPanel({
       </form>
 
       {booking.confirmationSentAt && (
-        <div
-          className={`flex items-center gap-1.5 font-mono text-[11px] ${
-            isLight ? 'text-[#52525B]' : 'text-[#A1A1AA]'
-          }`}
-        >
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
+        <div className="flex items-center gap-1.5 font-mono text-[11px] text-ink-muted">
+          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
           <span>
             Confirmation sent {formatConfirmationTimestamp(booking.confirmationSentAt)}
             {booking.confirmationMessageId ? ` · Ref ${booking.confirmationMessageId}` : ''}

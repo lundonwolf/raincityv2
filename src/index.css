@@ -1,96 +1,166 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --cockpit-canvas: #06080e;
-  --cockpit-canvas-elevated: #0d1119;
-  --cockpit-nav-bg: rgba(6, 8, 14, 0.92);
-  --cockpit-bezel-top: #171c26;
-  --cockpit-bezel-mid: #0e1219;
-  --cockpit-bezel-bot: #0a0d13;
-  --cockpit-lcd-top: #090e18;
-  --cockpit-lcd-mid: #04060b;
-  --cockpit-lcd-bot: #070b13;
-  --cockpit-lcd-sheen-rgb: 147, 197, 253;
-  --cockpit-lcd-glow-rgb: 147, 197, 253;
-  --cockpit-panel-top: #121620;
-  --cockpit-panel-bot: #0d1017;
-  --cockpit-accent: #e8452c;
-  --cockpit-accent-hover: #d53a22;
-  --cockpit-accent-soft: #ff6b57;
-  --cockpit-accent-rgb: 232, 69, 44;
-  --cockpit-eco: #4ade80;
-  --cockpit-eco-rgb: 34, 197, 94;
-  --cockpit-border-alpha: 0.12;
-  --cockpit-glow-scale: 1;
-  --cockpit-radius-card: 20px;
-  --cockpit-radius-control: 12px;
-  --font-el-h1: "Oxanium", "JetBrains Mono", sans-serif;
-  --font-el-h2: "Oxanium", "JetBrains Mono", sans-serif;
-  --font-el-h3: "Oxanium", "JetBrains Mono", sans-serif;
-  --font-el-h4: "Oxanium", "JetBrains Mono", sans-serif;
+  --theme-mode: light;
+  --theme-ink-primary: #0f172a;
+  --theme-ink-secondary: #283445;
+  --theme-ink-muted: #465467;
+  --theme-cta-ink: #ffffff;
+  --theme-accent-ink: #b4281b;
+  --theme-eco-ink: #066a4e;
+  --theme-surface-card: #cfd6df;
+  --theme-surface-raised: #dfe4eb;
+  --theme-surface-inset: #aab3bf;
+  --theme-surface-well: #9da7b4;
+  --theme-surface-chrome: #b5bec8;
+  --theme-border: rgba(15, 23, 42, 0.105);
+  --theme-border-strong: rgba(15, 23, 42, 0.165);
+  --theme-border-inset: rgba(15, 23, 42, 0.16);
+  --theme-rim-highlight: rgba(255, 255, 255, 0.84);
+  --theme-shadow-card:
+    0 2px 5px rgba(15, 23, 42, 0.105),
+    0 14px 28px -7px rgba(15, 23, 42, 0.165),
+    0 30px 56px -14px rgba(15, 23, 42, 0.185),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.82),
+    inset 0 -1.5px 3px rgba(15, 23, 42, 0.08);
+  --theme-shadow-bar:
+    0 2px 6px rgba(15, 23, 42, 0.095),
+    0 14px 30px -8px rgba(15, 23, 42, 0.155),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.8),
+    inset 0 -1.5px 2.5px rgba(15, 23, 42, 0.065);
+  --theme-shadow-inset:
+    inset 0 2px 4px rgba(15, 23, 42, 0.165),
+    inset 0 8px 18px -4px rgba(15, 23, 42, 0.215),
+    inset 0 0 9px rgba(15, 23, 42, 0.085);
+  --theme-shadow-well:
+    inset 0 2.5px 5px rgba(15, 23, 42, 0.195),
+    inset 0 10px 22px -5px rgba(15, 23, 42, 0.245),
+    inset 0 0 11px rgba(15, 23, 42, 0.105);
+  --theme-shadow-control:
+    0 2px 4px rgba(15, 23, 42, 0.105),
+    0 7px 15px -4px rgba(15, 23, 42, 0.145),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.88),
+    inset 0 -1.5px 2.5px rgba(15, 23, 42, 0.075);
+  --theme-shadow-cta:
+    0 2px 5px rgba(15, 23, 42, 0.16),
+    0 10px 22px -5px rgba(217, 56, 41, 0.34),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.34),
+    inset 0 -1.5px 3px rgba(0, 0, 0, 0.18);
+
+  --cockpit-canvas: #bcc4ce;
+  --cockpit-canvas-elevated: #cfd6df;
+  --cockpit-nav-bg: rgba(210, 217, 226, 0.88);
+  --cockpit-bezel-top: #dee4ec;
+  --cockpit-bezel-mid: #ccd3dc;
+  --cockpit-bezel-bot: #bdc6d1;
+  --cockpit-lcd-top: #aab3bf;
+  --cockpit-lcd-mid: #9da7b4;
+  --cockpit-lcd-bot: #b5bec9;
+  --cockpit-lcd-sheen-rgb: 15, 23, 42;
+  --cockpit-lcd-glow-rgb: 15, 23, 42;
+  --cockpit-panel-top: #cfd6df;
+  --cockpit-panel-bot: #c1c9d4;
+  --cockpit-accent: #d93829;
+  --cockpit-accent-hover: #bf2c1e;
+  --cockpit-accent-soft: #b4281b;
+  --cockpit-accent-rgb: 217, 56, 41;
+  --cockpit-eco: #066a4e;
+  --cockpit-eco-rgb: 6, 106, 78;
+  --cockpit-border-alpha: 0.105;
+  --cockpit-glow-scale: 0;
+  --cockpit-radius-card: 14px;
+  --cockpit-radius-inset: 10px;
+  --cockpit-radius-control: 8px;
+
+  --font-el-h1: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-el-h2: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-el-h3: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-el-h4: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-el-paragraph: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-el-time: "Doto", "JetBrains Mono", monospace;
-  --font-el-brand: "Doto", "JetBrains Mono", monospace;
+  --font-el-time: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-el-brand: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-el-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --font-el-button: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-reframe-serif: "Playfair Display", Georgia, serif;
 }
 
 @theme inline {
   --font-sans: var(--font-el-paragraph);
   --font-display: var(--font-el-h1);
-  --font-dot: "Doto", "JetBrains Mono", monospace;
+  --font-dot: var(--font-el-mono);
   --font-mono: var(--font-el-mono);
 
   --color-canvas: var(--cockpit-canvas);
   --color-canvas-elevated: var(--cockpit-canvas-elevated);
+  --color-surface: var(--theme-surface-card);
+  --color-surface-card: var(--theme-surface-card);
+  --color-surface-raised: var(--theme-surface-raised);
+  --color-surface-inset: var(--theme-surface-inset);
+  --color-surface-well: var(--theme-surface-well);
+  --color-surface-chrome: var(--theme-surface-chrome);
+
+  --color-ink: var(--theme-ink-primary);
+  --color-ink-secondary: var(--theme-ink-secondary);
+  --color-ink-muted: var(--theme-ink-muted);
+
+  --color-line: var(--theme-border);
+  --color-line-strong: var(--theme-border-strong);
+
   --color-accent: var(--cockpit-accent);
   --color-accent-hover: var(--cockpit-accent-hover);
-  --color-accent-soft: var(--cockpit-accent-soft);
-  --color-eco: var(--cockpit-eco);
+  --color-accent-soft: var(--theme-accent-ink);
+  --color-eco: var(--theme-eco-ink);
 
   --color-obsidian: #06080e;
   --color-panel: #0f131b;
   --color-chalk: #eef4ff;
   --color-anodized: #181e2a;
-  --color-ink: #0b0e14;
-  --color-vermilion: #e8452c;
-  --color-signal-blue: #60a5fa;
-  --color-eco-green: #22c55e;
-  --color-ochre: #f59e0b;
+  --color-vermilion: #d93829;
+  --color-signal-blue: #2563eb;
+  --color-eco-green: #047857;
+  --color-ochre: #d97706;
 }
 
 @layer base {
   html,
   body {
     background-color: var(--cockpit-canvas);
-    color: #eef4ff;
+    color: var(--theme-ink-primary);
     font-family: var(--font-el-paragraph);
+    color-scheme: light;
+    transition:
+      background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  html.dark,
+  html.dark body {
     color-scheme: dark;
-    transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   h1 {
     font-family: var(--font-el-h1);
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.01em;
+    letter-spacing: -0.02em;
   }
 
   h2 {
     font-family: var(--font-el-h2);
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.01em;
+    letter-spacing: -0.015em;
   }
 
   h3 {
     font-family: var(--font-el-h3);
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.01em;
+    letter-spacing: -0.01em;
   }
 
   h4 {
     font-family: var(--font-el-h4);
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.01em;
+    letter-spacing: -0.005em;
   }
 
   p {
@@ -110,7 +180,7 @@
 }
 
 .font-dot {
-  font-family: var(--font-dot);
+  font-family: var(--font-el-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -124,158 +194,175 @@
   font-variant-numeric: tabular-nums;
 }
 
+.font-reframe-serif {
+  font-family: var(--font-reframe-serif);
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Matte-black molded CNC scooter cockpit housing bezel */
+/* Brushed anodized silver-aluminum housings (crisp non-abrasive specular chamfer, deep elevation) */
 .hw-chassis,
 .scooter-bezel {
-  background: linear-gradient(
-    180deg,
+  background-color: var(--theme-surface-card);
+  background-image: linear-gradient(
+    168deg,
     var(--cockpit-bezel-top) 0%,
-    var(--cockpit-bezel-mid) 52%,
+    var(--cockpit-bezel-mid) 46%,
     var(--cockpit-bezel-bot) 100%
   );
-  box-shadow:
-    inset 0 1px 0 rgba(226, 238, 255, calc(var(--cockpit-border-alpha) + 0.04)),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.72),
-    0 24px 56px rgba(0, 0, 0, 0.62),
-    0 0 0 1px rgba(226, 238, 255, var(--cockpit-border-alpha));
+  border: 1px solid var(--theme-border);
+  box-shadow: var(--theme-shadow-card);
 }
 
-/* Subtle anodized accent trim echoing handlebar display ring */
 .scooter-bezel-crimson {
-  box-shadow:
-    inset 0 1px 0 rgba(var(--cockpit-accent-rgb), 0.36),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.75),
-    0 24px 56px rgba(0, 0, 0, 0.62),
-    0 0 calc(28px * var(--cockpit-glow-scale)) -10px rgba(var(--cockpit-accent-rgb), 0.35),
-    0 0 0 1px rgba(var(--cockpit-accent-rgb), 0.36);
+  border-color: var(--theme-border);
+  box-shadow: var(--theme-shadow-card);
 }
 
-/* Smoked midnight-black VA-LCD display glass well */
+/* Deeply carved satin-matte shadowed-inset trays (360-degree recessed cavity, zero bottom highlight line) */
 .oled-well,
-.lcd-screen {
+.lcd-screen,
+.os-glass-inset,
+.surface-inset {
   position: relative;
-  background:
-    radial-gradient(
-      120% 90% at 18% 0%,
-      rgba(var(--cockpit-lcd-sheen-rgb), calc(0.08 * var(--cockpit-glow-scale))) 0%,
-      transparent 55%
-    ),
-    linear-gradient(
-      165deg,
-      var(--cockpit-lcd-top) 0%,
-      var(--cockpit-lcd-mid) 58%,
-      var(--cockpit-lcd-bot) 100%
-    );
-  box-shadow:
-    inset 0 3px 14px rgba(0, 0, 0, 0.92),
-    inset 0 0 0 1px rgba(226, 238, 255, var(--cockpit-border-alpha)),
-    0 1px 0 rgba(226, 238, 255, var(--cockpit-border-alpha));
+  background-color: var(--theme-surface-inset);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--theme-surface-well) 96%, var(--theme-ink-primary)) 0%,
+    var(--theme-surface-inset) 42%,
+    var(--theme-surface-inset) 100%
+  );
+  border: 1px solid var(--theme-border-inset);
+  box-shadow: var(--theme-shadow-inset);
 }
 
-/* Crisp chamfered-look VA-LCD luminous white readout frame (SPEED / TRIP / TEMP motif) */
-.lcd-frame {
-  border: 1.5px solid rgba(226, 238, 255, calc(var(--cockpit-border-alpha) + 0.22));
-  background: rgba(11, 18, 32, 0.52);
-  box-shadow:
-    inset 0 0 calc(14px * var(--cockpit-glow-scale)) rgba(var(--cockpit-lcd-sheen-rgb), 0.08),
-    0 0 calc(10px * var(--cockpit-glow-scale)) rgba(var(--cockpit-lcd-glow-rgb), 0.1);
+/* Deeper recessed wells for search bars, segmented tracks, and total blocks */
+.lcd-frame,
+.surface-well {
+  background-color: var(--theme-surface-well);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--theme-surface-well) 94%, var(--theme-ink-primary)) 0%,
+    var(--theme-surface-well) 48%,
+    color-mix(in srgb, var(--theme-surface-well) 65%, var(--theme-surface-inset)) 100%
+  );
+  border: 1px solid var(--theme-border-inset);
+  box-shadow: var(--theme-shadow-well);
 }
 
-/* Authentic backlit VA-LCD ice-white numeral glow (restrained, high legibility) */
-.lcd-glow {
-  color: #f4f8ff;
-  text-shadow:
-    0 0 calc(12px * var(--cockpit-glow-scale)) rgba(var(--cockpit-lcd-glow-rgb), 0.34),
-    0 0 calc(2px * var(--cockpit-glow-scale)) rgba(255, 255, 255, 0.35);
+/* Clean high-legibility readouts (zero neon text bloom) */
+.lcd-glow,
+.os-text-glow {
+  color: var(--theme-ink-primary);
+  text-shadow: none;
 }
 
 .lcd-glow-red {
-  color: var(--cockpit-accent-soft);
-  text-shadow: 0 0 calc(10px * var(--cockpit-glow-scale)) rgba(var(--cockpit-accent-rgb), 0.42);
+  color: var(--theme-accent-ink);
+  text-shadow: none;
 }
 
 .lcd-glow-green {
-  color: var(--cockpit-eco);
-  text-shadow: 0 0 calc(10px * var(--cockpit-glow-scale)) rgba(var(--cockpit-eco-rgb), 0.36);
+  color: var(--theme-eco-ink);
+  text-shadow: none;
 }
 
-/* Ghosted unlit VA-LCD segment state */
 .lcd-ghost {
-  color: rgba(203, 213, 225, 0.22);
+  color: color-mix(in srgb, var(--theme-ink-muted) 42%, transparent);
 }
 
-/* Tactile matte-black handlebar membrane switch */
+/* Tailored raised keycap floating inside a deep inset tray */
 .hw-key {
-  background: linear-gradient(180deg, var(--cockpit-bezel-top) 0%, var(--cockpit-bezel-mid) 100%);
-  color: #e2e8f0;
-  box-shadow:
-    inset 0 1px 0 rgba(226, 238, 255, 0.12),
-    0 2px 6px rgba(0, 0, 0, 0.48),
-    0 0 0 1px rgba(226, 238, 255, 0.11);
-  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  background-color: var(--theme-surface-raised);
+  background-image: linear-gradient(
+    180deg,
+    var(--theme-surface-raised) 0%,
+    var(--theme-surface-card) 100%
+  );
+  color: var(--theme-ink-primary);
+  border: 1px solid var(--theme-border);
+  box-shadow: var(--theme-shadow-control);
+  transition:
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hw-key:hover {
-  background: linear-gradient(180deg, #232b3b 0%, var(--cockpit-bezel-top) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(226, 238, 255, 0.2),
-    0 3px 8px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(226, 238, 255, 0.22);
+  border-color: var(--theme-border-strong);
+  transform: translateY(-1px);
 }
 
 .hw-key:active,
 .hw-key-active {
   transform: translateY(1px);
-  background: linear-gradient(180deg, var(--cockpit-lcd-top) 0%, var(--cockpit-bezel-bot) 100%);
-  box-shadow:
-    inset 0 2px 6px rgba(0, 0, 0, 0.72),
-    0 0 0 1.5px rgba(var(--cockpit-accent-rgb), 0.85),
-    0 0 14px rgba(var(--cockpit-accent-rgb), 0.22);
+  background-color: var(--theme-surface-inset);
+  background-image: none;
+  border-color: rgba(var(--cockpit-accent-rgb), 0.34);
+  box-shadow: var(--theme-shadow-inset);
 }
 
-/* Circular CNC handlebar throttle dial housing with anodized accent ring + drag tension response */
+/* Machined rotary selector socket */
 .hw-dial-socket {
   --throttle-tension: 0;
   background: radial-gradient(
-    circle at 35% 28%,
-    var(--cockpit-bezel-top) 0%,
-    var(--cockpit-bezel-mid) 78%,
-    var(--cockpit-bezel-bot) 100%
+    circle at 38% 30%,
+    var(--theme-surface-inset) 0%,
+    var(--theme-surface-well) 85%
   );
+  border: 1px solid var(--theme-border);
   box-shadow:
-    inset 0 4px 12px rgba(0, 0, 0, 0.88),
-    0 0 0 2.5px var(--cockpit-accent),
-    0 0 0 6px var(--cockpit-bezel-mid),
-    0 0 calc(16px + var(--throttle-tension) * 14px)
-      rgba(var(--cockpit-accent-rgb), calc(0.22 + var(--throttle-tension) * 0.34));
-  transition: box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    var(--theme-shadow-well),
+    0 0 0 5px var(--theme-surface-card),
+    0 0 0 6px var(--theme-border),
+    0 10px 22px -6px rgba(15, 23, 42, 0.18);
+  transition:
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
     transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hw-dial-socket[data-dragging="true"] {
-  animation: throttle-tension-hum 380ms ease-in-out infinite;
+  border-color: rgba(var(--cockpit-accent-rgb), 0.45);
 }
 
 .hw-dial-socket[data-endstop="true"] {
-  animation: throttle-endstop-bump 220ms cubic-bezier(0.22, 1.4, 0.36, 1) 1;
+  animation: throttle-endstop-bump 200ms cubic-bezier(0.22, 1.4, 0.36, 1) 1;
 }
 
 .throttle-knob {
-  background:
-    repeating-conic-gradient(
-      from 0deg,
-      rgba(226, 238, 255, 0.045) 0deg 6deg,
-      transparent 6deg 12deg
+  background: conic-gradient(
+      from 210deg at 50% 50%,
+      var(--cockpit-bezel-mid) 0deg,
+      var(--theme-surface-raised) 55deg,
+      var(--cockpit-bezel-bot) 135deg,
+      var(--theme-surface-raised) 225deg,
+      var(--cockpit-bezel-bot) 305deg,
+      var(--cockpit-bezel-mid) 360deg
     ),
-    radial-gradient(circle at 32% 24%, var(--cockpit-bezel-top) 0%, var(--cockpit-lcd-mid) 84%);
+    radial-gradient(
+      circle at 32% 24%,
+      var(--theme-surface-raised) 0%,
+      var(--cockpit-bezel-mid) 56%,
+      var(--cockpit-bezel-bot) 100%
+    );
+  border: 1px solid var(--theme-border);
+  box-shadow:
+    0 5px 12px -2px rgba(15, 23, 42, 0.24),
+    0 13px 24px -6px rgba(15, 23, 42, 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.88),
+    inset 0 -1.5px 3px rgba(15, 23, 42, 0.1);
   will-change: transform;
+}
+
+html.dark .throttle-knob {
+  box-shadow:
+    0 6px 14px -2px rgba(0, 0, 0, 0.68),
+    0 12px 24px -6px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1.5px 3px rgba(0, 0, 0, 0.45);
 }
 
 .throttle-knob[data-dragging="true"] {
@@ -283,66 +370,22 @@
 }
 
 .throttle-knob[data-dragging="false"] {
-  transition: transform 320ms cubic-bezier(0.22, 1.38, 0.36, 1);
-}
-
-.throttle-knob[data-detent-pulse="true"] {
-  animation: throttle-detent-notch 180ms cubic-bezier(0.22, 1.35, 0.36, 1) 1;
-}
-
-@keyframes throttle-tension-hum {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(0.988);
-  }
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes throttle-endstop-bump {
   0% {
     transform: scale(1);
   }
-  35% {
-    transform: scale(0.955);
-  }
-  70% {
-    transform: scale(1.022);
+  40% {
+    transform: scale(0.97);
   }
   100% {
     transform: scale(1);
   }
 }
 
-@keyframes throttle-detent-notch {
-  0% {
-    filter: brightness(1);
-  }
-  45% {
-    filter: brightness(1.16);
-  }
-  100% {
-    filter: brightness(1);
-  }
-}
-
-/* Subtle anodized dark panel surface for secondary sections & cards */
-.cockpit-panel {
-  background: linear-gradient(
-    180deg,
-    rgba(18, 24, 38, 0.66) 0%,
-    rgba(10, 14, 24, 0.72) 100%
-  );
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  border: 1px solid rgba(226, 238, 255, 0.11);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 18px 44px rgba(0, 0, 0, 0.36);
-}
-
-/* Futuristic iOS / spatial dashboard OS glassmorphism surface system */
+/* Brushed anodized silver architectural studio stage */
 .os-stage {
   position: relative;
   isolation: isolate;
@@ -350,242 +393,365 @@
 
 .os-stage::before {
   content: "";
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
+  background-image:
     radial-gradient(
-      58% 36% at 14% 7%,
-      rgba(var(--cockpit-accent-rgb), 0.27) 0%,
-      transparent 66%
-    ),
-    radial-gradient(
-      52% 34% at 86% 11%,
-      rgba(var(--cockpit-lcd-glow-rgb), 0.22) 0%,
-      transparent 66%
-    ),
-    radial-gradient(
-      46% 32% at 50% 42%,
-      rgba(var(--cockpit-accent-rgb), 0.14) 0%,
+      ellipse 90% 52% at 50% -8%,
+      color-mix(in srgb, var(--theme-surface-raised) 74%, transparent) 0%,
       transparent 70%
     ),
-    radial-gradient(
-      48% 30% at 20% 74%,
-      rgba(var(--cockpit-lcd-sheen-rgb), 0.14) 0%,
-      transparent 70%
-    ),
-    radial-gradient(
-      46% 32% at 84% 88%,
-      rgba(var(--cockpit-accent-rgb), 0.16) 0%,
-      transparent 70%
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--theme-surface-raised) 32%, transparent) 0%,
+      transparent 44%,
+      color-mix(in srgb, var(--theme-ink-primary) 5.5%, transparent) 100%
     );
 }
 
-.os-stage::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.3;
-  background-image:
-    linear-gradient(to right, rgba(226, 238, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(226, 238, 255, 0.04) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse 84% 72% at 50% 24%, #000 38%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 84% 72% at 50% 24%, #000 38%, transparent 100%);
-}
-
-.os-glass {
-  background: linear-gradient(
-    152deg,
-    rgba(26, 36, 58, 0.56) 0%,
-    rgba(13, 19, 34, 0.5) 54%,
-    rgba(9, 14, 26, 0.62) 100%
-  );
-  backdrop-filter: blur(28px) saturate(175%);
-  -webkit-backdrop-filter: blur(28px) saturate(175%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
-    0 24px 60px rgba(0, 0, 0, 0.46);
-}
-
+/* Anodized brushed silver elevated cards (directional metallic sheen, crisp satin chamfer) */
+.cockpit-panel,
+.os-glass,
 .os-glass-accent {
-  background: linear-gradient(
-    148deg,
-    rgba(28, 40, 66, 0.6) 0%,
-    rgba(13, 19, 34, 0.54) 54%,
-    rgba(9, 14, 26, 0.66) 100%
+  background-color: var(--theme-surface-card);
+  background-image: linear-gradient(
+    168deg,
+    var(--cockpit-bezel-top) 0%,
+    var(--cockpit-bezel-mid) 48%,
+    var(--cockpit-panel-bot) 100%
   );
-  backdrop-filter: blur(30px) saturate(185%);
-  -webkit-backdrop-filter: blur(30px) saturate(185%);
-  border: 1px solid rgba(var(--cockpit-lcd-glow-rgb), 0.26);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26),
-    inset 0 0 42px rgba(var(--cockpit-lcd-sheen-rgb), 0.07),
-    0 28px 70px rgba(0, 0, 0, 0.54),
-    0 0 48px -12px rgba(var(--cockpit-accent-rgb), 0.34);
+  border: 1px solid var(--theme-border);
+  box-shadow: var(--theme-shadow-card);
 }
 
+/* Floating satin-silver top navigation bar */
 .os-glass-bar {
-  background: linear-gradient(
+  background-color: var(--cockpit-nav-bg);
+  background-image: linear-gradient(
     180deg,
-    rgba(20, 28, 46, 0.72) 0%,
-    rgba(11, 16, 28, 0.68) 100%
+    color-mix(in srgb, var(--theme-surface-raised) 86%, transparent) 0%,
+    var(--cockpit-nav-bg) 100%
   );
-  backdrop-filter: blur(28px) saturate(185%);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 14px 36px rgba(0, 0, 0, 0.46);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  border: 1px solid var(--theme-border);
+  box-shadow: var(--theme-shadow-bar);
 }
 
-.os-glass-inset {
-  background: linear-gradient(
-    165deg,
-    rgba(7, 11, 20, 0.56) 0%,
-    rgba(5, 8, 16, 0.68) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    inset 0 8px 20px rgba(0, 0, 0, 0.34);
-}
-
+/* Machined silver raised secondary button (clean specular chamfer, grounded lift) */
 .os-glass-control {
-  background: linear-gradient(
+  background-color: var(--theme-surface-raised);
+  background-image: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.075) 0%,
-    rgba(255, 255, 255, 0.03) 100%
+    var(--theme-surface-raised) 0%,
+    var(--cockpit-bezel-mid) 100%
   );
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: var(--theme-ink-primary);
+  border: 1px solid var(--theme-border);
+  box-shadow: var(--theme-shadow-control);
   transition:
-    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .os-glass-control:hover {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.12) 0%,
-    rgba(255, 255, 255, 0.055) 100%
-  );
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: var(--theme-border-strong);
+  transform: translateY(-1px);
 }
 
+.os-glass-control:active {
+  transform: translateY(1px);
+  box-shadow: var(--theme-shadow-inset);
+}
+
+/* Cleanly rim-lit active selection tile (crisp non-abrasive accent seam, metallic sheen) */
 .os-glass-control-active {
-  background: linear-gradient(
-    160deg,
-    rgba(var(--cockpit-accent-rgb), 0.24) 0%,
-    rgba(var(--cockpit-lcd-sheen-rgb), 0.1) 100%
+  background-color: var(--theme-surface-raised);
+  background-image: linear-gradient(
+    180deg,
+    var(--theme-surface-raised) 0%,
+    var(--cockpit-bezel-mid) 100%
   );
-  border: 1px solid rgba(var(--cockpit-accent-rgb), 0.62);
+  color: var(--theme-ink-primary);
+  border: 1px solid rgba(var(--cockpit-accent-rgb), 0.38);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 0 22px -4px rgba(var(--cockpit-accent-rgb), 0.42);
+    0 2px 6px rgba(15, 23, 42, 0.12),
+    0 9px 18px -4px rgba(var(--cockpit-accent-rgb), 0.16),
+    0 0 0 2px rgba(var(--cockpit-accent-rgb), 0.08),
+    inset 0 1px 0.5px var(--theme-rim-highlight);
 }
 
+/* Sturdy tailored primary CTA button (clean satin bevel, cool slate cast shadow) */
 .os-cta-glow {
-  background: linear-gradient(
+  background-color: var(--cockpit-accent);
+  background-image: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--cockpit-accent) 92%, #ffffff 8%) 0%,
-    var(--cockpit-accent) 100%
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0) 54%,
+    rgba(0, 0, 0, 0.11) 100%
   );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    0 0 26px -2px rgba(var(--cockpit-accent-rgb), 0.56),
-    0 10px 26px rgba(0, 0, 0, 0.36);
+  color: var(--theme-cta-ink, #ffffff);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  box-shadow: var(--theme-shadow-cta);
   transition:
-    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
-    filter 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .os-cta-glow:hover {
-  filter: brightness(1.06);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.38),
-    0 0 34px 0 rgba(var(--cockpit-accent-rgb), 0.72),
-    0 12px 28px rgba(0, 0, 0, 0.42);
+  background-color: var(--cockpit-accent-hover);
+  color: var(--theme-cta-ink, #ffffff);
+  transform: translateY(-1px);
 }
 
 .os-cta-glow:active {
   transform: translateY(1px);
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.26),
+    0 1px 2px rgba(15, 23, 42, 0.14);
 }
 
 .os-glass-card-hover {
   transition:
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .os-glass-card-hover:hover {
   transform: translateY(-2px);
-  border-color: rgba(var(--cockpit-accent-rgb), 0.48);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 24px 56px rgba(0, 0, 0, 0.52),
-    0 0 calc(32px * var(--cockpit-glow-scale)) -12px rgba(var(--cockpit-accent-rgb), 0.34);
+  border-color: var(--theme-border-strong);
 }
 
 .os-thin-display {
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.02em;
 }
 
-.os-text-glow {
-  color: #f6f9ff;
-  text-shadow:
-    0 0 calc(24px * var(--cockpit-glow-scale)) rgba(var(--cockpit-lcd-glow-rgb), 0.36),
-    0 0 calc(2px * var(--cockpit-glow-scale)) rgba(255, 255, 255, 0.25);
+/* Deeply carved tailored form inputs (360-degree recessed cavity, zero bottom highlight line) */
+.input-inset {
+  background-color: var(--theme-surface-well);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--theme-surface-well) 94%, var(--theme-ink-primary)) 0%,
+    var(--theme-surface-well) 42%,
+    color-mix(in srgb, var(--theme-surface-well) 60%, var(--theme-surface-inset)) 100%
+  );
+  color: var(--theme-ink-primary);
+  border: 1px solid var(--theme-border-inset);
+  box-shadow: var(--theme-shadow-well);
+  transition:
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Corner radius theme controls for cockpit housings, glass cards, and action controls */
+.input-inset::placeholder {
+  color: var(--theme-ink-muted);
+}
+
+.input-inset:focus {
+  background-color: var(--theme-surface-raised);
+  background-image: none;
+  border-color: rgba(var(--cockpit-accent-rgb), 0.44);
+  outline: none;
+  box-shadow:
+    0 0 0 3px rgba(var(--cockpit-accent-rgb), 0.14),
+    0 5px 14px -4px rgba(15, 23, 42, 0.13),
+    inset 0 1px 0.5px var(--theme-rim-highlight);
+}
+
+/* Corner radius theme controls for cards, shadowed insets, and action controls */
 html[data-corner-radius="sharp"] .scooter-bezel,
 html[data-corner-radius="sharp"] .hw-chassis,
-html[data-corner-radius="sharp"] .oled-well,
-html[data-corner-radius="sharp"] .lcd-screen,
+html[data-corner-radius="sharp"] .cockpit-panel,
 html[data-corner-radius="sharp"] .os-glass,
 html[data-corner-radius="sharp"] .os-glass-accent,
 html[data-corner-radius="sharp"] .os-glass-bar,
-html[data-corner-radius="sharp"] .os-glass-inset,
 html[data-corner-radius="sharp"] .os-glass-card-hover {
-  border-radius: 8px !important;
+  border-radius: 6px !important;
+}
+
+html[data-corner-radius="sharp"] .oled-well,
+html[data-corner-radius="sharp"] .lcd-screen,
+html[data-corner-radius="sharp"] .os-glass-inset,
+html[data-corner-radius="sharp"] .surface-inset {
+  border-radius: 5px !important;
 }
 
 html[data-corner-radius="sharp"] .os-cta-glow,
 html[data-corner-radius="sharp"] .os-glass-control,
-html[data-corner-radius="sharp"] .hw-key {
-  border-radius: 6px !important;
+html[data-corner-radius="sharp"] .os-glass-control-active,
+html[data-corner-radius="sharp"] .hw-key,
+html[data-corner-radius="sharp"] .input-inset {
+  border-radius: 4px !important;
 }
 
 html[data-corner-radius="rounded"] .scooter-bezel,
 html[data-corner-radius="rounded"] .hw-chassis,
+html[data-corner-radius="rounded"] .cockpit-panel,
 html[data-corner-radius="rounded"] .os-glass,
 html[data-corner-radius="rounded"] .os-glass-accent,
 html[data-corner-radius="rounded"] .os-glass-bar,
 html[data-corner-radius="rounded"] .os-glass-card-hover {
-  border-radius: 28px !important;
+  border-radius: 24px !important;
 }
 
 html[data-corner-radius="rounded"] .oled-well,
 html[data-corner-radius="rounded"] .lcd-screen,
-html[data-corner-radius="rounded"] .os-glass-inset {
-  border-radius: 22px !important;
+html[data-corner-radius="rounded"] .os-glass-inset,
+html[data-corner-radius="rounded"] .surface-inset {
+  border-radius: 18px !important;
 }
 
 html[data-corner-radius="rounded"] .os-cta-glow,
 html[data-corner-radius="rounded"] .os-glass-control,
+html[data-corner-radius="rounded"] .os-glass-control-active,
 html[data-corner-radius="rounded"] .hw-key {
   border-radius: 9999px !important;
+}
+
+/* ── Architectural Non-Cockpit / Non-Skeuomorphic Layouts (Flat & Glass Presets & Subpages) ── */
+html[data-layout]:not([data-layout="cockpit"]):not([data-layout="skeuomorph-leather"]) .os-stage::before {
+  background-image: none;
+}
+
+html[data-layout]:not([data-layout="cockpit"]):not([data-layout="skeuomorph-leather"])
+  :is(.hw-chassis, .scooter-bezel, .cockpit-panel, .os-glass, .os-glass-accent) {
+  background-image: none;
+  background-color: var(--theme-surface-card);
+  border: 1px solid var(--theme-border);
+  box-shadow: var(--theme-shadow-card);
+}
+
+html[data-layout]:not([data-layout="cockpit"]):not([data-layout="skeuomorph-leather"])
+  :is(.oled-well, .lcd-screen, .os-glass-inset, .surface-inset, .lcd-frame, .surface-well) {
+  background-image: none;
+  background-color: var(--theme-surface-inset);
+  border: 1px solid var(--theme-border);
+  box-shadow: none;
+}
+
+html[data-layout]:not([data-layout="cockpit"]):not([data-layout="skeuomorph-leather"]) .os-glass-bar {
+  background-image: none;
+  background-color: var(--cockpit-nav-bg);
+  border: 1px solid var(--theme-border);
+  box-shadow: var(--theme-shadow-bar);
+}
+
+html[data-layout]:not([data-layout="cockpit"]):not([data-layout="skeuomorph-leather"])
+  :is(.os-glass-control, .hw-key) {
+  background-image: none;
+  background-color: var(--theme-surface-raised);
+  border: 1px solid var(--theme-border);
+  box-shadow: none;
+}
+
+html[data-layout]:not([data-layout="cockpit"]):not([data-layout="skeuomorph-leather"])
+  :is(.os-glass-control:hover, .hw-key:hover) {
+  border-color: var(--theme-border-strong);
+  transform: translateY(-1px);
+}
+
+html[data-layout]:not([data-layout="cockpit"]):not([data-layout="skeuomorph-leather"]) .os-glass-control-active {
+  background-image: none;
+  background-color: var(--theme-surface-raised);
+  border: 1px solid rgba(var(--cockpit-accent-rgb), 0.55);
+  box-shadow: none;
+}
+
+html[data-layout]:not([data-layout="cockpit"]):not([data-layout="skeuomorph-leather"]) .input-inset {
+  background-image: none;
+  background-color: var(--theme-surface-well);
+  border: 1px solid var(--theme-border);
+  box-shadow: none;
+}
+
+/* ── iOS Liquid Glass Optical Refraction Across Subpages & Admin ── */
+html[data-layout="ios-glass"]
+  :is(.hw-chassis, .scooter-bezel, .cockpit-panel, .os-glass, .os-glass-accent, .os-glass-bar) {
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+}
+
+html.theme-light[data-layout="ios-glass"]
+  :is(.hw-chassis, .scooter-bezel, .cockpit-panel, .os-glass, .os-glass-accent) {
+  background-color: rgba(250, 253, 255, 0.68);
+}
+
+html.dark[data-layout="ios-glass"]
+  :is(.hw-chassis, .scooter-bezel, .cockpit-panel, .os-glass, .os-glass-accent) {
+  background-color: rgba(15, 23, 42, 0.64);
+}
+
+html[data-layout]:not([data-layout="cockpit"]):not([data-layout="skeuomorph-leather"]) .os-cta-glow,
+html:is(
+    [data-palette="reframe-editorial"],
+    [data-palette="braun-spec-paper"],
+    [data-palette="polestar-gallery"],
+    [data-palette="linear-obsidian"],
+    [data-palette="nothing-glyph"],
+    [data-palette="cowboy-nocturne"],
+    [data-palette="cupertino-glass"],
+    [data-palette="rivian-forest"],
+    [data-palette="stripe-alabaster"],
+    [data-palette="apple-titanium"],
+    [data-palette="swiss-bauhaus"],
+    [data-palette="jpl-mission"],
+    [data-palette="aesop-parchment"],
+    [data-palette="porsche-chalk"],
+    [data-palette="vercel-carbon"],
+    [data-palette="monocle-newsprint"],
+    [data-palette="ios-liquid-glass"],
+    [data-palette="spotify-obsidian"],
+    [data-palette="notion-paper"],
+    [data-palette="switch-neon"],
+    [data-palette="airbnb-rausch"]
+  )
+  .os-cta-glow {
+  background-image: none;
+  background-color: var(--cockpit-accent);
+  color: var(--theme-cta-ink, #ffffff);
+  font-weight: 600;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+html[data-layout]:not([data-layout="cockpit"]):not([data-layout="skeuomorph-leather"]) .os-cta-glow:hover,
+html:is(
+    [data-palette="reframe-editorial"],
+    [data-palette="braun-spec-paper"],
+    [data-palette="polestar-gallery"],
+    [data-palette="linear-obsidian"],
+    [data-palette="nothing-glyph"],
+    [data-palette="cowboy-nocturne"],
+    [data-palette="cupertino-glass"],
+    [data-palette="rivian-forest"],
+    [data-palette="stripe-alabaster"],
+    [data-palette="apple-titanium"],
+    [data-palette="swiss-bauhaus"],
+    [data-palette="jpl-mission"],
+    [data-palette="aesop-parchment"],
+    [data-palette="porsche-chalk"],
+    [data-palette="vercel-carbon"],
+    [data-palette="monocle-newsprint"],
+    [data-palette="ios-liquid-glass"],
+    [data-palette="spotify-obsidian"],
+    [data-palette="notion-paper"],
+    [data-palette="switch-neon"],
+    [data-palette="airbnb-rausch"]
+  )
+  .os-cta-glow:hover {
+  background-color: var(--cockpit-accent-hover);
+  color: var(--theme-cta-ink, #ffffff);
+}
+
+.bg-accent.text-white {
+  color: var(--theme-cta-ink, #ffffff);
 }
 
 /* Dock Trustindex floating review widgets cleanly inside the Reviews section */
@@ -604,7 +770,7 @@ html[data-corner-radius="rounded"] .hw-key {
   display: none !important;
 }
 
-/* Collapse unfilled Google AdSense slots and prevent blank white flashes on dark surfaces */
+/* Collapse unfilled Google AdSense slots */
 ins.adsbygoogle[data-ad-status="unfilled"] {
   display: none !important;
 }
@@ -612,7 +778,6 @@ ins.adsbygoogle[data-ad-status="unfilled"] {
 ins.adsbygoogle:not([data-ad-status="filled"]),
 ins.adsbygoogle:not([data-ad-status="filled"]) iframe {
   background-color: transparent !important;
-  color-scheme: dark;
 }
 
 aside[data-testid^="site-banner-"]:has(ins.adsbygoogle[data-ad-status="unfilled"]):not(

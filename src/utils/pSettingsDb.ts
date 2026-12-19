@@ -91,23 +91,23 @@ export const P_SETTING_RISK_META: Record<PSettingRiskLevel, PSettingRiskMeta> = 
   safe: {
     label: 'Safe Rider Preference',
     shortLabel: 'Safe',
-    textClass: 'text-emerald-300',
+    textClass: 'text-emerald-800 dark:text-emerald-300',
     bgClass: 'bg-emerald-500/10',
-    borderClass: 'border-emerald-400/25',
+    borderClass: 'border-emerald-600/25 dark:border-emerald-400/25',
   },
   caution: {
     label: 'Adjust With Care',
     shortLabel: 'Caution',
-    textClass: 'text-amber-300',
+    textClass: 'text-amber-800 dark:text-amber-300',
     bgClass: 'bg-amber-500/10',
-    borderClass: 'border-amber-400/25',
+    borderClass: 'border-amber-600/25 dark:border-amber-400/25',
   },
   advanced: {
     label: 'Factory / Tech Spec Only',
     shortLabel: 'Tech Spec',
-    textClass: 'text-rose-300',
+    textClass: 'text-rose-800 dark:text-rose-300',
     bgClass: 'bg-rose-500/10',
-    borderClass: 'border-rose-400/25',
+    borderClass: 'border-rose-600/25 dark:border-rose-400/25',
   },
 };
 

@@ -74,10 +74,10 @@ function CoverPhoto({
   if (imgFailed) {
     return (
       <div
-        className={`flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0F172A] via-[#0B1220] to-[#05080F] p-6 text-center ${className ?? ''}`}
+        className={`flex flex-col items-center justify-center gap-2 surface-well p-6 text-center ${className ?? ''}`}
       >
         <Wrench className="w-6 h-6 text-accent-soft" aria-hidden="true" />
-        <span className="font-mono text-xs text-[#94A3B8]">
+        <span className="font-mono text-xs text-ink-muted">
           {BLOG_CATEGORY_META[post.category].label}
         </span>
       </div>
@@ -190,8 +190,6 @@ export function BlogSection({
     setShowAttachedManualPdf(Boolean(activePost && activePost.category === 'manual'));
   }, [activePost?.slug, activePost?.category]);
 
-  // Track unique & session-deduplicated page views for blog posts, Error Codes, P-Settings, and Blog index
-  // Skips tracking completely while Firebase Auth is hydrating or whenever an admin/owner is logged in.
   useEffect(() => {
     if (viewerTrackingState !== 'visitor') return;
 
@@ -312,20 +310,20 @@ export function BlogSection({
             <a
               href="/blog"
               onClick={(e) => handleLinkNav(e, '/blog')}
-              className="inline-flex items-center gap-2 text-sm text-[#94A3B8] hover:text-[#EEF4FF] transition-colors"
+              className="inline-flex items-center gap-2 text-sm text-ink-muted hover:text-ink transition-colors"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               Back to Blog & Manuals
             </a>
-            <div className="rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 p-8 space-y-4">
+            <div className="os-glass rounded-2xl p-8 space-y-4">
               <p className="font-mono text-xs text-accent-soft">POST NOT FOUND</p>
               <h1
                 id="blog-missing-heading"
-                className="text-2xl sm:text-3xl font-semibold text-[#F8FAFC] text-balance"
+                className="text-2xl sm:text-3xl font-semibold text-ink text-balance"
               >
                 This workshop post is no longer published or has moved.
               </h1>
-              <p className="text-sm text-[#94A3B8] leading-relaxed">
+              <p className="text-sm text-ink-secondary leading-relaxed">
                 Browse all active repair logs, error code references, and scooter service manuals on
                 the main blog page.
               </p>
@@ -355,11 +353,11 @@ export function BlogSection({
       <article aria-labelledby="blog-article-heading" className="py-12 sm:py-16">
         <div className="max-w-[920px] mx-auto px-5 sm:px-8 space-y-8">
           {/* Top Bar: Back Link & Copy Link */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2EEFF]/10 pb-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
             <a
               href="/blog"
               onClick={(e) => handleLinkNav(e, '/blog')}
-              className="min-h-[40px] inline-flex items-center gap-2 text-sm font-medium text-[#94A3B8] hover:text-[#EEF4FF] transition-colors"
+              className="min-h-[40px] inline-flex items-center gap-2 text-sm font-medium text-ink-muted hover:text-ink transition-colors"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               All Workshop Posts
@@ -368,7 +366,7 @@ export function BlogSection({
             <button
               type="button"
               onClick={() => handleCopyPostUrl(activePost.slug)}
-              className="min-h-[40px] px-3.5 py-2 rounded-lg border border-[#E2EEFF]/14 hover:bg-white/[0.06] text-xs font-medium text-[#E2E8F0] inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+              className="os-glass-control min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-medium text-ink inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
             >
               {copiedSlug === activePost.slug ? (
                 <>
@@ -386,7 +384,7 @@ export function BlogSection({
 
           {/* Article Header (Zero-pill clean typographic metadata) */}
           <header className="space-y-4">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono text-[#94A3B8]">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono text-ink-muted">
               <span className="text-accent-soft">{categoryMeta.label}</span>
               <span aria-hidden="true">·</span>
               <time dateTime={activePost.publishedAt}>{formatBlogDate(activePost.publishedAt)}</time>
@@ -402,12 +400,12 @@ export function BlogSection({
                     <span aria-hidden="true">·</span>
                     <span
                       data-testid="blog-post-view-count"
-                      className="inline-flex items-center gap-1.5 text-[#CBD5E1] tabular-nums"
+                      className="inline-flex items-center gap-1.5 text-ink-secondary tabular-nums"
                     >
                       <Eye className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
                       {formatViewCountLabel(postViews.views)}
                       {postViews.uniqueVisitors > 0 && (
-                        <span className="text-[#94A3B8]">
+                        <span className="text-ink-muted">
                           ({formatVisitorCountLabel(postViews.uniqueVisitors)})
                         </span>
                       )}
@@ -419,31 +417,31 @@ export function BlogSection({
 
             <h1
               id="blog-article-heading"
-              className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#F8FAFC] leading-[1.15] text-balance"
+              className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink leading-[1.15] text-balance"
             >
               {activePost.title}
             </h1>
 
-            <p className="text-base sm:text-lg text-[#94A3B8] leading-relaxed max-w-[68ch]">
+            <p className="text-base sm:text-lg text-ink-secondary leading-relaxed max-w-[68ch]">
               {activePost.summary}
             </p>
           </header>
 
           {/* Cover Photo */}
-          <div className="rounded-2xl overflow-hidden border border-[#E2EEFF]/12 bg-[#070B12] aspect-[16/9]">
+          <div className="rounded-2xl overflow-hidden border border-line bg-surface-well aspect-[16/9]">
             <CoverPhoto post={activePost} className="w-full h-full" />
           </div>
 
-          {/* Structured Reference Bar (Models, Error Codes, External Manual Link) */}
+          {/* Structured Shadowed-Inset Reference Bar (Models, Error Codes, External Manual Link) */}
           {hasSpecsBar && (
-            <div className="rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 p-5 sm:p-6 space-y-4">
+            <div className="rounded-2xl surface-inset p-5 sm:p-6 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 {activePost.scooterModels.length > 0 && (
                   <div className="space-y-1.5">
-                    <div className="font-mono text-[11px] text-[#94A3B8]">
+                    <div className="font-mono text-[11px] text-ink-muted">
                       Applicable Scooter Models
                     </div>
-                    <p className="text-sm text-[#EEF4FF] leading-relaxed">
+                    <p className="text-sm text-ink leading-relaxed">
                       {activePost.scooterModels.join(' · ')}
                     </p>
                   </div>
@@ -451,7 +449,7 @@ export function BlogSection({
 
                 {activePost.errorCodes.length > 0 && (
                   <div className="space-y-1.5">
-                    <div className="font-mono text-[11px] text-[#94A3B8]">
+                    <div className="font-mono text-[11px] text-ink-muted">
                       Indexed Error / Fault Codes (Click to inspect in database)
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-sm text-accent-soft tabular-nums leading-relaxed">
@@ -464,12 +462,12 @@ export function BlogSection({
                               setActiveMode('codes');
                               onNavigate('/blog/error-codes');
                             }}
-                            className="hover:text-white underline decoration-accent-soft/45 underline-offset-4 cursor-pointer transition-colors"
+                            className="hover:text-ink underline decoration-accent-soft/45 underline-offset-4 cursor-pointer transition-colors"
                           >
                             {code}
                           </button>
                           {idx < activePost.errorCodes.length - 1 && (
-                            <span aria-hidden="true" className="text-[#64748B]">
+                            <span aria-hidden="true" className="text-ink-muted">
                               /
                             </span>
                           )}
@@ -488,13 +486,13 @@ export function BlogSection({
                     )
                   : null;
                 return (
-                  <div className="pt-3 border-t border-[#E2EEFF]/10 space-y-3">
+                  <div className="pt-3 border-t border-line space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="space-y-0.5">
-                        <div className="font-mono text-[11px] text-[#94A3B8]">
+                        <div className="font-mono text-[11px] text-ink-muted">
                           Attached Manual / Spec Sheet
                         </div>
-                        <div className="text-sm text-[#EEF4FF]">
+                        <div className="text-sm text-ink">
                           {activePost.manualLabel || 'View Service Manual'}
                         </div>
                       </div>
@@ -503,7 +501,7 @@ export function BlogSection({
                           <button
                             type="button"
                             onClick={() => setShowAttachedManualPdf((prev) => !prev)}
-                            className="min-h-[40px] px-3.5 py-2 rounded-lg bg-canvas-surface hover:bg-white/[0.08] border border-[#E2EEFF]/16 text-[#EEF4FF] text-xs sm:text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+                            className="os-glass-control min-h-[40px] px-3.5 py-2 rounded-lg text-ink text-xs sm:text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
                           >
                             <FileText className="w-4 h-4 text-accent-soft" aria-hidden="true" />
                             {showAttachedManualPdf ? 'Hide Embedded PDF' : 'View Embedded PDF'}
@@ -545,8 +543,8 @@ export function BlogSection({
 
           {/* Tags line (unboxed metadata) */}
           {activePost.tags.length > 0 && (
-            <div className="pt-6 border-t border-[#E2EEFF]/10 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono text-[#94A3B8]">
-              <span className="text-[#64748B]">Topics:</span>
+            <div className="pt-6 border-t border-line flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono text-ink-muted">
+              <span>Topics:</span>
               {activePost.tags.map((tag, idx) => (
                 <span key={tag} className="inline-flex items-center gap-2.5">
                   <button
@@ -556,7 +554,7 @@ export function BlogSection({
                       setSearchQuery(tag);
                       onNavigate('/blog');
                     }}
-                    className="hover:text-[#EEF4FF] underline-offset-4 hover:underline cursor-pointer"
+                    className="hover:text-ink underline-offset-4 hover:underline cursor-pointer"
                   >
                     {tag}
                   </button>
@@ -567,13 +565,13 @@ export function BlogSection({
           )}
 
           {/* On-Site Repair CTA */}
-          <div className="rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="os-glass rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
             <div className="space-y-1.5">
               <p className="font-mono text-xs text-accent-soft">Mobile Diagnostics & Repair</p>
-              <h2 className="text-xl font-semibold text-[#F8FAFC]">
+              <h2 className="text-xl font-semibold text-ink">
                 Dealing with this issue on your scooter?
               </h2>
-              <p className="text-sm text-[#94A3B8] max-w-xl">
+              <p className="text-sm text-ink-secondary max-w-xl">
                 {settings.businessName} comes to your doorstep across Seattle with zero travel fees
                 and a {settings.warrantyDays}-day workmanship warranty.
               </p>
@@ -595,27 +593,27 @@ export function BlogSection({
             <section aria-labelledby="related-posts-heading" className="pt-4 space-y-5">
               <h2
                 id="related-posts-heading"
-                className="text-lg font-semibold text-[#F8FAFC]"
+                className="text-lg font-semibold text-ink"
               >
                 More from the Workshop Log
               </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+              <div className="surface-inset p-3.5 rounded-2xl grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {relatedPosts.map((rel) => (
                   <a
                     key={rel.id}
                     href={`/blog/${rel.slug}`}
                     onClick={(e) => handleLinkNav(e, `/blog/${rel.slug}`)}
-                    className="group rounded-xl bg-canvas-elevated border border-[#E2EEFF]/10 hover:border-[#E2EEFF]/25 p-5 flex flex-col justify-between gap-3 transition-colors"
+                    className="group rounded-xl bg-surface-card border border-line hover:border-line-strong p-5 flex flex-col justify-between gap-3 transition-colors shadow-xs"
                   >
                     <div className="space-y-2">
-                      <div className="text-xs font-mono text-[#94A3B8]">
+                      <div className="text-xs font-mono text-ink-muted">
                         <span className="text-accent-soft">
                           {BLOG_CATEGORY_META[rel.category].shortLabel}
                         </span>
                         <span aria-hidden="true"> · </span>
                         <span>{formatBlogDate(rel.publishedAt)}</span>
                       </div>
-                      <h3 className="text-sm font-semibold text-[#EEF4FF] group-hover:text-white leading-snug line-clamp-2">
+                      <h3 className="text-sm font-semibold text-ink group-hover:text-accent-soft leading-snug line-clamp-2 transition-colors">
                         {rel.title}
                       </h3>
                     </div>
@@ -642,7 +640,7 @@ export function BlogSection({
     <section aria-labelledby="blog-index-heading" className="py-12 sm:py-16">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 space-y-8">
         {/* Page Header + Primary Section Mode Switch (Articles vs Error Code Database) */}
-        <div className="space-y-6 border-b border-[#E2EEFF]/10 pb-8">
+        <div className="space-y-6 border-b border-line pb-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
               <p className="font-mono text-xs text-accent-soft">
@@ -650,7 +648,7 @@ export function BlogSection({
               </p>
               <h1
                 id="blog-index-heading"
-                className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#F8FAFC] leading-[1.1] text-balance"
+                className="text-3xl sm:text-5xl font-semibold tracking-tight text-ink leading-[1.1] text-balance"
               >
                 {activeMode === 'codes'
                   ? 'Electric Scooter Error Code Database.'
@@ -658,7 +656,7 @@ export function BlogSection({
                     ? 'Model-Specific P-Settings & Activation Guide.'
                     : 'Field Notes, Error Codes & Service Manuals.'}
               </h1>
-              <p className="text-sm sm:text-base text-[#94A3B8] leading-relaxed">
+              <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
                 {activeMode === 'codes'
                   ? 'Look up official and community-reported dashboard fault codes by number, brand, scooter model, or subsystem with step-by-step bench checks.'
                   : activeMode === 'p-settings'
@@ -667,11 +665,11 @@ export function BlogSection({
               </p>
             </div>
 
-            {/* Primary Mode Switcher */}
+            {/* Primary Mode Switcher (Shadowed Inset Track) */}
             <div
               role="tablist"
               aria-label="Blog section views"
-              className="grid grid-cols-1 sm:inline-flex items-center gap-1.5 p-1.5 rounded-xl bg-canvas-elevated border border-[#E2EEFF]/12 w-full sm:w-auto self-start lg:self-end shrink-0"
+              className="grid grid-cols-1 sm:inline-flex items-center gap-1.5 p-1.5 rounded-xl surface-inset w-full sm:w-auto self-start lg:self-end shrink-0"
             >
               <button
                 type="button"
@@ -683,8 +681,8 @@ export function BlogSection({
                 }}
                 className={`justify-center min-h-[42px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
                   activeMode === 'articles'
-                    ? 'bg-accent text-white'
-                    : 'text-[#94A3B8] hover:text-[#EEF4FF]'
+                    ? 'bg-accent text-white shadow-xs'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -700,8 +698,8 @@ export function BlogSection({
                 }}
                 className={`justify-center min-h-[42px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
                   activeMode === 'codes'
-                    ? 'bg-accent text-white'
-                    : 'text-[#94A3B8] hover:text-[#EEF4FF]'
+                    ? 'bg-accent text-white shadow-xs'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 <Cpu className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -717,8 +715,8 @@ export function BlogSection({
                 }}
                 className={`justify-center min-h-[42px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
                   activeMode === 'p-settings'
-                    ? 'bg-accent text-white'
-                    : 'text-[#94A3B8] hover:text-[#EEF4FF]'
+                    ? 'bg-accent text-white shadow-xs'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 <Sliders className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -729,11 +727,11 @@ export function BlogSection({
 
           {activeMode === 'articles' && (
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              {/* Interactive Category Filter Tabs */}
+              {/* Interactive Category Filter Tabs (Shadowed Inset Track) */}
               <div
                 role="group"
                 aria-label="Filter posts by category"
-                className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 p-1 rounded-xl bg-canvas-elevated border border-[#E2EEFF]/10 overflow-x-auto sm:overflow-visible"
+                className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 p-1 rounded-xl surface-inset overflow-x-auto sm:overflow-visible"
               >
                 <button
                   type="button"
@@ -741,8 +739,8 @@ export function BlogSection({
                   onClick={() => setSelectedCategory('all')}
                   className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer tabular-nums ${
                     selectedCategory === 'all'
-                      ? 'bg-accent text-white'
-                      : 'text-[#94A3B8] hover:text-[#EEF4FF]'
+                      ? 'bg-accent text-white shadow-xs'
+                      : 'text-ink-muted hover:text-ink'
                   }`}
                 >
                   All Posts ({categoryCounts.all})
@@ -755,8 +753,8 @@ export function BlogSection({
                     onClick={() => setSelectedCategory(cat)}
                     className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer tabular-nums ${
                       selectedCategory === cat
-                        ? 'bg-accent text-white'
-                        : 'text-[#94A3B8] hover:text-[#EEF4FF]'
+                        ? 'bg-accent text-white shadow-xs'
+                        : 'text-ink-muted hover:text-ink'
                     }`}
                   >
                     {BLOG_CATEGORY_META[cat].label} ({categoryCounts[cat]})
@@ -771,7 +769,7 @@ export function BlogSection({
                     Search posts by error code, scooter model, or topic
                   </label>
                   <Search
-                    className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                     aria-hidden="true"
                   />
                   <input
@@ -780,20 +778,20 @@ export function BlogSection({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search posts, model, or manual..."
-                    className="w-full min-h-[42px] pl-10 pr-10 py-2 rounded-xl bg-canvas-elevated border border-[#E2EEFF]/14 text-sm text-[#EEF4FF] placeholder:text-[#64748B] focus:outline-none focus:border-accent transition-colors"
+                    className="w-full min-h-[42px] pl-10 pr-10 py-2 rounded-xl input-inset text-sm"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       aria-label="Clear blog search"
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 min-w-[32px] min-h-[32px] inline-flex items-center justify-center rounded-md text-[#94A3B8] hover:text-[#EEF4FF] cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 min-w-[32px] min-h-[32px] inline-flex items-center justify-center rounded-md text-ink-muted hover:text-ink cursor-pointer"
                     >
                       <X className="w-4 h-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>
-                <div className="text-xs font-mono text-[#94A3B8] tabular-nums whitespace-nowrap hidden sm:block">
+                <div className="text-xs font-mono text-ink-muted tabular-nums whitespace-nowrap hidden sm:block">
                   {filteredPosts.length} / {publishedPosts.length}
                 </div>
               </div>
@@ -826,143 +824,66 @@ export function BlogSection({
         {/* Mode 3: Workshop Articles */}
         {activeMode === 'articles' && (
           <>
-
-        {/* Empty Search / Category State */}
-        {filteredPosts.length === 0 ? (
-          <div className="rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 p-10 text-center space-y-4">
-            <BookOpen className="w-8 h-8 text-[#64748B] mx-auto" aria-hidden="true" />
-            <div className="space-y-1.5">
-              <h2 className="text-lg font-semibold text-[#F8FAFC]">
-                No matching posts found
-              </h2>
-              <p className="text-sm text-[#94A3B8] max-w-md mx-auto">
-                No repair jobs, error codes, or manuals matched{' '}
-                {searchQuery.trim() ? `"${searchQuery.trim()}"` : 'that category'}. Try a different
-                code or clear your filters.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCategory('all');
-                setSearchQuery('');
-              }}
-              className="min-h-[40px] px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer transition-colors"
-            >
-              Reset Filters
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-10">
-            {/* Featured Spotlight Split Card */}
-            {featuredPost && (
-              <a
-                href={`/blog/${featuredPost.slug}`}
-                onClick={(e) => handleLinkNav(e, `/blog/${featuredPost.slug}`)}
-                className="group grid grid-cols-1 lg:grid-cols-12 items-stretch rounded-2xl overflow-hidden bg-canvas-elevated border border-[#E2EEFF]/12 hover:border-[#E2EEFF]/25 transition-colors"
-              >
-                <div className="lg:col-span-6 relative bg-[#070B12] min-h-[240px] lg:min-h-[340px]">
-                  <CoverPhoto
-                    post={featuredPost}
-                    className="w-full h-full lg:h-full absolute inset-0"
-                  />
+            {/* Empty Search / Category State */}
+            {filteredPosts.length === 0 ? (
+              <div className="rounded-2xl surface-inset p-10 text-center space-y-4">
+                <BookOpen className="w-8 h-8 text-ink-muted mx-auto" aria-hidden="true" />
+                <div className="space-y-1.5">
+                  <h2 className="text-lg font-semibold text-ink">
+                    No matching posts found
+                  </h2>
+                  <p className="text-sm text-ink-secondary max-w-md mx-auto">
+                    No repair jobs, error codes, or manuals matched{' '}
+                    {searchQuery.trim() ? `"${searchQuery.trim()}"` : 'that category'}. Try a different
+                    code or clear your filters.
+                  </p>
                 </div>
-                <div className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono text-[#94A3B8]">
-                      <span className="text-accent-soft">
-                        {featuredPost.featured ? 'Featured' : 'Latest'} ·{' '}
-                        {BLOG_CATEGORY_META[featuredPost.category].label}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <time dateTime={featuredPost.publishedAt}>
-                        {formatBlogDate(featuredPost.publishedAt)}
-                      </time>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">{featuredPost.readTimeMinutes} min read</span>
-                      {(() => {
-                        const stats = pageViewsByKey[buildPageViewKey('blog_post', featuredPost.slug)];
-                        if (!stats || stats.views <= 0) return null;
-                        return (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="inline-flex items-center gap-1 tabular-nums text-[#CBD5E1]">
-                              <Eye className="w-3 h-3 text-accent-soft" aria-hidden="true" />
-                              {formatViewCountLabel(stats.views)}
-                            </span>
-                          </>
-                        );
-                      })()}
-                    </div>
-
-                    <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F8FAFC] group-hover:text-white leading-tight text-balance">
-                      {featuredPost.title}
-                    </h2>
-
-                    <p className="text-sm sm:text-base text-[#94A3B8] leading-relaxed">
-                      {featuredPost.summary}
-                    </p>
-
-                    {(featuredPost.errorCodes.length > 0 || featuredPost.scooterModels.length > 0) && (
-                      <div className="pt-2 space-y-1.5 text-xs font-mono">
-                        {featuredPost.errorCodes.length > 0 && (
-                          <div className="text-accent-soft tabular-nums">
-                            Codes: {featuredPost.errorCodes.join(' · ')}
-                          </div>
-                        )}
-                        {featuredPost.scooterModels.length > 0 && (
-                          <div className="text-[#94A3B8]">
-                            Models: {featuredPost.scooterModels.slice(0, 3).join(' · ')}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="inline-flex items-center gap-2 text-sm font-semibold text-accent-soft">
-                    Read Full Guide
-                    <ArrowRight
-                      className="w-4 h-4 transition-transform group-hover:translate-x-1"
-                      aria-hidden="true"
-                    />
-                  </div>
-                </div>
-              </a>
-            )}
-
-            {/* Main Post Grid */}
-            {gridPosts.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {gridPosts.map((post) => (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategory('all');
+                    setSearchQuery('');
+                  }}
+                  className="min-h-[40px] px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer transition-colors"
+                >
+                  Reset Filters
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-10">
+                {/* Featured Spotlight Split Card */}
+                {featuredPost && (
                   <a
-                    key={post.id}
-                    href={`/blog/${post.slug}`}
-                    onClick={(e) => handleLinkNav(e, `/blog/${post.slug}`)}
-                    className="group rounded-2xl overflow-hidden bg-canvas-elevated border border-[#E2EEFF]/10 hover:border-[#E2EEFF]/25 flex flex-col transition-colors"
+                    href={`/blog/${featuredPost.slug}`}
+                    onClick={(e) => handleLinkNav(e, `/blog/${featuredPost.slug}`)}
+                    className="group grid grid-cols-1 lg:grid-cols-12 items-stretch rounded-2xl overflow-hidden os-glass hover:border-line-strong transition-colors"
                   >
-                    <div className="aspect-[16/10] bg-[#070B12] overflow-hidden">
+                    <div className="lg:col-span-6 relative bg-surface-well min-h-[240px] lg:min-h-[340px]">
                       <CoverPhoto
-                        post={post}
-                        className="w-full h-full transition-transform duration-300 group-hover:scale-[1.03]"
+                        post={featuredPost}
+                        className="w-full h-full lg:h-full absolute inset-0"
                       />
                     </div>
-                    <div className="p-6 flex-1 flex flex-col justify-between gap-4">
-                      <div className="space-y-3">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-[#94A3B8]">
+                    <div className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
+                      <div className="space-y-4">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono text-ink-muted">
                           <span className="text-accent-soft">
-                            {BLOG_CATEGORY_META[post.category].label}
+                            {featuredPost.featured ? 'Featured' : 'Latest'} ·{' '}
+                            {BLOG_CATEGORY_META[featuredPost.category].label}
                           </span>
                           <span aria-hidden="true">·</span>
-                          <time dateTime={post.publishedAt}>{formatBlogDate(post.publishedAt)}</time>
+                          <time dateTime={featuredPost.publishedAt}>
+                            {formatBlogDate(featuredPost.publishedAt)}
+                          </time>
                           <span aria-hidden="true">·</span>
-                          <span className="tabular-nums">{post.readTimeMinutes} min</span>
+                          <span className="tabular-nums">{featuredPost.readTimeMinutes} min read</span>
                           {(() => {
-                            const stats = pageViewsByKey[buildPageViewKey('blog_post', post.slug)];
+                            const stats = pageViewsByKey[buildPageViewKey('blog_post', featuredPost.slug)];
                             if (!stats || stats.views <= 0) return null;
                             return (
                               <>
                                 <span aria-hidden="true">·</span>
-                                <span className="inline-flex items-center gap-1 tabular-nums text-[#CBD5E1]">
+                                <span className="inline-flex items-center gap-1 tabular-nums text-ink-secondary">
                                   <Eye className="w-3 h-3 text-accent-soft" aria-hidden="true" />
                                   {formatViewCountLabel(stats.views)}
                                 </span>
@@ -971,52 +892,128 @@ export function BlogSection({
                           })()}
                         </div>
 
-                        <h2 className="text-lg font-semibold text-[#F8FAFC] group-hover:text-white leading-snug text-balance">
-                          {post.title}
+                        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink group-hover:text-accent-soft leading-tight text-balance transition-colors">
+                          {featuredPost.title}
                         </h2>
 
-                        <p className="text-sm text-[#94A3B8] leading-relaxed line-clamp-3">
-                          {post.summary}
+                        <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
+                          {featuredPost.summary}
                         </p>
+
+                        {(featuredPost.errorCodes.length > 0 || featuredPost.scooterModels.length > 0) && (
+                          <div className="pt-2 space-y-1.5 text-xs font-mono">
+                            {featuredPost.errorCodes.length > 0 && (
+                              <div className="text-accent-soft tabular-nums">
+                                Codes: {featuredPost.errorCodes.join(' · ')}
+                              </div>
+                            )}
+                            {featuredPost.scooterModels.length > 0 && (
+                              <div className="text-ink-muted">
+                                Models: {featuredPost.scooterModels.slice(0, 3).join(' · ')}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
 
-                      <div className="space-y-3 pt-2 border-t border-[#E2EEFF]/8">
-                        {post.errorCodes.length > 0 && (
-                          <div className="font-mono text-[11px] text-accent-soft tabular-nums truncate">
-                            Codes: {post.errorCodes.join(' · ')}
-                          </div>
-                        )}
-                        {post.errorCodes.length === 0 && post.scooterModels.length > 0 && (
-                          <div className="font-mono text-[11px] text-[#94A3B8] truncate">
-                            {post.scooterModels.slice(0, 3).join(' · ')}
-                          </div>
-                        )}
-                        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EEF4FF] group-hover:text-accent-soft transition-colors">
-                          {post.manualUrl ? 'View Manual & Notes' : 'Read Entry'}
-                          <ArrowRight
-                            className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
-                            aria-hidden="true"
-                          />
-                        </div>
+                      <div className="inline-flex items-center gap-2 text-sm font-semibold text-accent-soft">
+                        Read Full Guide
+                        <ArrowRight
+                          className="w-4 h-4 transition-transform group-hover:translate-x-1"
+                          aria-hidden="true"
+                        />
                       </div>
                     </div>
                   </a>
-                ))}
+                )}
+
+                {/* Main Post Grid inside Recessed Shelf */}
+                {gridPosts.length > 0 && (
+                  <div className="surface-inset rounded-[26px] p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {gridPosts.map((post) => (
+                      <a
+                        key={post.id}
+                        href={`/blog/${post.slug}`}
+                        onClick={(e) => handleLinkNav(e, `/blog/${post.slug}`)}
+                        className="group rounded-2xl overflow-hidden bg-surface-card border border-line hover:border-line-strong flex flex-col transition-colors shadow-sm"
+                      >
+                        <div className="aspect-[16/10] bg-surface-well overflow-hidden">
+                          <CoverPhoto
+                            post={post}
+                            className="w-full h-full transition-transform duration-300 group-hover:scale-[1.03]"
+                          />
+                        </div>
+                        <div className="p-6 flex-1 flex flex-col justify-between gap-4">
+                          <div className="space-y-3">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-ink-muted">
+                              <span className="text-accent-soft">
+                                {BLOG_CATEGORY_META[post.category].label}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <time dateTime={post.publishedAt}>{formatBlogDate(post.publishedAt)}</time>
+                              <span aria-hidden="true">·</span>
+                              <span className="tabular-nums">{post.readTimeMinutes} min</span>
+                              {(() => {
+                                const stats = pageViewsByKey[buildPageViewKey('blog_post', post.slug)];
+                                if (!stats || stats.views <= 0) return null;
+                                return (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="inline-flex items-center gap-1 tabular-nums text-ink-secondary">
+                                      <Eye className="w-3 h-3 text-accent-soft" aria-hidden="true" />
+                                      {formatViewCountLabel(stats.views)}
+                                    </span>
+                                  </>
+                                );
+                              })()}
+                            </div>
+
+                            <h2 className="text-lg font-semibold text-ink group-hover:text-accent-soft leading-snug text-balance transition-colors">
+                              {post.title}
+                            </h2>
+
+                            <p className="text-sm text-ink-secondary leading-relaxed line-clamp-3">
+                              {post.summary}
+                            </p>
+                          </div>
+
+                          <div className="space-y-3 pt-2 border-t border-line">
+                            {post.errorCodes.length > 0 && (
+                              <div className="font-mono text-[11px] text-accent-soft tabular-nums truncate">
+                                Codes: {post.errorCodes.join(' · ')}
+                              </div>
+                            )}
+                            {post.errorCodes.length === 0 && post.scooterModels.length > 0 && (
+                              <div className="font-mono text-[11px] text-ink-muted truncate">
+                                {post.scooterModels.slice(0, 3).join(' · ')}
+                              </div>
+                            )}
+                            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink group-hover:text-accent-soft transition-colors">
+                              {post.manualUrl ? 'View Manual & Notes' : 'Read Entry'}
+                              <ArrowRight
+                                className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
+                                aria-hidden="true"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        )}
           </>
         )}
 
         {/* Bottom Diagnostic / Booking Strip */}
-        <div className="rounded-2xl bg-canvas-elevated border border-[#E2EEFF]/12 p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="os-glass rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1.5">
             <p className="font-mono text-xs text-accent-soft">On-Site Seattle Support</p>
-            <h2 className="text-xl sm:text-2xl font-semibold text-[#F8FAFC]">
+            <h2 className="text-xl sm:text-2xl font-semibold text-ink">
               Stuck on a stubborn error code or mechanical failure?
             </h2>
-            <p className="text-sm text-[#94A3B8] max-w-2xl">
+            <p className="text-sm text-ink-secondary max-w-2xl">
               Skip shipping your scooter away. Book a mobile diagnostic or repair visit at your
               home or office — {settings.dispatchPolicyNote}
             </p>
@@ -1033,7 +1030,7 @@ export function BlogSection({
             <a
               href="/pricing"
               onClick={(e) => handleLinkNav(e, '/pricing')}
-              className="min-h-[44px] px-5 py-2.5 rounded-lg border border-[#E2EEFF]/15 hover:bg-white/[0.06] text-[#EEF4FF] text-sm font-semibold inline-flex items-center justify-center transition-colors whitespace-nowrap"
+              className="os-glass-control min-h-[44px] px-5 py-2.5 rounded-lg text-ink text-sm font-semibold inline-flex items-center justify-center transition-colors whitespace-nowrap"
             >
               View Pricing Menu
             </a>

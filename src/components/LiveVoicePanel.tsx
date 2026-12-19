@@ -360,22 +360,22 @@ export function LiveVoicePanel({ onNavigateBook }: LiveVoicePanelProps) {
   return (
     <div className="flex-1 flex flex-col min-h-0">
       {/* Live Voice Control Deck */}
-      <div className="p-4 border-b border-white/10 bg-[#121216] space-y-4">
+      <div className="p-4 border-b border-line bg-surface-card/85 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <div className="font-mono text-[10px] tracking-wider text-[#A1A1AA] uppercase">
+            <div className="font-mono text-[10px] tracking-wider text-ink-muted uppercase">
               Live Voice Diagnostics · Real-Time Audio
             </div>
-            <div className="text-sm font-semibold text-[#F4F4F0] flex items-center gap-2">
+            <div className="text-sm font-semibold text-ink flex items-center gap-2">
               <span
                 className={`w-2 h-2 rounded-full ${
                   isLive
                     ? modelSpeaking
                       ? 'bg-[#4A82E8] animate-pulse'
-                      : 'bg-emerald-400 animate-pulse'
+                      : 'bg-emerald-500 animate-pulse'
                     : isConnecting
-                      ? 'bg-amber-400 animate-pulse'
-                      : 'bg-white/25'
+                      ? 'bg-amber-500 animate-pulse'
+                      : 'bg-ink/25'
                 }`}
                 aria-hidden="true"
               />
@@ -391,15 +391,15 @@ export function LiveVoicePanel({ onNavigateBook }: LiveVoicePanelProps) {
             </div>
           </div>
 
-          <label className="flex items-center gap-1.5 text-[11px] text-[#A1A1AA]">
+          <label className="flex items-center gap-1.5 text-[11px] text-ink-muted">
             <span className="sr-only">Assistant voice</span>
-            <Volume2 className="w-3.5 h-3.5 text-[#A1A1AA]" aria-hidden="true" />
+            <Volume2 className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
             <select
               aria-label="Assistant voice"
               disabled={isLive || isConnecting}
               value={voiceName}
               onChange={(e) => setVoiceName(e.target.value as LiveVoiceName)}
-              className="min-h-[32px] px-2 rounded-[8px] bg-[#1A1A20] border border-white/12 text-xs text-[#F4F4F0] disabled:opacity-50 cursor-pointer"
+              className="min-h-[32px] px-2 rounded-[8px] input-inset text-xs disabled:opacity-50 cursor-pointer"
             >
               {LIVE_VOICE_OPTIONS.map((v) => (
                 <option key={v.name} value={v.name}>
@@ -410,10 +410,10 @@ export function LiveVoicePanel({ onNavigateBook }: LiveVoicePanelProps) {
           </label>
         </div>
 
-        {/* Tactile 12-Bar Level Visualizer */}
+        {/* Tactile Shadowed-Inset 12-Bar Level Visualizer */}
         <div
           aria-hidden="true"
-          className="h-14 rounded-[14px] bg-[#09090B] border border-white/10 px-4 flex items-center justify-center gap-2"
+          className="h-14 rounded-[14px] surface-well px-4 flex items-center justify-center gap-2"
         >
           {BAR_WEIGHTS.map((weight, idx) => {
             const activeMagnitude = isLive
@@ -447,9 +447,9 @@ export function LiveVoicePanel({ onNavigateBook }: LiveVoicePanelProps) {
                     ? modelSpeaking
                       ? 'bg-[#4A82E8]'
                       : muted
-                        ? 'bg-white/20'
+                        ? 'bg-ink/20'
                         : 'bg-accent'
-                    : 'bg-white/15'
+                    : 'bg-ink/15'
                 }`}
               />
             );
@@ -475,8 +475,8 @@ export function LiveVoicePanel({ onNavigateBook }: LiveVoicePanelProps) {
                 aria-pressed={muted}
                 className={`min-h-[42px] px-3.5 py-2 rounded-[12px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 ${
                   muted
-                    ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
-                    : 'bg-[#1A1A20] border-white/15 text-[#F4F4F0] hover:bg-white/10'
+                    ? 'bg-amber-500/15 border-amber-500/45 text-amber-800 dark:text-amber-200'
+                    : 'os-glass-control text-ink'
                 }`}
               >
                 {muted ? (
@@ -523,8 +523,8 @@ export function LiveVoicePanel({ onNavigateBook }: LiveVoicePanelProps) {
         className="flex-1 overflow-y-auto p-4 space-y-3"
       >
         {transcript.length === 0 ? (
-          <div className="rounded-[14px] bg-[#141418] border border-white/8 p-4 space-y-2 text-xs text-[#A1A1AA]">
-            <p className="font-semibold text-[#F4F4F0]">Hands-free scooter repair guidance</p>
+          <div className="rounded-[14px] surface-inset p-4 space-y-2 text-xs text-ink-secondary">
+            <p className="font-semibold text-ink">Hands-free scooter repair guidance</p>
             <p className="leading-relaxed">
               Tap <strong>Start Live Voice Call</strong> and describe what your scooter is doing —
               flat tire, brake rub, error code, or battery issue. You can interrupt naturally at any
@@ -537,14 +537,14 @@ export function LiveVoicePanel({ onNavigateBook }: LiveVoicePanelProps) {
               key={item.id}
               className={`flex flex-col ${item.speaker === 'user' ? 'items-end' : 'items-start'}`}
             >
-              <span className="font-mono text-[10px] text-[#71717A] mb-1 uppercase">
+              <span className="font-mono text-[10px] text-ink-muted mb-1 uppercase">
                 {item.speaker === 'user' ? 'You' : 'Rain City Mechanic'}
               </span>
               <div
                 className={`max-w-[88%] rounded-[14px] px-3.5 py-2.5 text-xs leading-relaxed ${
                   item.speaker === 'user'
                     ? 'bg-accent text-white'
-                    : 'bg-[#17171C] border border-white/10 text-[#E4E4E7]'
+                    : 'surface-inset text-ink-secondary'
                 }`}
               >
                 {item.text}
@@ -556,12 +556,12 @@ export function LiveVoicePanel({ onNavigateBook }: LiveVoicePanelProps) {
       </div>
 
       {/* Footer Book Repair Shortcut */}
-      <div className="px-4 py-3 border-t border-white/10 bg-[#111115] flex items-center justify-between gap-3">
-        <span className="text-[11px] text-[#A1A1AA]">Need a mobile mechanic visit?</span>
+      <div className="px-4 py-3 border-t border-line surface-inset flex items-center justify-between gap-3">
+        <span className="text-[11px] text-ink-muted">Need a mobile mechanic visit?</span>
         <button
           type="button"
           onClick={onNavigateBook}
-          className="text-xs font-semibold text-[#F4F4F0] hover:text-accent-soft inline-flex items-center gap-1 transition-colors cursor-pointer"
+          className="text-xs font-semibold text-ink hover:text-accent-soft inline-flex items-center gap-1 transition-colors cursor-pointer"
         >
           Book Repair
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

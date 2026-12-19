@@ -47,6 +47,17 @@ export function resolveBlogCoverImage(
     };
   }
 
+  if (clean.startsWith('/src/assets/images/')) {
+    if (clean.includes('battery')) return { src: batteryPhoto, alt: altFallback };
+    if (clean.includes('tire')) return { src: tirePhoto, alt: altFallback };
+    if (clean.includes('brake')) return { src: hubBrakePhoto, alt: altFallback };
+    if (clean.includes('overhaul')) return { src: overhaulPhoto, alt: altFallback };
+    if (clean.includes('mobility')) return { src: mobilityPhoto, alt: altFallback };
+    if (clean.includes('van')) return { src: mobileVanPhoto, alt: altFallback };
+    if (clean.includes('cockpit')) return { src: heroCockpitPhoto, alt: altFallback };
+    return { src: electricalPhoto, alt: altFallback };
+  }
+
   return {
     src: clean,
     alt: altFallback,

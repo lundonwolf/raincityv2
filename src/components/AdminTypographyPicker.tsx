@@ -78,18 +78,18 @@ export function AdminTypographyPicker({
   return (
     <div className="space-y-6">
       {/* Header & Quick Presets */}
-      <div className="rounded-[18px] bg-[#ECECE7] border border-black/10 p-4 sm:p-5 space-y-4">
+      <div className="rounded-[18px] surface-inset text-ink p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-[10px] bg-white border border-black/10 inline-flex items-center justify-center text-[#121214]">
+            <span className="w-8 h-8 rounded-[10px] bg-surface-raised border border-line inline-flex items-center justify-center text-ink">
               <Type className="w-4 h-4" aria-hidden="true" />
             </span>
             <div>
-              <h3 className="text-sm font-bold text-[#121214]">
+              <h3 className="text-sm font-bold text-ink">
                 Element Font Picker · {FONT_OPTIONS.length} Fonts across {FONT_CATEGORIES.length}{' '}
                 Styles
               </h3>
-              <p className="text-xs text-[#52525B]">
+              <p className="text-xs text-ink-muted">
                 Open any dropdown to search, filter by style, and preview every font in its actual
                 typeface. Changes preview live site-wide until published.
               </p>
@@ -99,7 +99,7 @@ export function AdminTypographyPicker({
           <button
             type="button"
             onClick={() => onChange({ ...DEFAULT_TYPOGRAPHY_SETTINGS })}
-            className="min-h-[34px] px-3 rounded-[10px] bg-white border border-black/12 text-xs font-semibold text-[#18181B] inline-flex items-center gap-1.5 hover:bg-black/[0.04] cursor-pointer"
+            className="min-h-[34px] px-3 rounded-[10px] os-glass-control text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             Reset to Defaults
@@ -108,7 +108,7 @@ export function AdminTypographyPicker({
 
         {/* One-Click Presets */}
         <div className="space-y-2">
-          <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#52525B]">
+          <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
             <Sparkles className="w-3 h-3 text-accent" aria-hidden="true" />
             Quick Typography Presets
           </div>
@@ -123,14 +123,14 @@ export function AdminTypographyPicker({
                   aria-pressed={isSelected}
                   className={`text-left rounded-[12px] p-3 border transition-all cursor-pointer flex flex-col justify-between ${
                     isSelected
-                      ? 'bg-white border-accent ring-2 ring-accent/25 shadow-sm'
-                      : 'bg-white/80 border-black/10 hover:bg-white hover:border-black/25'
+                      ? 'bg-surface-raised border-accent ring-2 ring-accent/25 shadow-sm text-ink'
+                      : 'bg-surface-raised/80 border-line hover:bg-surface-raised hover:border-line-strong text-ink'
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-1.5">
                       <span
-                        className="text-xs font-bold text-[#121214] truncate"
+                        className="text-xs font-bold text-ink truncate"
                         style={{ fontFamily: resolveFontOption(preset.settings.h1Font).cssFamily }}
                       >
                         {preset.name}
@@ -139,16 +139,16 @@ export function AdminTypographyPicker({
                         <Check className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
                       )}
                     </div>
-                    <p className="text-[11px] text-[#52525B] leading-snug mt-1">{preset.tagline}</p>
+                    <p className="text-[11px] text-ink-muted leading-snug mt-1">{preset.tagline}</p>
                   </div>
-                  <div className="mt-2 pt-2 border-t border-black/8 flex items-center justify-between text-[11px] text-[#18181B]">
+                  <div className="mt-2 pt-2 border-t border-line flex items-center justify-between text-[11px] text-ink-secondary">
                     <span
                       style={{ fontFamily: resolveFontOption(preset.settings.timeFont).cssFamily }}
                       className="font-semibold tabular-nums"
                     >
                       09:42
                     </span>
-                    <span className="font-mono text-[10px] text-[#71717A] truncate ml-2">
+                    <span className="font-mono text-[10px] text-ink-muted truncate ml-2">
                       {resolveFontOption(preset.settings.h1Font).name}
                     </span>
                   </div>
@@ -159,18 +159,18 @@ export function AdminTypographyPicker({
         </div>
       </div>
 
-      {/* Live Dark Cockpit Specimen Preview */}
-      <div className="rounded-[20px] bg-[#06080E] border border-white/12 p-5 sm:p-6 text-[#EEF4FF] space-y-5 shadow-inner">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+      {/* Live Active-Theme Specimen Preview */}
+      <div className="rounded-[20px] cockpit-panel p-5 sm:p-6 text-ink space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
           <div className="flex items-center gap-3">
             <span
-              className="text-base sm:text-lg font-medium tracking-tight text-[#F4F8FF]"
+              className="text-base sm:text-lg font-medium tracking-tight text-ink"
               style={{ fontFamily: brandCss }}
             >
               {businessName || 'Rain City Scooter'}
             </span>
             <span
-              className="text-[10px] uppercase tracking-[0.14em] px-2 py-0.5 rounded bg-white/8 border border-white/12 text-[#94A3B8]"
+              className="text-[10px] uppercase tracking-[0.14em] px-2 py-0.5 rounded surface-inset text-ink-muted"
               style={{ fontFamily: monoCss }}
             >
               LIVE SPECIMEN
@@ -179,7 +179,7 @@ export function AdminTypographyPicker({
 
           <div className="flex items-baseline gap-1.5">
             <span
-              className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#F4F8FF] tabular-nums"
+              className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink tabular-nums"
               style={{ fontFamily: timeCss }}
             >
               09:42
@@ -202,35 +202,35 @@ export function AdminTypographyPicker({
               ERR E14 · MOBILE SCOOTER DIAGNOSTICS
             </div>
             <div
-              className="text-2xl sm:text-3xl font-semibold leading-tight text-[#F4F8FF]"
+              className="text-2xl sm:text-3xl font-semibold leading-tight text-ink"
               style={{ fontFamily: h1Css }}
             >
               H1 · Mobile scooter repair at your door.
             </div>
             <div
-              className="text-lg sm:text-xl font-semibold text-[#E2E8F0]"
+              className="text-lg sm:text-xl font-semibold text-ink-secondary"
               style={{ fontFamily: h2Css }}
             >
               H2 · Transparent Pricing &amp; Fast Diagnostics
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div className="rounded-[12px] bg-white/[0.04] border border-white/10 p-3 space-y-1">
+              <div className="rounded-[12px] surface-inset p-3 space-y-1">
                 <div
-                  className="text-sm font-semibold text-[#F4F8FF]"
+                  className="text-sm font-semibold text-ink"
                   style={{ fontFamily: h3Css }}
                 >
                   H3 · Tire &amp; Brake Overhaul
                 </div>
                 <div
-                  className="text-xs font-semibold text-[#94A3B8]"
+                  className="text-xs font-semibold text-ink-muted"
                   style={{ fontFamily: h4Css }}
                 >
                   H4 · On-Site Mobile Bench
                 </div>
               </div>
-              <div className="rounded-[12px] bg-white/[0.04] border border-white/10 p-3 flex flex-col justify-between gap-2">
+              <div className="rounded-[12px] surface-inset p-3 flex flex-col justify-between gap-2">
                 <div
-                  className="text-xs text-[#CBD5E1] leading-relaxed"
+                  className="text-xs text-ink-secondary leading-relaxed"
                   style={{ fontFamily: pCss }}
                 >
                   Paragraph copy: $0 travel fees anywhere in Seattle with a 30-day labor warranty.
@@ -239,25 +239,25 @@ export function AdminTypographyPicker({
             </div>
           </div>
 
-          <div className="rounded-[14px] bg-white/[0.03] border border-white/10 p-4 space-y-3">
+          <div className="rounded-[14px] surface-inset p-4 space-y-3">
             <div
-              className="text-[11px] uppercase tracking-[0.14em] text-[#94A3B8]"
+              className="text-[11px] uppercase tracking-[0.14em] text-ink-muted"
               style={{ fontFamily: monoCss }}
             >
               CONTROLS &amp; NAVIGATION
             </div>
-            <p className="text-xs text-[#CBD5E1] leading-relaxed" style={{ fontFamily: pCss }}>
+            <p className="text-xs text-ink-secondary leading-relaxed" style={{ fontFamily: pCss }}>
               Buttons, navigation tabs, and primary booking CTAs inherit the Button font class.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span
-                className="inline-flex items-center justify-center px-3.5 py-2 rounded-[10px] bg-accent text-white text-xs font-semibold"
+                className="inline-flex items-center justify-center px-3.5 py-2 rounded-[10px] os-cta-glow text-xs font-semibold"
                 style={{ fontFamily: buttonCss }}
               >
                 Book Repair Now
               </span>
               <span
-                className="inline-flex items-center justify-center px-3 py-2 rounded-[10px] bg-white/8 border border-white/15 text-[#EEF4FF] text-xs font-medium"
+                className="inline-flex items-center justify-center px-3 py-2 rounded-[10px] os-glass-control text-xs font-medium"
                 style={{ fontFamily: buttonCss }}
               >
                 View Pricing
@@ -268,12 +268,12 @@ export function AdminTypographyPicker({
       </div>
 
       {/* Bulk Shortcut for All Headings */}
-      <div className="rounded-[14px] bg-white border border-black/10 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-[14px] bg-surface-raised border border-line px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="text-xs font-bold text-[#121214]">
+          <div className="text-xs font-bold text-ink">
             Quick Sync: Set All Headings (H1–H4) Together
           </div>
-          <p className="text-[11px] text-[#52525B]">
+          <p className="text-[11px] text-ink-muted">
             Pick one font for H1, H2, H3, and H4 at once, or fine-tune each heading individually
             below.
           </p>
@@ -300,19 +300,19 @@ export function AdminTypographyPicker({
           return (
             <div
               key={slot.key}
-              className="rounded-[16px] bg-white border border-black/10 p-4 flex flex-col justify-between gap-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+              className="rounded-[16px] bg-surface-raised border border-line p-4 flex flex-col justify-between gap-3"
             >
               <div className="space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <label htmlFor={selectId} className="text-sm font-bold text-[#121214] block">
+                    <label htmlFor={selectId} className="text-sm font-bold text-ink block">
                       {slot.label}
                     </label>
-                    <p className="text-[11px] text-[#52525B] leading-snug mt-0.5">
+                    <p className="text-[11px] text-ink-muted leading-snug mt-0.5">
                       {slot.description}
                     </p>
                   </div>
-                  <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#F0F0EC] border border-black/10 text-[#3F3F46] whitespace-nowrap shrink-0">
+                  <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-md surface-inset text-ink-secondary whitespace-nowrap shrink-0">
                     {slot.selectorBadge}
                   </span>
                 </div>
@@ -327,9 +327,9 @@ export function AdminTypographyPicker({
               </div>
 
               {/* Per-Element Live Mini Preview */}
-              <div className="rounded-[10px] bg-[#0B0F1A] border border-black/15 px-3 py-2.5 text-[#F4F8FF] overflow-hidden">
+              <div className="rounded-[10px] surface-inset px-3 py-2.5 text-ink overflow-hidden">
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#94A3B8]">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-muted">
                     {activeFont.name}
                   </span>
                   <span className="font-mono text-[9px] text-accent-soft">

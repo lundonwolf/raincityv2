@@ -27,9 +27,9 @@ import {
 } from './server/serverAssets';
 import { resolveSafeOrigin, SlidingWindowRateLimiter } from './server/securityGuards';
 import { getLiveSeoRuntime, invalidateSeoRuntimeCache } from './server/seoRuntime';
-import { parseShopAgentRequestBody, runShopAgentTurn } from './server/shopAgent';
 import { formatGeminiErrorMessage } from './src/utils/assistantUtils';
 import { injectBootstrapIntoHtml } from './src/utils/bootstrapState';
+import { detectMatchingDesignPresetId, mergeDesignPresets } from './src/utils/designPresets';
 import { detectImageMagicType, MAX_HERO_UPLOAD_BYTES } from './src/utils/heroImage';
 import { applyRouteSeoToHtml, buildSitemapXml } from './src/utils/seoMetadata';
 import {
@@ -37,6 +37,7 @@ import {
   injectHeadHtmlIntoTemplate,
   isAdminRequestPath,
 } from './src/utils/seoVerification';
+import { getThemePaletteCssVariables, resolveThemePalette } from './src/utils/themePalettes';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -297,6 +298,43 @@ async function startServer() {
   // Health check
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ ok: true, mailProvider: 'gmail-oauth' });
+  });
+
+  // Live Theme & Layout Preset runtime metadata from server/Firestore
+  app.get('/api/theme', async (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    try {
+      const seo = await getLiveSeoRuntime();
+      const palette = resolveThemePalette(seo.siteSettings.colorPalette);
+      const presets = mergeDesignPresets(seo.customDesignPresets);
+      const activePresetId = detectMatchingDesignPresetId(seo.siteSettings, presets);
+      res.status(200).json({
+        ok: true,
+        activePresetId,
+        layoutArchitecture: seo.siteSettings.layoutArchitecture,
+        colorPalette: palette.id,
+        mode: palette.mode,
+        themeCustomization: seo.siteSettings.themeCustomization,
+        typography: seo.siteSettings.typography,
+        cssVariables: getThemePaletteCssVariables(
+          palette.id,
+          seo.siteSettings.themeCustomization,
+        ),
+        presets,
+        fromFirestore: seo.fromFirestore,
+      });
+    } catch {
+      const palette = resolveThemePalette(undefined);
+      res.status(200).json({
+        ok: true,
+        activePresetId: 'silver-cockpit',
+        layoutArchitecture: 'cockpit',
+        colorPalette: palette.id,
+        mode: palette.mode,
+        presets: mergeDesignPresets([]),
+        fromFirestore: false,
+      });
+    }
   });
 
   // Live server asset image listing (scans public/assets, dist/assets, uploads, and src/assets/images)
@@ -592,68 +630,13 @@ async function startServer() {
     res.status(200).json({ ok: true });
   });
 
-  // Protected Admin Shop Agent: Researches & publishes scooter user manuals/guides and manages active customer bookings/jobs
-  app.post('/api/admin/agent', async (req: Request, res: Response) => {
-    const limit = adminApiRateLimiter.check(getRequestClientIp(req));
-    if (!limit.allowed) {
-      res.setHeader('Retry-After', String(limit.retryAfterSeconds));
-      res.status(429).json({ ok: false, error: 'Too many requests. Please wait a moment.' });
-      return;
-    }
-
-    const bodyToken =
-      req.body && typeof req.body === 'object'
-        ? (req.body as { idToken?: unknown }).idToken
-        : undefined;
-    const authResult = await verifyAdminRequest(req, bodyToken);
-    if (!authResult.ok) {
-      res.status(authResult.status).json({
-        ok: false,
-        code: authResult.code,
-        error: authResult.error,
-      });
-      return;
-    }
-
-    const parsed = parseShopAgentRequestBody(req.body);
-    if (!parsed.prompt && !parsed.continuation) {
-      res.status(400).json({
-        ok: false,
-        error: 'Enter an instruction or scooter model for the Shop Agent.',
-      });
-      return;
-    }
-
-    try {
-      const serverPdfs = listServerPdfAssets(__dirname);
-      let businessName = 'Rain City Scooter';
-      try {
-        const seo = await getLiveSeoRuntime();
-        if (seo.siteSettings.businessName?.trim()) {
-          businessName = seo.siteSettings.businessName.trim();
-        }
-      } catch {
-        // Use default businessName if runtime cache is cold
-      }
-
-      const agentResponse = await runShopAgentTurn({
-        request: parsed,
-        businessName,
-        serverPdfs,
-      });
-
-      res.setHeader('Cache-Control', 'no-store');
-      res.status(200).json({
-        ...agentResponse,
-        serverPdfs,
-      });
-    } catch (err) {
-      const rawMessage = err instanceof Error ? err.message : String(err);
-      res.status(502).json({
-        ok: false,
-        error: formatGeminiErrorMessage(rawMessage),
-      });
-    }
+  // Shop Agent endpoint (currently deactivated)
+  app.post('/api/admin/agent', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(503).json({
+      ok: false,
+      error: 'Shop Agent is currently deactivated.',
+    });
   });
 
   // Assistant capabilities metadata
@@ -756,6 +739,7 @@ async function startServer() {
         html = injectBootstrapIntoHtml(html, {
           siteSettings: seo.siteSettings,
           services: seo.services,
+          customDesignPresets: seo.customDesignPresets,
           fromFirestore: seo.fromFirestore,
         });
         html = injectHeadHtmlIntoTemplate(
@@ -802,6 +786,7 @@ async function startServer() {
         html = injectBootstrapIntoHtml(html, {
           siteSettings: seo.siteSettings,
           services: seo.services,
+          customDesignPresets: seo.customDesignPresets,
           fromFirestore: seo.fromFirestore,
         });
         html = injectHeadHtmlIntoTemplate(

@@ -463,7 +463,7 @@ export function AdminBlogPanel({
         <div
           role="tablist"
           aria-label="Workshop blog and error code management"
-          className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-[#131316] border border-white/10 self-start"
+          className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl surface-inset self-start"
         >
           <button
             type="button"
@@ -472,8 +472,8 @@ export function AdminBlogPanel({
             onClick={() => setSubTab('posts')}
             className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap tabular-nums cursor-pointer transition-colors ${
               subTab === 'posts'
-                ? 'bg-[#F4F4F0] text-[#121214]'
-                : 'text-[#A1A1AA] hover:text-white'
+                ? 'os-glass-control-active text-ink'
+                : 'text-ink-muted hover:text-ink'
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
@@ -486,8 +486,8 @@ export function AdminBlogPanel({
             onClick={() => setSubTab('error-codes')}
             className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap tabular-nums cursor-pointer transition-colors ${
               subTab === 'error-codes'
-                ? 'bg-[#F4F4F0] text-[#121214]'
-                : 'text-[#A1A1AA] hover:text-white'
+                ? 'os-glass-control-active text-ink'
+                : 'text-ink-muted hover:text-ink'
             }`}
           >
             <Cpu className="w-3.5 h-3.5" aria-hidden="true" />
@@ -501,8 +501,8 @@ export function AdminBlogPanel({
             onClick={() => setSubTab('p-settings')}
             className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap tabular-nums cursor-pointer transition-colors ${
               subTab === 'p-settings'
-                ? 'bg-[#F4F4F0] text-[#121214]'
-                : 'text-[#A1A1AA] hover:text-white'
+                ? 'os-glass-control-active text-ink'
+                : 'text-ink-muted hover:text-ink'
             }`}
           >
             <Sliders className="w-3.5 h-3.5" aria-hidden="true" />
@@ -510,9 +510,9 @@ export function AdminBlogPanel({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-[#131316] border border-white/10 px-4 py-2.5 font-mono text-[11px] text-[#A1A1AA] tabular-nums">
-          <span className="inline-flex items-center gap-1.5 text-[#F4F4F0]">
-            <Eye className="w-3.5 h-3.5 text-[#E8452C]" aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl surface-inset px-4 py-2.5 font-mono text-[11px] text-ink-muted tabular-nums">
+          <span className="inline-flex items-center gap-1.5 text-ink">
+            <Eye className="w-3.5 h-3.5 text-accent-soft" aria-hidden="true" />
             Blog: {formatViewCountLabel(trafficSummary.blogPostViews)}
           </span>
           <span>
@@ -542,15 +542,15 @@ export function AdminBlogPanel({
       ) : (
         <>
       {/* Header Bar */}
-      <div className="rounded-[18px] bg-[#131316] border border-white/10 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="rounded-[18px] cockpit-panel p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <p className="font-mono text-[11px] text-[#A1A1AA]">
+          <p className="font-mono text-[11px] text-ink-muted">
             WORKSHOP BLOG · {publishedCount} PUBLISHED · {draftCount} DRAFTS
           </p>
-          <h2 className="text-xl font-semibold text-[#F4F4F0]">
+          <h2 className="text-xl font-semibold text-ink">
             Repair Jobs, Error Codes & Manuals
           </h2>
-          <p className="text-xs text-[#94A3B8] max-w-2xl">
+          <p className="text-xs text-ink-secondary max-w-2xl">
             Publish real job logs, scooter fault code lookups, service manuals, and rider guides.
             Drafts stay strictly private in this console until you publish them.
           </p>
@@ -562,7 +562,7 @@ export function AdminBlogPanel({
               type="button"
               disabled={seeding}
               onClick={handleSeedStarters}
-              className="min-h-[40px] px-3.5 py-2 rounded-[10px] border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#F4F4F0] inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+              className="min-h-[40px] px-3.5 py-2 rounded-[10px] os-glass-control text-xs font-semibold text-ink inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap"
             >
               {seeding ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -575,7 +575,7 @@ export function AdminBlogPanel({
           <button
             type="button"
             onClick={() => onNavigate('/blog')}
-            className="min-h-[40px] px-3.5 py-2 rounded-[10px] border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#F4F4F0] inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+            className="min-h-[40px] px-3.5 py-2 rounded-[10px] os-glass-control text-xs font-semibold text-ink inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
           >
             <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
             View Public Blog
@@ -583,7 +583,7 @@ export function AdminBlogPanel({
           <button
             type="button"
             onClick={() => openNewPost('repair-job')}
-            className="min-h-[40px] px-4 py-2 rounded-[10px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+            className="min-h-[40px] px-4 py-2 rounded-[10px] os-cta-glow text-xs font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             New Post
@@ -595,14 +595,14 @@ export function AdminBlogPanel({
       {editor && (
         <form
           onSubmit={(e) => handleSaveEditor(e)}
-          className="rounded-[20px] bg-[#131316] border border-white/15 p-5 sm:p-7 space-y-6"
+          className="rounded-[20px] cockpit-panel p-5 sm:p-7 space-y-6"
         >
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
             <div>
               <p className="font-mono text-[11px] text-accent-soft">
                 {editor.isNew ? 'NEW WORKSHOP POST' : `EDITING /blog/${editor.slug}`}
               </p>
-              <h3 className="text-lg font-semibold text-[#F4F4F0]">
+              <h3 className="text-lg font-semibold text-ink">
                 {editor.title.trim() || 'Untitled Post'}
               </h3>
             </div>
@@ -621,7 +621,7 @@ export function AdminBlogPanel({
                       key={key}
                       type="button"
                       onClick={() => applyTemplate(key)}
-                      className="min-h-[34px] px-2.5 py-1 rounded-lg border border-white/12 hover:bg-white/10 text-[11px] font-medium text-[#CBD5E1] cursor-pointer whitespace-nowrap"
+                      className="min-h-[34px] px-2.5 py-1 rounded-lg os-glass-control text-[11px] font-medium text-ink-secondary hover:text-ink cursor-pointer whitespace-nowrap"
                     >
                       + {label}
                     </button>
@@ -632,7 +632,7 @@ export function AdminBlogPanel({
               <button
                 type="button"
                 onClick={() => setEditor(null)}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[38px] px-3 py-1.5 rounded-lg os-glass-control text-xs font-semibold text-ink-secondary hover:text-ink inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
                 Cancel
@@ -646,10 +646,10 @@ export function AdminBlogPanel({
               {/* Title */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="blog-editor-title" className="text-xs font-semibold text-[#E2E8F0]">
+                  <label htmlFor="blog-editor-title" className="text-xs font-semibold text-ink-secondary">
                     Post Title *
                   </label>
-                  <span className="font-mono text-[11px] text-[#71717A] tabular-nums">
+                  <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                     {editor.title.length}/{BLOG_FIELD_LIMITS.titleMax}
                   </span>
                 </div>
@@ -671,20 +671,20 @@ export function AdminBlogPanel({
                     );
                   }}
                   placeholder="e.g. Segway Ninebot Error 14 Throttle Hall Sensor Diagnosis"
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-sm text-[#F4F4F0] focus:outline-none focus:border-accent"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-lg input-inset text-sm text-ink focus:outline-none focus:border-accent"
                 />
                 {fieldErrors.title && (
-                  <p className="text-xs text-[#FCA5A5]">{fieldErrors.title}</p>
+                  <p className="text-xs text-rose-600 dark:text-rose-300">{fieldErrors.title}</p>
                 )}
               </div>
 
               {/* URL Slug */}
               <div className="space-y-1.5">
-                <label htmlFor="blog-editor-slug" className="text-xs font-semibold text-[#E2E8F0]">
+                <label htmlFor="blog-editor-slug" className="text-xs font-semibold text-ink-secondary">
                   URL Slug *
                 </label>
-                <div className="flex items-center rounded-lg bg-[#0A0C10] border border-white/15 overflow-hidden focus-within:border-accent">
-                  <span className="px-3 py-2 text-xs font-mono text-[#71717A] border-r border-white/10 select-none">
+                <div className="flex items-center rounded-lg input-inset overflow-hidden focus-within:border-accent">
+                  <span className="px-3 py-2 text-xs font-mono text-ink-muted border-r border-line select-none">
                     /blog/
                   </span>
                   <input
@@ -704,21 +704,21 @@ export function AdminBlogPanel({
                       )
                     }
                     placeholder="segway-ninebot-error-14-fix"
-                    className="flex-1 min-h-[40px] px-3 py-2 bg-transparent font-mono text-xs text-[#F4F4F0] focus:outline-none"
+                    className="flex-1 min-h-[40px] px-3 py-2 bg-transparent font-mono text-xs text-ink focus:outline-none"
                   />
                 </div>
                 {fieldErrors.slug && (
-                  <p className="text-xs text-[#FCA5A5]">{fieldErrors.slug}</p>
+                  <p className="text-xs text-rose-600 dark:text-rose-300">{fieldErrors.slug}</p>
                 )}
               </div>
 
               {/* Summary / Excerpt */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="blog-editor-summary" className="text-xs font-semibold text-[#E2E8F0]">
+                  <label htmlFor="blog-editor-summary" className="text-xs font-semibold text-ink-secondary">
                     Short Summary / Excerpt *
                   </label>
-                  <span className="font-mono text-[11px] text-[#71717A] tabular-nums">
+                  <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                     {editor.summary.length}/{BLOG_FIELD_LIMITS.summaryMax}
                   </span>
                 </div>
@@ -731,10 +731,10 @@ export function AdminBlogPanel({
                     setEditor((prev) => (prev ? { ...prev, summary: e.target.value } : prev))
                   }
                   placeholder="1–2 sentences summarizing what this repair job, error code, or manual covers."
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#0A0C10] border border-white/15 text-sm text-[#F4F4F0] focus:outline-none focus:border-accent"
+                  className="w-full px-3.5 py-2.5 rounded-lg input-inset text-sm text-ink focus:outline-none focus:border-accent"
                 />
                 {fieldErrors.summary && (
-                  <p className="text-xs text-[#FCA5A5]">{fieldErrors.summary}</p>
+                  <p className="text-xs text-rose-600 dark:text-rose-300">{fieldErrors.summary}</p>
                 )}
               </div>
             </div>
@@ -742,7 +742,7 @@ export function AdminBlogPanel({
             {/* Right Metadata Column */}
             <div className="lg:col-span-4 space-y-4">
               <div className="space-y-1.5">
-                <label htmlFor="blog-editor-category" className="text-xs font-semibold text-[#E2E8F0]">
+                <label htmlFor="blog-editor-category" className="text-xs font-semibold text-ink-secondary">
                   Category
                 </label>
                 <select
@@ -753,7 +753,7 @@ export function AdminBlogPanel({
                       prev ? { ...prev, category: e.target.value as BlogCategory } : prev,
                     )
                   }
-                  className="w-full min-h-[42px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-sm text-[#F4F4F0] focus:outline-none focus:border-accent"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-lg input-inset text-sm text-ink focus:outline-none focus:border-accent"
                 >
                   {ALL_BLOG_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -765,7 +765,7 @@ export function AdminBlogPanel({
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label htmlFor="blog-editor-status" className="text-xs font-semibold text-[#E2E8F0]">
+                  <label htmlFor="blog-editor-status" className="text-xs font-semibold text-ink-secondary">
                     Visibility
                   </label>
                   <select
@@ -776,7 +776,7 @@ export function AdminBlogPanel({
                         prev ? { ...prev, status: e.target.value as BlogPostStatus } : prev,
                       )
                     }
-                    className="w-full min-h-[42px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-sm text-[#F4F4F0] focus:outline-none focus:border-accent"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-lg input-inset text-sm text-ink focus:outline-none focus:border-accent"
                   >
                     <option value="published">Published (Public)</option>
                     <option value="draft">Draft (Admin Only)</option>
@@ -784,7 +784,7 @@ export function AdminBlogPanel({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="blog-editor-date" className="text-xs font-semibold text-[#E2E8F0]">
+                  <label htmlFor="blog-editor-date" className="text-xs font-semibold text-ink-secondary">
                     Publish Date
                   </label>
                   <input
@@ -796,16 +796,16 @@ export function AdminBlogPanel({
                         prev ? { ...prev, publishedAt: e.target.value } : prev,
                       )
                     }
-                    className="w-full min-h-[42px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs font-mono text-[#F4F4F0] focus:outline-none focus:border-accent"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-lg input-inset text-xs font-mono text-ink focus:outline-none focus:border-accent"
                   />
                   {fieldErrors.publishedAt && (
-                    <p className="text-xs text-[#FCA5A5]">{fieldErrors.publishedAt}</p>
+                    <p className="text-xs text-rose-600 dark:text-rose-300">{fieldErrors.publishedAt}</p>
                   )}
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="blog-editor-author" className="text-xs font-semibold text-[#E2E8F0]">
+                <label htmlFor="blog-editor-author" className="text-xs font-semibold text-ink-secondary">
                   Author Name
                 </label>
                 <input
@@ -816,7 +816,7 @@ export function AdminBlogPanel({
                   onChange={(e) =>
                     setEditor((prev) => (prev ? { ...prev, authorName: e.target.value } : prev))
                   }
-                  className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-sm text-[#F4F4F0] focus:outline-none focus:border-accent"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset text-sm text-ink focus:outline-none focus:border-accent"
                 />
               </div>
 
@@ -829,7 +829,7 @@ export function AdminBlogPanel({
                   }
                   className="w-4 h-4 rounded accent-[var(--cockpit-accent)]"
                 />
-                <span className="text-xs font-medium text-[#E2E8F0]">
+                <span className="text-xs font-medium text-ink-secondary">
                   Pin as Featured Spotlight on /blog
                 </span>
               </label>
@@ -840,10 +840,10 @@ export function AdminBlogPanel({
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <label htmlFor="blog-editor-content" className="text-xs font-semibold text-[#E2E8F0]">
+                <label htmlFor="blog-editor-content" className="text-xs font-semibold text-ink-secondary">
                   Article Body *
                 </label>
-                <span className="font-mono text-[11px] text-[#71717A] tabular-nums">
+                <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                   ~{estimateBlogReadTime(editor.content)} min read · {editor.content.length.toLocaleString()}/
                   {BLOG_FIELD_LIMITS.contentMax.toLocaleString()}
                 </span>
@@ -852,7 +852,7 @@ export function AdminBlogPanel({
               <div
                 role="tablist"
                 aria-label="Post editor view mode"
-                className="flex items-center gap-1 p-1 rounded-lg bg-[#0A0C10] border border-white/10"
+                className="flex items-center gap-1 p-1 rounded-lg surface-inset"
               >
                 <button
                   type="button"
@@ -861,8 +861,8 @@ export function AdminBlogPanel({
                   onClick={() => setEditorMode('write')}
                   className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                     editorMode === 'write'
-                      ? 'bg-[#F4F4F0] text-[#121214]'
-                      : 'text-[#A1A1AA] hover:text-white'
+                      ? 'os-glass-control-active text-ink'
+                      : 'text-ink-muted hover:text-ink'
                   }`}
                 >
                   <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -875,8 +875,8 @@ export function AdminBlogPanel({
                   onClick={() => setEditorMode('split')}
                   className={`hidden lg:inline-flex px-3 py-1 rounded-md text-xs font-semibold items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                     editorMode === 'split'
-                      ? 'bg-[#F4F4F0] text-[#121214]'
-                      : 'text-[#A1A1AA] hover:text-white'
+                      ? 'os-glass-control-active text-ink'
+                      : 'text-ink-muted hover:text-ink'
                   }`}
                 >
                   <Columns2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -889,8 +889,8 @@ export function AdminBlogPanel({
                   onClick={() => setEditorMode('preview')}
                   className={`px-3 py-1 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                     editorMode === 'preview'
-                      ? 'bg-[#F4F4F0] text-[#121214]'
-                      : 'text-[#A1A1AA] hover:text-white'
+                      ? 'os-glass-control-active text-ink'
+                      : 'text-ink-muted hover:text-ink'
                   }`}
                 >
                   <Eye className="w-3.5 h-3.5" aria-hidden="true" />
@@ -925,26 +925,26 @@ export function AdminBlogPanel({
                       setEditor((prev) => (prev ? { ...prev, content: e.target.value } : prev))
                     }
                     placeholder="Write rich workshop posts using the toolbar above or keyboard shortcuts (Ctrl/Cmd+B bold, I italic, U underline, E code). Supports tables, collapsible accordions, photo galleries, embedded PDFs, interactive checklists, 2-column comparisons, spec strips, callouts, videos, and buttons."
-                    className="w-full px-4 py-3 rounded-xl bg-[#0A0C10] border border-white/15 font-mono text-xs sm:text-[13px] leading-relaxed text-[#F4F4F0] focus:outline-none focus:border-accent"
+                    className="w-full px-4 py-3 rounded-xl input-inset font-mono text-xs sm:text-[13px] leading-relaxed text-ink focus:outline-none focus:border-accent"
                   />
                   {fieldErrors.content && (
-                    <p className="text-xs text-[#FCA5A5]">{fieldErrors.content}</p>
+                    <p className="text-xs text-rose-600 dark:text-rose-300">{fieldErrors.content}</p>
                   )}
                 </div>
               )}
 
               {editorMode !== 'write' && (
-                <div className="rounded-xl bg-[#070B12] border border-white/12 p-5 sm:p-6 space-y-5 max-h-[680px] overflow-y-auto">
-                  <div className="space-y-2 border-b border-white/10 pb-4">
+                <div className="rounded-xl surface-inset p-5 sm:p-6 space-y-5 max-h-[680px] overflow-y-auto">
+                  <div className="space-y-2 border-b border-line pb-4">
                     <div className="text-xs font-mono text-accent-soft">
                       {BLOG_CATEGORY_META[editor.category].label} · {formatBlogDate(editor.publishedAt)} ·{' '}
                       {estimateBlogReadTime(editor.content)} min read
                     </div>
-                    <h4 className="text-2xl font-semibold text-white">
+                    <h4 className="text-2xl font-semibold text-ink">
                       {editor.title.trim() || 'Untitled Post'}
                     </h4>
                     {editor.summary.trim() && (
-                      <p className="text-sm text-[#94A3B8]">{editor.summary.trim()}</p>
+                      <p className="text-sm text-ink-secondary">{editor.summary.trim()}</p>
                     )}
                   </div>
                   <BlogArticleBody content={editor.content} />
@@ -954,9 +954,9 @@ export function AdminBlogPanel({
           </div>
 
           {/* Structured Scooter Metadata (Models, Error Codes, Tags, External Manual PDF) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-white/10">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-line">
             <div className="space-y-1.5">
-              <label htmlFor="blog-editor-models" className="text-xs font-semibold text-[#E2E8F0]">
+              <label htmlFor="blog-editor-models" className="text-xs font-semibold text-ink-secondary">
                 Scooter Models (comma-separated)
               </label>
               <input
@@ -969,12 +969,12 @@ export function AdminBlogPanel({
                   )
                 }
                 placeholder="Ninebot Max G30P, Apollo City"
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset text-xs text-ink focus:outline-none focus:border-accent"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="blog-editor-codes" className="text-xs font-semibold text-[#E2E8F0]">
+              <label htmlFor="blog-editor-codes" className="text-xs font-semibold text-ink-secondary">
                 Error / Fault Codes (comma-separated)
               </label>
               <input
@@ -985,12 +985,12 @@ export function AdminBlogPanel({
                   setEditor((prev) => (prev ? { ...prev, errorCodesRaw: e.target.value } : prev))
                 }
                 placeholder="E10, E14, E15, E18"
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 font-mono text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset font-mono text-xs text-ink focus:outline-none focus:border-accent"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="blog-editor-tags" className="text-xs font-semibold text-[#E2E8F0]">
+              <label htmlFor="blog-editor-tags" className="text-xs font-semibold text-ink-secondary">
                 Tags (comma-separated)
               </label>
               <input
@@ -1001,7 +1001,7 @@ export function AdminBlogPanel({
                   setEditor((prev) => (prev ? { ...prev, tagsRaw: e.target.value } : prev))
                 }
                 placeholder="Electrical, Brakes, Seattle Rain"
-                className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset text-xs text-ink focus:outline-none focus:border-accent"
               />
             </div>
           </div>
@@ -1011,17 +1011,17 @@ export function AdminBlogPanel({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label htmlFor="blog-editor-manual-url" className="text-xs font-semibold text-[#E2E8F0]">
+                  <label htmlFor="blog-editor-manual-url" className="text-xs font-semibold text-ink-secondary">
                     Attached Manual / PDF Link (server /assets/...pdf or https:// URL)
                   </label>
                   <button
                     type="button"
                     onClick={() => setShowManualServerPdfs((prev) => !prev)}
                     aria-expanded={showManualServerPdfs}
-                    className={`min-h-[26px] px-2 rounded-md border text-[11px] inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                    className={`min-h-[26px] px-2 rounded-md text-[11px] inline-flex items-center gap-1 cursor-pointer transition-colors ${
                       showManualServerPdfs
-                        ? 'bg-accent border-accent text-white font-medium'
-                        : 'border-white/15 hover:bg-white/10 text-[#CBD5E1]'
+                        ? 'os-cta-glow font-medium'
+                        : 'os-glass-control text-ink-secondary hover:text-ink'
                     }`}
                   >
                     <FolderOpen className="w-3 h-3" aria-hidden="true" />
@@ -1037,15 +1037,15 @@ export function AdminBlogPanel({
                     setEditor((prev) => (prev ? { ...prev, manualUrl: e.target.value } : prev))
                   }
                   placeholder="/assets/ninebot-g30-manual.pdf or https://..."
-                  className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 font-mono text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset font-mono text-xs text-ink focus:outline-none focus:border-accent"
                 />
                 {fieldErrors.manualUrl && (
-                  <p className="text-xs text-[#FCA5A5]">{fieldErrors.manualUrl}</p>
+                  <p className="text-xs text-rose-600 dark:text-rose-300">{fieldErrors.manualUrl}</p>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="blog-editor-manual-label" className="text-xs font-semibold text-[#E2E8F0]">
+                <label htmlFor="blog-editor-manual-label" className="text-xs font-semibold text-ink-secondary">
                   Manual Button Label (optional)
                 </label>
                 <input
@@ -1057,7 +1057,7 @@ export function AdminBlogPanel({
                     setEditor((prev) => (prev ? { ...prev, manualLabel: e.target.value } : prev))
                   }
                   placeholder="Download Official Ninebot G30 Service Manual (PDF)"
-                  className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-lg input-inset text-xs text-ink focus:outline-none focus:border-accent"
                 />
               </div>
             </div>
@@ -1085,11 +1085,11 @@ export function AdminBlogPanel({
           </div>
 
           {/* Cover Photo Picker (Shop Presets + Direct Upload + URL) */}
-          <div className="space-y-3 pt-2 border-t border-white/10">
+          <div className="space-y-3 pt-2 border-t border-line">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-semibold text-[#E2E8F0]">Cover Photo</div>
-                <p className="text-[11px] text-[#94A3B8]">
+                <div className="text-xs font-semibold text-ink-secondary">Cover Photo</div>
+                <p className="text-[11px] text-ink-muted">
                   Pick a photo directly from your server&apos;s assets folder, choose a built-in
                   workshop photo, upload from your device, or paste an image path/URL.
                 </p>
@@ -1099,10 +1099,10 @@ export function AdminBlogPanel({
                   type="button"
                   onClick={() => setShowCoverServerAssets((prev) => !prev)}
                   aria-expanded={showCoverServerAssets}
-                  className={`min-h-[38px] px-3.5 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors ${
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors ${
                     showCoverServerAssets
-                      ? 'bg-accent border-accent text-white'
-                      : 'border-white/15 hover:bg-white/10 text-[#F4F4F0]'
+                      ? 'os-cta-glow'
+                      : 'os-glass-control text-ink'
                   }`}
                 >
                   <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1119,7 +1119,7 @@ export function AdminBlogPanel({
                   type="button"
                   disabled={uploadingCover}
                   onClick={() => fileInputRef.current?.click()}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-lg border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#F4F4F0] inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-lg os-glass-control text-xs font-semibold text-ink inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
                 >
                   {uploadingCover ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -1131,7 +1131,7 @@ export function AdminBlogPanel({
               </div>
             </div>
 
-            {uploadError && <p className="text-xs text-[#FCA5A5]">{uploadError}</p>}
+            {uploadError && <p className="text-xs text-rose-600 dark:text-rose-300">{uploadError}</p>}
 
             {showCoverServerAssets && (
               <ServerAssetPicker
@@ -1174,7 +1174,7 @@ export function AdminBlogPanel({
                     className={`rounded-lg overflow-hidden border text-left transition-colors cursor-pointer ${
                       selected
                         ? 'border-accent ring-1 ring-accent'
-                        : 'border-white/10 hover:border-white/30'
+                        : 'border-line hover:border-accent/50'
                     }`}
                   >
                     <img
@@ -1183,8 +1183,8 @@ export function AdminBlogPanel({
                       referrerPolicy="no-referrer"
                       className="w-full h-14 object-cover"
                     />
-                    <div className="p-1.5 bg-[#0A0C10]">
-                      <div className="text-[10px] font-semibold text-[#E2E8F0] truncate">
+                    <div className="p-1.5 surface-inset">
+                      <div className="text-[10px] font-semibold text-ink truncate">
                         {preset.label}
                       </div>
                     </div>
@@ -1195,7 +1195,7 @@ export function AdminBlogPanel({
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
               <div className="md:col-span-5 space-y-1.5">
-                <label htmlFor="blog-editor-cover-url" className="text-xs font-semibold text-[#E2E8F0]">
+                <label htmlFor="blog-editor-cover-url" className="text-xs font-semibold text-ink-secondary">
                   Cover Image Path or URL
                 </label>
                 <input
@@ -1209,15 +1209,15 @@ export function AdminBlogPanel({
                     )
                   }
                   placeholder="/assets/my-photo.jpg, preset:electrical, or https://..."
-                  className="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-[#0A0C10] border border-white/15 font-mono text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                  className="w-full min-h-[38px] px-3 py-1.5 rounded-lg input-inset font-mono text-xs text-ink focus:outline-none focus:border-accent"
                 />
                 {fieldErrors.coverImageUrl && (
-                  <p className="text-xs text-[#FCA5A5]">{fieldErrors.coverImageUrl}</p>
+                  <p className="text-xs text-rose-600 dark:text-rose-300">{fieldErrors.coverImageUrl}</p>
                 )}
               </div>
 
               <div className="md:col-span-5 space-y-1.5">
-                <label htmlFor="blog-editor-cover-alt" className="text-xs font-semibold text-[#E2E8F0]">
+                <label htmlFor="blog-editor-cover-alt" className="text-xs font-semibold text-ink-secondary">
                   Cover Photo Description (Alt Text)
                 </label>
                 <input
@@ -1231,7 +1231,7 @@ export function AdminBlogPanel({
                     )
                   }
                   placeholder="Describe the repair photo for accessibility & SEO"
-                  className="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-[#0A0C10] border border-white/15 text-xs text-[#F4F4F0] focus:outline-none focus:border-accent"
+                  className="w-full min-h-[38px] px-3 py-1.5 rounded-lg input-inset text-xs text-ink focus:outline-none focus:border-accent"
                 />
               </div>
 
@@ -1241,7 +1241,7 @@ export function AdminBlogPanel({
                     src={previewCover.src}
                     alt={previewCover.alt}
                     referrerPolicy="no-referrer"
-                    className="w-full h-16 rounded-lg object-cover border border-white/15"
+                    className="w-full h-16 rounded-lg object-cover border border-line"
                   />
                 </div>
               )}
@@ -1249,12 +1249,12 @@ export function AdminBlogPanel({
           </div>
 
           {/* Submit Row */}
-          <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-white/10">
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-line">
             <button
               type="button"
               disabled={saving}
               onClick={(e) => handleSaveEditor(e, 'draft')}
-              className="min-h-[42px] px-4 py-2 rounded-lg border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#F4F4F0] inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+              className="min-h-[42px] px-4 py-2 rounded-lg os-glass-control text-xs font-semibold text-ink inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
             >
               <FileText className="w-3.5 h-3.5" aria-hidden="true" />
               Save as Draft
@@ -1265,7 +1265,7 @@ export function AdminBlogPanel({
               onClick={() =>
                 setEditor((prev) => (prev ? { ...prev, status: 'published' } : prev))
               }
-              className="min-h-[42px] px-5 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+              className="min-h-[42px] px-5 py-2 rounded-lg os-cta-glow text-xs font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -1284,7 +1284,7 @@ export function AdminBlogPanel({
           <div
             role="group"
             aria-label="Filter posts by status"
-            className="flex items-center gap-1 p-1 rounded-xl bg-[#131316] border border-white/10"
+            className="flex items-center gap-1 p-1 rounded-xl surface-inset"
           >
             {(
               [
@@ -1300,8 +1300,8 @@ export function AdminBlogPanel({
                 onClick={() => setStatusFilter(status)}
                 className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${
                   statusFilter === status
-                    ? 'bg-[#F4F4F0] text-[#121214]'
-                    : 'text-[#A1A1AA] hover:text-white'
+                    ? 'os-glass-control-active text-ink'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 {label}
@@ -1313,7 +1313,7 @@ export function AdminBlogPanel({
             aria-label="Filter posts by category"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value as BlogCategory | 'all')}
-            className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#131316] border border-white/10 text-xs font-medium text-[#E2E8F0] focus:outline-none focus:border-accent"
+            className="min-h-[40px] px-3 py-1.5 rounded-xl input-inset text-xs font-medium text-ink focus:outline-none focus:border-accent"
           >
             <option value="all">All Categories</option>
             {ALL_BLOG_CATEGORIES.map((cat) => (
@@ -1326,7 +1326,7 @@ export function AdminBlogPanel({
 
         <div className="relative w-full md:w-72">
           <Search
-            className="w-4 h-4 text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -1334,20 +1334,20 @@ export function AdminBlogPanel({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search posts, codes, models..."
-            className="w-full min-h-[40px] pl-9 pr-3 py-1.5 rounded-xl bg-[#131316] border border-white/10 text-xs text-[#F4F4F0] placeholder:text-[#71717A] focus:outline-none focus:border-accent"
+            className="w-full min-h-[40px] pl-9 pr-3 py-1.5 rounded-xl input-inset text-xs text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent"
           />
         </div>
       </div>
 
       {/* Posts List */}
       {posts.length === 0 ? (
-        <div className="rounded-[18px] bg-[#131316] border border-white/10 p-8 text-center space-y-4">
-          <BookOpen className="w-8 h-8 text-[#71717A] mx-auto" aria-hidden="true" />
+        <div className="rounded-[18px] cockpit-panel p-8 text-center space-y-4">
+          <BookOpen className="w-8 h-8 text-ink-muted mx-auto" aria-hidden="true" />
           <div className="space-y-1.5">
-            <h3 className="text-base font-semibold text-[#F4F4F0]">
+            <h3 className="text-base font-semibold text-ink">
               No custom posts in Firestore yet
             </h3>
-            <p className="text-xs text-[#94A3B8] max-w-lg mx-auto leading-relaxed">
+            <p className="text-xs text-ink-secondary max-w-lg mx-auto leading-relaxed">
               The public /blog page currently displays 4 built-in starter posts so visitors always
               have useful Seattle scooter guides. Create your first post or import the 4 starter
               posts into Firestore so you can edit or replace them.
@@ -1357,7 +1357,7 @@ export function AdminBlogPanel({
             <button
               type="button"
               onClick={() => openNewPost('repair-job')}
-              className="min-h-[40px] px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+              className="min-h-[40px] px-4 py-2 rounded-lg os-cta-glow text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               Create First Post
@@ -1366,7 +1366,7 @@ export function AdminBlogPanel({
               type="button"
               disabled={seeding}
               onClick={handleSeedStarters}
-              className="min-h-[40px] px-4 py-2 rounded-lg border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#F4F4F0] inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+              className="min-h-[40px] px-4 py-2 rounded-lg os-glass-control text-xs font-semibold text-ink inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
             >
               {seeding ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -1378,8 +1378,8 @@ export function AdminBlogPanel({
           </div>
         </div>
       ) : filteredPosts.length === 0 ? (
-        <div className="rounded-[18px] bg-[#131316] border border-white/10 p-8 text-center space-y-2">
-          <p className="text-sm font-semibold text-[#F4F4F0]">No posts match your current filter.</p>
+        <div className="rounded-[18px] cockpit-panel p-8 text-center space-y-2">
+          <p className="text-sm font-semibold text-ink">No posts match your current filter.</p>
           <button
             type="button"
             onClick={() => {
@@ -1402,20 +1402,22 @@ export function AdminBlogPanel({
             return (
               <div
                 key={post.id}
-                className="rounded-[16px] bg-[#131316] border border-white/10 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                className="rounded-[16px] cockpit-panel p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
               >
                 <div className="flex items-start gap-4 min-w-0">
                   <img
                     src={cover.src}
                     alt={cover.alt}
                     referrerPolicy="no-referrer"
-                    className="w-20 h-16 sm:w-24 sm:h-18 rounded-lg object-cover border border-white/10 shrink-0"
+                    className="w-20 h-16 sm:w-24 sm:h-18 rounded-lg object-cover border border-line shrink-0"
                   />
                   <div className="min-w-0 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono text-[#A1A1AA]">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono text-ink-muted">
                       <span
                         className={
-                          post.status === 'published' ? 'text-emerald-400' : 'text-amber-400'
+                          post.status === 'published'
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-amber-700 dark:text-amber-400'
                         }
                       >
                         {post.status === 'published' ? 'PUBLISHED' : 'DRAFT'}
@@ -1431,11 +1433,11 @@ export function AdminBlogPanel({
                         return (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="inline-flex items-center gap-1 text-[#D4D4D8] tabular-nums">
-                              <Eye className="w-3 h-3 text-[#E8452C]" aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1 text-ink-secondary tabular-nums">
+                              <Eye className="w-3 h-3 text-accent-soft" aria-hidden="true" />
                               {formatViewCountLabel(stats?.views ?? 0)}
                               {(stats?.uniqueVisitors ?? 0) > 0 && (
-                                <span className="text-[#71717A]">
+                                <span className="text-ink-muted">
                                   ({formatVisitorCountLabel(stats?.uniqueVisitors ?? 0)})
                                 </span>
                               )}
@@ -1446,7 +1448,7 @@ export function AdminBlogPanel({
                       {post.featured && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1 text-[#F4F4F0]">
+                          <span className="inline-flex items-center gap-1 text-ink">
                             <Star className="w-3 h-3" aria-hidden="true" />
                             Featured
                           </span>
@@ -1454,14 +1456,14 @@ export function AdminBlogPanel({
                       )}
                     </div>
 
-                    <h3 className="text-sm sm:text-base font-semibold text-[#F4F4F0] leading-snug">
+                    <h3 className="text-sm sm:text-base font-semibold text-ink leading-snug">
                       {post.title}
                     </h3>
 
-                    <p className="text-xs text-[#94A3B8] line-clamp-2">{post.summary}</p>
+                    <p className="text-xs text-ink-secondary line-clamp-2">{post.summary}</p>
 
                     {(post.errorCodes.length > 0 || post.scooterModels.length > 0) && (
-                      <div className="font-mono text-[11px] text-[#71717A] truncate">
+                      <div className="font-mono text-[11px] text-ink-muted truncate">
                         {post.errorCodes.length > 0 && `Codes: ${post.errorCodes.join(', ')}`}
                         {post.errorCodes.length > 0 && post.scooterModels.length > 0 && ' · '}
                         {post.scooterModels.length > 0 && `Models: ${post.scooterModels.join(', ')}`}
@@ -1475,7 +1477,7 @@ export function AdminBlogPanel({
                   <button
                     type="button"
                     onClick={() => openEditPost(post)}
-                    className="min-h-[36px] px-3 py-1.5 rounded-lg border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#F4F4F0] inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[36px] px-3 py-1.5 rounded-lg os-glass-control text-xs font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                     Edit
@@ -1485,7 +1487,7 @@ export function AdminBlogPanel({
                     type="button"
                     disabled={isToggling}
                     onClick={() => handleToggleStatus(post)}
-                    className="min-h-[36px] px-3 py-1.5 rounded-lg border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    className="min-h-[36px] px-3 py-1.5 rounded-lg os-glass-control text-xs font-semibold text-ink-secondary hover:text-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                   >
                     {isToggling ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -1499,7 +1501,7 @@ export function AdminBlogPanel({
                     <button
                       type="button"
                       onClick={() => onNavigate(`/blog/${post.slug}`)}
-                      className="min-h-[36px] px-3 py-1.5 rounded-lg border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[36px] px-3 py-1.5 rounded-lg os-glass-control text-xs font-semibold text-ink-secondary hover:text-ink inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                       View
@@ -1519,7 +1521,7 @@ export function AdminBlogPanel({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="min-h-[36px] px-2.5 py-1.5 rounded-lg border border-white/15 text-xs text-[#A1A1AA] hover:text-white cursor-pointer"
+                        className="min-h-[36px] px-2.5 py-1.5 rounded-lg os-glass-control text-xs text-ink-muted hover:text-ink cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -1529,7 +1531,7 @@ export function AdminBlogPanel({
                       type="button"
                       aria-label={`Delete post "${post.title}"`}
                       onClick={() => setConfirmDeleteId(post.id)}
-                      className="min-h-[36px] px-2.5 py-1.5 rounded-lg border border-white/12 hover:border-[#E8452C]/50 hover:text-[#FCA5A5] text-xs text-[#A1A1AA] inline-flex items-center cursor-pointer"
+                      className="min-h-[36px] px-2.5 py-1.5 rounded-lg os-glass-control hover:border-accent/50 hover:text-accent-soft text-xs text-ink-muted inline-flex items-center cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>

@@ -52,50 +52,50 @@ export function FAQ({ settings, services, onNavigate }: FAQProps) {
     <section
       id="faq"
       aria-labelledby="faq-section-heading"
-      className="scroll-mt-24 pt-12 border-t border-white/[0.08]"
+      className="scroll-mt-24 pt-12 border-t border-line"
     >
       <div className="grid grid-cols-1 lg:grid-cols-[0.82fr_1.48fr] gap-8 lg:gap-12 items-start">
         {/* Left Editorial Summary Column */}
         <div className="space-y-6">
           <div className="space-y-3">
-            <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-accent-soft">
+            <p className="font-mono text-xs font-medium text-accent-soft">
               Frequently Asked Questions
             </p>
             <h2
               id="faq-section-heading"
-              className="os-thin-display text-2xl sm:text-[32px] leading-tight text-[#F4F8FF] [text-wrap:balance]"
+              className="os-thin-display text-2xl sm:text-[32px] leading-tight text-ink [text-wrap:balance]"
             >
               Repair times, pricing, and warranty — answered plainly.
             </h2>
-            <p className="text-sm font-light text-[#CBD5E1] leading-relaxed max-w-[46ch]">
+            <p className="text-sm text-ink-secondary leading-relaxed max-w-[46ch]">
               Everything you need to know before booking a mobile visit across Seattle—from
               on-site turnaround times to transparent labor rates and workmanship protection.
             </p>
           </div>
 
-          {/* Key At-a-Glance Reference Metrics (Frosted Hairline Table) */}
-          <dl className="os-glass rounded-[22px] divide-y divide-white/[0.08]">
+          {/* Key At-a-Glance Reference Metrics inside a Shadowed-Inset Well */}
+          <dl className="surface-inset rounded-[10px] divide-y divide-line">
             <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-xs font-light text-[#94A3B8]">Dispatch &amp; travel fee</dt>
-              <dd className="font-mono text-xs font-medium text-[#4ADE80] tabular-nums">
+              <dt className="text-xs text-ink-secondary">Dispatch &amp; travel fee</dt>
+              <dd className="font-mono text-xs font-semibold text-eco tabular-nums">
                 $0
               </dd>
             </div>
             <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-xs font-light text-[#94A3B8]">General labor rate</dt>
-              <dd className="font-mono text-xs font-medium text-[#F4F8FF] tabular-nums">
+              <dt className="text-xs text-ink-secondary">General labor rate</dt>
+              <dd className="font-mono text-xs font-semibold text-ink tabular-nums">
                 ${settings.hourlyRate}/hour
               </dd>
             </div>
             <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-xs font-light text-[#94A3B8]">Workmanship warranty</dt>
-              <dd className="font-mono text-xs font-medium text-[#F4F8FF] tabular-nums">
+              <dt className="text-xs text-ink-secondary">Workmanship warranty</dt>
+              <dd className="font-mono text-xs font-semibold text-ink tabular-nums">
                 {settings.warrantyDays} days
               </dd>
             </div>
             <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-xs font-light text-[#94A3B8]">Mobile service hours</dt>
-              <dd className="font-mono text-xs font-medium text-[#F4F8FF] text-right tabular-nums">
+              <dt className="text-xs text-ink-secondary">Mobile service hours</dt>
+              <dd className="font-mono text-xs font-semibold text-ink text-right tabular-nums">
                 {settings.hoursShort}
               </dd>
             </div>
@@ -105,28 +105,28 @@ export function FAQ({ settings, services, onNavigate }: FAQProps) {
             <a
               href="/book"
               onClick={(e) => handleRouteLink(e, '/book')}
-              className="os-cta-glow min-h-[42px] px-5 py-2 rounded-[13px] text-white text-xs font-medium inline-flex items-center justify-center whitespace-nowrap shrink-0 cursor-pointer"
+              className="os-cta-glow min-h-[42px] px-5 py-2 rounded-[8px] text-white text-xs font-medium inline-flex items-center justify-center whitespace-nowrap shrink-0 cursor-pointer"
             >
               Schedule Mobile Repair
             </a>
             <a
               href="/warranty"
               onClick={(e) => handleRouteLink(e, '/warranty')}
-              className="os-glass-control min-h-[42px] px-4 py-2 rounded-[13px] text-xs font-medium text-[#F4F8FF] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              className="os-glass-control min-h-[42px] px-4 py-2 rounded-[8px] text-xs font-medium text-ink inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Full Warranty Policy
-              <ArrowRight className="w-3.5 h-3.5 text-[#94A3B8]" aria-hidden="true" />
+              <ArrowRight className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
             </a>
           </div>
         </div>
 
-        {/* Right Interactive Filter + Frosted Accordion Column */}
+        {/* Right Interactive Filter + Elevated Accordion Column */}
         <div className="space-y-4">
-          {/* Interactive Topic Filter Segmented Control */}
+          {/* Interactive Topic Filter Segmented Control inside a Shadowed Inset */}
           <div
             role="group"
             aria-label="Filter FAQ by topic"
-            className="flex items-center gap-1 p-1 rounded-[14px] os-glass w-full sm:w-fit overflow-x-auto"
+            className="flex items-center gap-1 p-1.5 rounded-[9px] surface-inset w-full sm:w-fit overflow-x-auto"
           >
             {FAQ_CATEGORIES.map((category) => {
               const isActive = activeCategory === category.id;
@@ -136,16 +136,16 @@ export function FAQ({ settings, services, onNavigate }: FAQProps) {
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => handleSelectCategory(category.id)}
-                  className={`min-h-[38px] px-2.5 sm:px-3.5 py-1.5 rounded-[10px] text-xs font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  className={`min-h-[36px] px-2.5 sm:px-3.5 py-1.5 rounded-[6px] text-xs font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     isActive
-                      ? 'os-cta-glow text-white'
-                      : 'text-[#94A3B8] hover:text-[#F4F8FF]'
+                      ? 'bg-surface-raised text-ink border border-line shadow-2xs'
+                      : 'text-ink-muted hover:text-ink border border-transparent'
                   }`}
                 >
                   {category.label}{' '}
                   <span
                     className={`font-mono text-[11px] tabular-nums ml-0.5 sm:ml-1 ${
-                      isActive ? 'text-white/80' : 'text-[#64748B]'
+                      isActive ? 'text-accent-soft' : 'text-ink-muted/80'
                     }`}
                   >
                     {counts[category.id]}
@@ -155,8 +155,8 @@ export function FAQ({ settings, services, onNavigate }: FAQProps) {
             })}
           </div>
 
-          {/* Hairline-Divided Frosted Accordion List */}
-          <div className="os-glass rounded-[24px] divide-y divide-white/[0.08] overflow-hidden">
+          {/* Hairline-Divided Elevated Accordion List */}
+          <div className="os-glass rounded-[14px] divide-y divide-line overflow-hidden">
             {visibleItems.map((item) => {
               const isOpen = openId === item.id;
               const triggerId = `faq-trigger-${item.id}`;
@@ -171,18 +171,18 @@ export function FAQ({ settings, services, onNavigate }: FAQProps) {
                       aria-expanded={isOpen}
                       aria-controls={panelId}
                       onClick={() => handleToggleItem(item.id)}
-                      className="w-full min-h-[60px] px-5 sm:px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-white/[0.03] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-accent"
+                      className="w-full min-h-[60px] px-5 sm:px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-surface-inset/50 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-accent"
                     >
                       <span className="space-y-1 min-w-0">
-                        <span className="block font-mono text-[11px] text-[#94A3B8] tabular-nums">
+                        <span className="block font-mono text-[11px] text-ink-muted tabular-nums">
                           {item.index} · {item.topicLabel}
                         </span>
-                        <span className="block text-sm sm:text-[15px] font-normal text-[#F4F8FF] leading-snug">
+                        <span className="block text-sm sm:text-[15px] font-medium text-ink leading-snug">
                           {item.question}
                         </span>
                       </span>
                       <ChevronDown
-                        className={`w-4 h-4 shrink-0 text-[#94A3B8] transition-transform duration-200 ${
+                        className={`w-4 h-4 shrink-0 text-ink-muted transition-transform duration-200 ${
                           isOpen ? 'rotate-180 text-accent-soft' : ''
                         }`}
                         aria-hidden="true"
@@ -197,7 +197,7 @@ export function FAQ({ settings, services, onNavigate }: FAQProps) {
                       aria-labelledby={triggerId}
                       className="px-5 sm:px-6 pb-5 pt-0.5 space-y-3"
                     >
-                      <p className="text-sm font-light text-[#CBD5E1] leading-relaxed max-w-[66ch]">
+                      <p className="text-sm text-ink-secondary leading-relaxed max-w-[66ch]">
                         {item.answer}
                       </p>
                       {item.actionRoute && item.actionLabel && (
@@ -205,7 +205,7 @@ export function FAQ({ settings, services, onNavigate }: FAQProps) {
                           <a
                             href={item.actionRoute}
                             onClick={(e) => handleRouteLink(e, item.actionRoute!)}
-                            className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-soft hover:text-white transition-colors whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-soft hover:text-ink transition-colors whitespace-nowrap"
                           >
                             {item.actionLabel}
                             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

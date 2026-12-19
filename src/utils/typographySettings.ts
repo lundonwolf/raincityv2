@@ -498,6 +498,7 @@ export const FONT_OPTIONS: readonly FontOptionDefinition[] = [
     vibe: 'Sleek geometric sans with smooth contemporary curves',
     cssFamily: '"Outfit", -apple-system, BlinkMacSystemFont, sans-serif',
     googleFamilySpec: 'Outfit:wght@300;400;500;600;700',
+    preloadedInIndexHtml: true,
   },
   {
     id: 'manrope',
@@ -700,7 +701,8 @@ export const FONT_OPTIONS: readonly FontOptionDefinition[] = [
     categoryLabel: 'Editorial & Serif',
     vibe: 'High-contrast luxury magazine headline serif',
     cssFamily: '"Playfair Display", Georgia, serif',
-    googleFamilySpec: 'Playfair+Display:wght@400;500;600;700',
+    googleFamilySpec: 'Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500',
+    preloadedInIndexHtml: true,
   },
   {
     id: 'fraunces',
@@ -859,13 +861,13 @@ export const TYPOGRAPHY_ELEMENT_SLOTS: readonly TypographyElementSlotMeta[] = [
 ] as const;
 
 export const DEFAULT_TYPOGRAPHY_SETTINGS: TypographySettings = {
-  h1Font: 'oxanium',
-  h2Font: 'oxanium',
-  h3Font: 'oxanium',
-  h4Font: 'oxanium',
+  h1Font: 'outfit',
+  h2Font: 'outfit',
+  h3Font: 'outfit',
+  h4Font: 'outfit',
   paragraphFont: 'plus-jakarta-sans',
-  timeFont: 'doto',
-  brandFont: 'doto',
+  timeFont: 'jetbrains-mono',
+  brandFont: 'outfit',
   monoFont: 'jetbrains-mono',
   buttonFont: 'plus-jakarta-sans',
 };
@@ -879,10 +881,26 @@ export interface TypographyPreset {
 
 export const TYPOGRAPHY_PRESETS: readonly TypographyPreset[] = [
   {
+    id: 'modern-architectural',
+    name: 'Modern Architectural',
+    tagline: 'Outfit geometric headings & brand with Plus Jakarta Sans body and JetBrains Mono metrics',
+    settings: { ...DEFAULT_TYPOGRAPHY_SETTINGS },
+  },
+  {
     id: 'digital-cockpit',
     name: 'Digital Cockpit',
     tagline: 'Oxanium headings, LED dot-matrix clock & clean body copy',
-    settings: { ...DEFAULT_TYPOGRAPHY_SETTINGS },
+    settings: {
+      h1Font: 'oxanium',
+      h2Font: 'oxanium',
+      h3Font: 'oxanium',
+      h4Font: 'oxanium',
+      paragraphFont: 'plus-jakarta-sans',
+      timeFont: 'doto',
+      brandFont: 'doto',
+      monoFont: 'jetbrains-mono',
+      buttonFont: 'plus-jakarta-sans',
+    },
   },
   {
     id: 'cyber-gauge',
