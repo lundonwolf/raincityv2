@@ -207,7 +207,7 @@ export function NothingCadHome({
               </div>
 
               <div className="pt-4 border-t border-line font-mono text-xs text-ink-muted flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
-                <span className="text-ink">$0 Travel Fee</span>
+                <span className="text-ink">Mobile Service</span>
                 <span aria-hidden="true">·</span>
                 <span>${settings.hourlyRate}/hr Labor</span>
                 <span aria-hidden="true">·</span>
@@ -363,8 +363,8 @@ export function NothingCadHome({
             <div className="font-mono text-xs text-ink-secondary tabular-nums">
               Active Modules:{' '}
               <strong className="text-ink">{estimate.selectedServices.length}</strong> · Est.
-              Subtotal: <strong className="text-ink">{estimate.estimatedLaborLabel}</strong> · Dispatch
-              Fee: <strong className="text-ink">$0</strong>
+              Subtotal: <strong className="text-ink">{estimate.estimatedLaborLabel}</strong> · Deposit:{' '}
+              <strong className="text-ink">$0</strong>
             </div>
             <div className="flex items-center gap-3">
               <a

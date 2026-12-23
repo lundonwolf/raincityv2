@@ -503,6 +503,31 @@ export function partitionSiteSettingsForFirestore(
   };
 }
 
+export function stripLegacyTravelFeeText(text: string): string {
+  const cleaned = text
+    // Trailing clauses first: "; no dispatch or travel fees.", "—with zero travel or dispatch fees.", "· Zero Travel Charges", "with $0 travel fees."
+    .replace(
+      /\s*([;·—–-]+\s*(?:with\s+)?|\bwith\s+)(?:no|zero|\$0(?:\.00)?)\s+(?:seattle\s+|doorstep\s+|mobile\s+)?(?:dispatch|travel)(?:\s*(?:\/|or|&)\s*(?:dispatch|travel))?\s*(?:fees?|charges?)(\.?)/gi,
+      (_match, sep: string, period: string) =>
+        period && !sep.trim().startsWith('·') ? '.' : '',
+    )
+    // Whole sentences like "There are no dispatch or travel fees." or "No dispatch or travel fees."
+    .replace(
+      /(?:^|\s*)(?:there\s+are\s+)?(?:no|zero|\$0(?:\.00)?)\s+(?:seattle\s+|doorstep\s+|mobile\s+)?(?:dispatch|travel)(?:\s*(?:\/|or|&)\s*(?:dispatch|travel))?\s*(?:fees?|charges?)\.?/gi,
+      '',
+    )
+    .replace(/\s*;\s*\./g, '.')
+    .replace(/\s*;\s*$/g, '.')
+    .replace(/\s*[·—–-]\s*$/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+
+  if (cleaned === '.' || cleaned === ',' || cleaned === ';' || cleaned === '·') {
+    return '';
+  }
+  return cleaned;
+}
+
 export function mergeSiteSettingsDocs(docs: {
   main?: Record<string, unknown> | null;
   availability?: Record<string, unknown> | null;
@@ -533,10 +558,15 @@ export function mergeSiteSettingsDocs(docs: {
     hoursShort: readOptionalNonEmptyString(m?.hoursShort, DEFAULT_SITE_SETTINGS.hoursShort),
     hourlyRate:
       typeof m?.hourlyRate === 'number' ? m.hourlyRate : DEFAULT_SITE_SETTINGS.hourlyRate,
-    dispatchPolicyNote: readOptionalNonEmptyString(
-      m?.dispatchPolicyNote,
-      DEFAULT_SITE_SETTINGS.dispatchPolicyNote,
-    ),
+    dispatchPolicyNote: (() => {
+      const cleaned = stripLegacyTravelFeeText(
+        readOptionalNonEmptyString(
+          m?.dispatchPolicyNote,
+          DEFAULT_SITE_SETTINGS.dispatchPolicyNote,
+        ),
+      );
+      return cleaned || DEFAULT_SITE_SETTINGS.dispatchPolicyNote;
+    })(),
     warrantyDays:
       typeof m?.warrantyDays === 'number' ? m.warrantyDays : DEFAULT_SITE_SETTINGS.warrantyDays,
     announcement: readOptionalString(m?.announcement, ''),
@@ -583,10 +613,13 @@ export function mergeSiteSettingsDocs(docs: {
       pickField(hp, m, 'heroHeadline'),
       DEFAULT_SITE_SETTINGS.heroHeadline,
     ),
-    heroSubcopy: readOptionalNonEmptyString(
-      pickField(hp, m, 'heroSubcopy'),
-      DEFAULT_SITE_SETTINGS.heroSubcopy,
-    ),
+    heroSubcopy:
+      stripLegacyTravelFeeText(
+        readOptionalNonEmptyString(
+          pickField(hp, m, 'heroSubcopy'),
+          DEFAULT_SITE_SETTINGS.heroSubcopy,
+        ),
+      ) || DEFAULT_SITE_SETTINGS.heroSubcopy,
     heroPrimaryCta: readOptionalNonEmptyString(
       pickField(hp, m, 'heroPrimaryCta'),
       DEFAULT_SITE_SETTINGS.heroPrimaryCta,
@@ -606,7 +639,7 @@ export function mergeSiteSettingsDocs(docs: {
       4,
       200,
       DEFAULT_SITE_SETTINGS.homeCardDescriptions,
-    ),
+    ).map((desc, idx) => stripLegacyTravelFeeText(desc) || DEFAULT_SITE_SETTINGS.homeCardDescriptions[idx]),
     homeCardCtas: sanitizeFixedLengthList(
       pickField(hp, m, 'homeCardCtas'),
       4,
@@ -626,18 +659,24 @@ export function mergeSiteSettingsDocs(docs: {
       pickField(hp, m, 'heroImageAlt'),
       DEFAULT_SITE_SETTINGS.heroImageAlt,
     ),
-    pricingEyebrow: readOptionalNonEmptyString(
-      pickField(hp, m, 'pricingEyebrow'),
-      DEFAULT_SITE_SETTINGS.pricingEyebrow,
-    ),
+    pricingEyebrow:
+      stripLegacyTravelFeeText(
+        readOptionalNonEmptyString(
+          pickField(hp, m, 'pricingEyebrow'),
+          DEFAULT_SITE_SETTINGS.pricingEyebrow,
+        ),
+      ) || DEFAULT_SITE_SETTINGS.pricingEyebrow,
     pricingHeadline: readOptionalNonEmptyString(
       pickField(hp, m, 'pricingHeadline'),
       DEFAULT_SITE_SETTINGS.pricingHeadline,
     ),
-    pricingIntro: readOptionalNonEmptyString(
-      pickField(hp, m, 'pricingIntro'),
-      DEFAULT_SITE_SETTINGS.pricingIntro,
-    ),
+    pricingIntro:
+      stripLegacyTravelFeeText(
+        readOptionalNonEmptyString(
+          pickField(hp, m, 'pricingIntro'),
+          DEFAULT_SITE_SETTINGS.pricingIntro,
+        ),
+      ) || DEFAULT_SITE_SETTINGS.pricingIntro,
     standupHourlyItems: sanitizeStringList(
       pickField(hp, m, 'standupHourlyItems'),
       16,
@@ -650,12 +689,17 @@ export function mergeSiteSettingsDocs(docs: {
       160,
       DEFAULT_SITE_SETTINGS.mobilityHourlyItems,
     ),
-    estimateRules: sanitizeStringList(
-      pickField(hp, m, 'estimateRules'),
-      16,
-      240,
-      DEFAULT_SITE_SETTINGS.estimateRules,
-    ),
+    estimateRules: (() => {
+      const cleaned = sanitizeStringList(
+        pickField(hp, m, 'estimateRules'),
+        16,
+        240,
+        DEFAULT_SITE_SETTINGS.estimateRules,
+      )
+        .map((rule) => stripLegacyTravelFeeText(rule))
+        .filter((rule) => rule.length > 0);
+      return cleaned.length > 0 ? cleaned : DEFAULT_SITE_SETTINGS.estimateRules;
+    })(),
 
     reviewsEyebrow: readOptionalNonEmptyString(
       pickField(rp, m, 'reviewsEyebrow'),

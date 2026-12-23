@@ -214,7 +214,7 @@ export function NasaTelemetryHome({
             <span>Window: {settings.hoursShort}</span>
           </div>
           <div className="flex items-center gap-4 text-ink-muted">
-            <span>Travel: $0.00</span>
+            <span>Deposit: $0.00</span>
             <span>Rate: ${settings.hourlyRate.toFixed(2)}/hr</span>
             <span>Warranty: {settings.warrantyDays} d</span>
           </div>

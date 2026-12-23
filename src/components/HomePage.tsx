@@ -67,7 +67,7 @@ const PAGE_DIRECTORY: {
     route: '/pricing',
     title: 'Pricing & Labor Menu',
     description:
-      '$30 basic inspection, $65 Silver tune-up, $110 Gold service, $45 electrical diagnosis, and $45/hour general labor with $0 travel fees.',
+      '$30 basic inspection, $65 Silver tune-up, $110 Gold service, $45 electrical diagnosis, and $45/hour general labor.',
     cta: 'Open Pricing',
   },
   {
@@ -197,7 +197,7 @@ export function HomePage({
 
               {/* Clean Unboxed Hairline Summary inside a subtle inset footer strip */}
               <div className="surface-inset rounded-[9px] px-4 py-3 font-mono text-xs text-ink-secondary flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                <span className="font-medium text-eco">$0 Travel Fee</span>
+                <span className="font-medium text-eco">${settings.hourlyRate}/hr Labor</span>
                 <span aria-hidden="true" className="text-ink-muted/50">
                   ·
                 </span>

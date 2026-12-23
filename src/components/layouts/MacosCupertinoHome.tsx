@@ -352,7 +352,7 @@ export function MacosCupertinoHome({
                 <div className="rounded-[14px] bg-surface-card border border-line p-3 space-y-1 text-xs">
                   <div className="font-semibold text-ink">Seattle Doorstep Van</div>
                   <div className="text-ink-muted tabular-nums">
-                    $0 Travel Fee · ${settings.hourlyRate}/hr · {settings.warrantyDays}-Day Warranty
+                    ${settings.hourlyRate}/hr · {settings.warrantyDays}-Day Warranty
                   </div>
                 </div>
               </aside>
@@ -510,7 +510,7 @@ export function MacosCupertinoHome({
               <div className="text-ink-secondary tabular-nums">
                 <strong className="text-ink">{estimate.selectedServices.length}</strong> selected ·
                 Estimated labor <strong className="text-ink">{estimate.estimatedLaborLabel}</strong>{' '}
-                · $0 Seattle travel fee
+                · {settings.warrantyDays}-day warranty
               </div>
               <a
                 href="/book"
@@ -549,7 +549,7 @@ export function MacosCupertinoHome({
                   {settings.studioHeadline}
                 </h2>
                 <p className="text-xs text-white/85 tabular-nums">
-                  $0 Travel Fee · ${settings.hourlyRate}/hr Labor · {settings.warrantyDays}-Day
+                  ${settings.hourlyRate}/hr Labor · {settings.warrantyDays}-Day
                   Warranty
                 </p>
               </div>

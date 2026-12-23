@@ -1,7 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import type { CodeSnippetRecord } from '../data/scooterData';
-import { isBlockedSnippetAttr, isSafeSnippetUrl } from '../utils/codeSnippets';
+import {
+  hasAdSenseSlotWidth,
+  isAdSensePushScript,
+  isBlockedSnippetAttr,
+  isSafeSnippetUrl,
+} from '../utils/codeSnippets';
+
+declare global {
+  interface Window {
+    adsbygoogle?: unknown[];
+  }
+}
 
 interface CodeSnippetMountProps {
   snippet: CodeSnippetRecord;
@@ -102,6 +113,9 @@ export function CodeSnippetMount({
     let externalScriptCount = 0;
     let externalScriptsLoaded = 0;
     let externalScriptsFailed = 0;
+    let pendingAdSensePushCount = 0;
+    let adResizeObserver: ResizeObserver | null = null;
+    let adRafId: number | null = null;
 
     for (const node of parsedNodes) {
       if (node.nodeType === Node.ELEMENT_NODE) {
@@ -140,6 +154,10 @@ export function CodeSnippetMount({
           if (!validScript) continue;
 
           if (el.textContent && !scriptEl.src) {
+            if (isAdSensePushScript(el.textContent)) {
+              pendingAdSensePushCount += 1;
+              continue;
+            }
             scriptEl.textContent = el.textContent;
           }
 
@@ -182,12 +200,69 @@ export function CodeSnippetMount({
       }
     }
 
+    const flushAdSenseSlots = () => {
+      if (cancelled || pendingAdSensePushCount <= 0) return;
+      const slots = Array.from(container.querySelectorAll<HTMLElement>('ins.adsbygoogle'));
+      if (slots.length === 0) return;
+
+      const containerWidth = container.getBoundingClientRect().width;
+      let waitingForWidth = false;
+
+      for (const slot of slots) {
+        if (pendingAdSensePushCount <= 0) break;
+        const rect = slot.getBoundingClientRect();
+        const computed = window.getComputedStyle(slot);
+        const ready = hasAdSenseSlotWidth({
+          slotWidth: rect.width,
+          containerWidth,
+          display: computed.display,
+          isConnected: slot.isConnected,
+          hasStatus: slot.hasAttribute('data-adsbygoogle-status'),
+        });
+
+        if (!ready) {
+          if (!slot.hasAttribute('data-adsbygoogle-status') && computed.display !== 'none') {
+            waitingForWidth = true;
+          }
+          continue;
+        }
+
+        pendingAdSensePushCount -= 1;
+        try {
+          (window.adsbygoogle = window.adsbygoogle || []).push({});
+        } catch {
+          // Ignore transient AdSense sizing errors on unmount or collapsed containers
+        }
+      }
+
+      if (waitingForWidth && !adResizeObserver && typeof ResizeObserver !== 'undefined') {
+        adResizeObserver = new ResizeObserver(() => {
+          flushAdSenseSlots();
+        });
+        adResizeObserver.observe(container);
+      } else if (!waitingForWidth && adResizeObserver) {
+        adResizeObserver.disconnect();
+        adResizeObserver = null;
+      }
+    };
+
+    if (pendingAdSensePushCount > 0) {
+      adRafId = window.requestAnimationFrame(() => {
+        adRafId = null;
+        flushAdSenseSlots();
+      });
+    }
+
     if (externalScriptCount === 0) {
       setStatus('ready');
     }
 
     return () => {
       cancelled = true;
+      if (adRafId !== null) {
+        window.cancelAnimationFrame(adRafId);
+      }
+      adResizeObserver?.disconnect();
       containerObserver.disconnect();
       bodyObserver?.disconnect();
       for (const widget of dockedBodyWidgets) {

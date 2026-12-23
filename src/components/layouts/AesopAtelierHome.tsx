@@ -274,8 +274,8 @@ export function AesopAtelierHome({
                 </div>
                 <p className="text-xs text-ink-muted tabular-nums">
                   {estimate.selectedServices.length} restoration{' '}
-                  {estimate.selectedServices.length === 1 ? 'entry' : 'entries'} selected · $0
-                  Seattle travel
+                  {estimate.selectedServices.length === 1 ? 'entry' : 'entries'} selected ·{' '}
+                  {settings.warrantyDays}-day warranty
                 </p>
               </div>
               <p className="text-xs text-ink-secondary leading-relaxed">

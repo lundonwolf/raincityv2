@@ -298,14 +298,33 @@ const SSR_HEAD_END = '<!-- rcs-ssr-head-end -->';
 
 export function injectHeadHtmlIntoTemplate(html: string, rawHeadFragments: string[]): string {
   const seen = new Set<string>();
+  const seenScriptSrcs = new Set<string>();
   const safeFragments: string[] = [];
+
   for (const fragment of rawHeadFragments) {
     const clean = sanitizeHeadHtmlForSsr(fragment);
     if (!clean) continue;
-    const dedupeKey = clean.replace(/\s+/g, ' ');
+
+    // Strip duplicate adsbygoogle.js loader <script> tags across separate head fragments
+    const dedupedFragment = clean
+      .replace(
+        /<script\b[^>]*\bsrc\s*=\s*(['"])([^'"]*pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^'"]*)\1[^>]*>\s*<\/script>/gi,
+        (match, _quote: string, src: string) => {
+          const normalizedSrc = src.trim().toLowerCase();
+          if (seenScriptSrcs.has(normalizedSrc)) {
+            return '';
+          }
+          seenScriptSrcs.add(normalizedSrc);
+          return match;
+        },
+      )
+      .trim();
+
+    if (!dedupedFragment) continue;
+    const dedupeKey = dedupedFragment.replace(/\s+/g, ' ');
     if (seen.has(dedupeKey)) continue;
     seen.add(dedupeKey);
-    safeFragments.push(clean);
+    safeFragments.push(dedupedFragment);
   }
 
   // Strip any previously injected block to keep injection idempotent

@@ -572,8 +572,8 @@ export function BlogSection({
                 Dealing with this issue on your scooter?
               </h2>
               <p className="text-sm text-ink-secondary max-w-xl">
-                {settings.businessName} comes to your doorstep across Seattle with zero travel fees
-                and a {settings.warrantyDays}-day workmanship warranty.
+                {settings.businessName} comes to your doorstep across Seattle with a{' '}
+                {settings.warrantyDays}-day workmanship warranty.
               </p>
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">

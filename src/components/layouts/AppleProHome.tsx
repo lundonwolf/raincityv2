@@ -206,7 +206,7 @@ export function AppleProHome({
               <Disc className="w-5 h-5 text-accent-soft" aria-hidden="true" />
               <div className="space-y-1 tabular-nums">
                 <div className="text-3xl font-semibold text-ink">$0</div>
-                <div className="text-xs text-ink-muted">Seattle Doorstep Travel</div>
+                <div className="text-xs text-ink-muted">Upfront Booking Deposit</div>
               </div>
             </div>
             <div className="rounded-[24px] bg-surface-card border border-line p-6 flex flex-col justify-between">

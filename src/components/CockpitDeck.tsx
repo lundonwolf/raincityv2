@@ -272,10 +272,10 @@ export function CockpitDeck({
           </div>
           <div className="px-3 space-y-1">
             <span className="font-mono text-[10px] tracking-[0.08em] text-ink-muted block">
-              Travel Fee
+              Labor Rate
             </span>
             <span className="font-sans font-semibold text-sm sm:text-base text-eco tabular-nums block">
-              $0
+              ${settings.hourlyRate}/hr
             </span>
           </div>
           <div className="pl-3 space-y-1">

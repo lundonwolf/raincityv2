@@ -19,10 +19,6 @@ import { BLOG_COVER_PRESET_SRC, resolveBlogCoverImage } from '../utils/blogCover
 import { filterBlogPosts, formatBlogDate, type BlogPostRecord } from '../utils/blogUtils';
 import { getEnabledSnippetsForPlacement } from '../utils/codeSnippets';
 import {
-  formatDesignPresetShortLabel,
-  type DesignPresetRecord,
-} from '../utils/designPresets';
-import {
   getErrorCodeBrandStats,
   getErrorCodeVerificationStatus,
   type ErrorCodeRecord,
@@ -41,9 +37,6 @@ interface ReframeSpatialHomeProps {
   blogPosts?: BlogPostRecord[];
   errorCodes?: ErrorCodeRecord[];
   selectedServiceIds: string[];
-  availablePresets: readonly DesignPresetRecord[];
-  activePresetId: string;
-  onSelectPresetPreview?: (preset: DesignPresetRecord) => void;
   onInspectService?: (serviceId: string) => void;
   onToggleService: (serviceId: string) => void;
   onNavigate: (route: AppRoute) => void;
@@ -98,9 +91,6 @@ export function ReframeSpatialHome({
   blogPosts = [],
   errorCodes = [],
   selectedServiceIds,
-  availablePresets,
-  activePresetId,
-  onSelectPresetPreview,
   onInspectService,
   onToggleService,
   onNavigate,
@@ -531,7 +521,7 @@ export function ReframeSpatialHome({
         </div>
 
         <div className="font-mono text-[10px] tracking-[0.12em] text-[#6B665E] whitespace-nowrap shrink-0">
-          {viewMode === 'spatial' ? 'DRAG · ARROWS · TAP' : `$0 TRAVEL · $${settings.hourlyRate}/HR`}
+          {viewMode === 'spatial' ? 'DRAG · ARROWS · TAP' : `$${settings.hourlyRate}/HR · ${settings.warrantyDays}D WARRANTY`}
         </div>
       </div>
     </section>
@@ -570,7 +560,7 @@ export function ReframeSpatialHome({
           How we help.
         </h2>
         <p className="text-xs sm:text-sm font-medium text-[#0F0F0E]/85 leading-relaxed">
-          $30 inspection, $65 tune-ups, $45 electrical fault isolation, and $0 dispatch or travel fees.
+          $30 inspection, $65 tune-ups, $45 electrical fault isolation, and ${settings.hourlyRate}/hr general labor.
         </p>
       </div>
       <a
@@ -584,13 +574,13 @@ export function ReframeSpatialHome({
     </article>
   );
 
-  // Tile 4: Large Editorial Italic Serif Principle Tile ("Zero travel fees.")
+  // Tile 4: Large Editorial Italic Serif Principle Tile
   const serifPrincipleTile = (
     <article className="rounded-[12px] bg-[#141413] border border-[rgba(235,232,225,0.09)] p-6 flex flex-col justify-between h-full">
       <div className="font-mono text-[11px] tracking-[0.1em] text-[#8E8A82]">SEATTLE DISPATCH</div>
       <div className="my-5">
         <p className="font-reframe-serif italic text-3xl sm:text-[38px] leading-[1.1] text-[#EBE8E1]">
-          Zero travel fees.
+          At your doorstep.
         </p>
         <p className="text-xs text-[#A5A097] mt-2.5 leading-relaxed">
           {settings.hoursShort}. No upfront payment online—scope and parts compatibility confirmed first.
@@ -1036,33 +1026,6 @@ export function ReframeSpatialHome({
               </span>
             ) : (
               <span>Editorial Grid · Switch to Spatial Canvas above to pan &amp; fly</span>
-            )}
-
-            {onSelectPresetPreview && availablePresets.length > 1 && (
-              <div
-                role="group"
-                aria-label="Switch saved theme and layout preset"
-                className="inline-flex flex-wrap items-center gap-1 p-0.5 rounded-[7px] bg-[#161615] border border-[rgba(235,232,225,0.1)]"
-              >
-                {availablePresets.slice(0, 36).map((preset, idx) => {
-                  const isCurrent = activePresetId === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      aria-pressed={isCurrent}
-                      onClick={() => onSelectPresetPreview(preset)}
-                      className={`px-2 py-1 rounded-[5px] text-[10px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                        isCurrent
-                          ? 'bg-[#ECE9E2] text-[#111110] font-semibold'
-                          : 'text-[#8E8A82] hover:text-[#EBE8E1]'
-                      }`}
-                    >
-                      {formatDesignPresetShortLabel(preset, idx)}
-                    </button>
-                  );
-                })}
-              </div>
             )}
           </div>
 

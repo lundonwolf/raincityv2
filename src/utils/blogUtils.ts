@@ -1331,7 +1331,7 @@ Click any photo below to open the full-screen workbench viewer:
 :::
 
 :::tip Rider Takeaway
-Completed on-site in **55 minutes** with zero travel fee — the rider commuted to work the very next morning. Check your tubeless tire PSI every 2 weeks to prevent bead unseating on potholes.
+Completed on-site in **55 minutes** — the rider commuted to work the very next morning. Check your tubeless tire PSI every 2 weeks to prevent bead unseating on potholes.
 :::`,
     scooterModels: ['Apollo City', 'Apollo City Pro', 'Apollo Phantom'],
     errorCodes: [],

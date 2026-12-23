@@ -232,7 +232,7 @@ export const LAYOUT_ARCHITECTURE_META: readonly {
     shortLabel: 'Airbnb Reserve',
     surfaceModeLabel: 'Gallery & Reserve Card',
     description:
-      'Hospitality-grade service listing showcase paired with an interactive sticky Doorstep Reservation calculator card for picking operating days, arrival windows, and zero-travel repairs.',
+      'Hospitality-grade service listing showcase paired with an interactive sticky Doorstep Reservation calculator card for picking operating days, arrival windows, and mobile repairs.',
   },
 ] as const;
 
@@ -969,7 +969,7 @@ export const BUILT_IN_DESIGN_PRESETS: readonly DesignPresetRecord[] = [
     name: 'Airbnb Doorstep Reserve',
     shortLabel: 'Airbnb Reserve',
     subtitle:
-      'Clean #F7F7F7 service showcase paired with an interactive sticky Doorstep Reservation widget for selecting operating days, arrival windows, $0 travel fees, and #D90B3E Rausch CTAs.',
+      'Clean #F7F7F7 service showcase paired with an interactive sticky Doorstep Reservation widget for selecting operating days, arrival windows, and #D90B3E Rausch CTAs.',
     badge: '23 · Airbnb',
     builtIn: true,
     layoutArchitecture: 'airbnb-concierge',

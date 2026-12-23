@@ -178,8 +178,8 @@ export function NotionWikiHome({
                 <span className="text-ink font-medium">Greater Seattle Doorstep Van</span>
               </div>
               <div className="flex items-baseline justify-between sm:justify-start gap-4">
-                <span className="w-36 text-xs text-ink-muted shrink-0">Travel Fee</span>
-                <span className="text-ink font-medium tabular-nums">$0 Mobile Dispatch</span>
+                <span className="w-36 text-xs text-ink-muted shrink-0">Booking Deposit</span>
+                <span className="text-ink font-medium tabular-nums">$0 Due Online</span>
               </div>
               <div className="flex items-baseline justify-between sm:justify-start gap-4">
                 <span className="w-36 text-xs text-ink-muted shrink-0">Hourly Rate</span>
@@ -393,7 +393,7 @@ export function NotionWikiHome({
                   <tfoot>
                     <tr className="border-t-2 border-line text-xs font-semibold text-ink">
                       <td colSpan={3} className="py-3 pr-3">
-                        Selected ({estimate.selectedServices.length}) · $0 Seattle travel fee
+                        Selected ({estimate.selectedServices.length}) · {settings.warrantyDays}-day warranty
                       </td>
                       <td className="py-3 px-3 text-right font-mono tabular-nums">
                         {formatDuration(estimate.estimatedMinutes)}

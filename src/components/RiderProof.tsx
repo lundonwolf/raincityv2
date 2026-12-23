@@ -14,7 +14,7 @@ export function RiderProof({ settings, codeSnippets, onNavigate }: RiderProofPro
   const brandCount = settings.supportedBrands.length;
   const reviewSnippets = getEnabledSnippetsForPlacement(codeSnippets, 'reviews_section');
   const metrics = [
-    { value: '$0 fees', label: 'No dispatch or travel fees' },
+    { value: '$0 upfront', label: 'No payment collected online to reserve' },
     { value: `${settings.warrantyDays} days`, label: 'Workmanship warranty on every repair and tune' },
     { value: `$${settings.hourlyRate}/hr`, label: 'Transparent hourly labor outside fixed packages' },
     { value: `${brandCount}+ brands`, label: 'Commuter, dual-motor, and mobility scooters serviced' },

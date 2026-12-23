@@ -183,7 +183,7 @@ export function VercelMonoHome({
           {/* Hero Cell */}
           <div className="p-7 sm:p-12 border-b border-line space-y-6">
             <div className="font-mono text-xs text-ink-muted tabular-nums">
-              {settings.heroEyebrow} · {settings.hoursShort} · $0 Travel Fee
+              {settings.heroEyebrow} · {settings.hoursShort}
             </div>
             <h1 className="text-[clamp(2.35rem,4.5vw,3.9rem)] font-semibold leading-[1.04] tracking-[-0.035em] text-ink max-w-3xl [text-wrap:balance]">
               {settings.heroHeadline}
@@ -220,7 +220,7 @@ export function VercelMonoHome({
           {/* 4-Cell Precision Metric Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-line font-mono tabular-nums">
             <div className="p-5">
-              <div className="text-[11px] text-ink-muted">Seattle Travel Fee</div>
+              <div className="text-[11px] text-ink-muted">Upfront Deposit</div>
               <div className="mt-1 text-2xl font-semibold text-ink">$0</div>
             </div>
             <div className="p-5">

@@ -76,7 +76,7 @@ export function FAQ({ settings, services, onNavigate }: FAQProps) {
           {/* Key At-a-Glance Reference Metrics inside a Shadowed-Inset Well */}
           <dl className="surface-inset rounded-[10px] divide-y divide-line">
             <div className="px-4 py-3.5 flex items-center justify-between gap-4">
-              <dt className="text-xs text-ink-secondary">Dispatch &amp; travel fee</dt>
+              <dt className="text-xs text-ink-secondary">Upfront booking fee</dt>
               <dd className="font-mono text-xs font-semibold text-eco tabular-nums">
                 $0
               </dd>

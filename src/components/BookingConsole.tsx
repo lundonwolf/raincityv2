@@ -641,8 +641,8 @@ export function BookingConsole({
                     </div>
                   </div>
                   <p className="text-xs text-ink-muted leading-relaxed">
-                    $0 dispatch/travel fee · Est. {confirmedBooking.estimatedDuration}. Parts and
-                    applicable tax are confirmed and approved before work begins.
+                    Est. {confirmedBooking.estimatedDuration}. Parts and applicable tax are
+                    confirmed and approved before work begins.
                   </p>
                 </div>
 
@@ -1210,7 +1210,7 @@ export function BookingConsole({
                         </div>
                       )}
                       <div className="flex items-center justify-between text-ink-muted">
-                        <span>Dispatch / Travel Fee</span>
+                        <span>Upfront Booking Fee</span>
                         <span className="tabular-nums text-eco">$0</span>
                       </div>
                       <div className="flex items-center justify-between text-ink-muted">

@@ -82,7 +82,6 @@ import {
 import {
   BUILT_IN_DESIGN_PRESETS,
   buildCustomDesignPreset,
-  formatDesignPresetShortLabel,
   writeCachedCustomDesignPresets,
   type DesignPresetRecord,
 } from '../utils/designPresets';
@@ -165,9 +164,6 @@ interface AdminConsoleProps {
   services: ScooterService[];
   settings: SiteSettings;
   activeThemeSettings?: SiteSettings;
-  availablePresets?: readonly DesignPresetRecord[];
-  activePresetId?: string | null;
-  onSelectPresetPreview?: (preset: DesignPresetRecord) => void;
   seoSettings: SeoVerificationSettings;
   codeSnippets: CodeSnippetRecord[];
   codeSnippetsFromFirestore: boolean;
@@ -191,17 +187,10 @@ type AdminTab =
 const BOOKING_STATUSES: readonly BookingStatus[] = ALL_BOOKING_STATUSES;
 const STATUS_LABELS: Record<BookingStatus, string> = BOOKING_STATUS_LABELS;
 
-function formatAdminPresetButtonLabel(preset: DesignPresetRecord, index: number): string {
-  return formatDesignPresetShortLabel(preset, index);
-}
-
 export function AdminConsole({
   services,
   settings,
   activeThemeSettings,
-  availablePresets = BUILT_IN_DESIGN_PRESETS,
-  activePresetId,
-  onSelectPresetPreview,
   seoSettings,
   codeSnippets,
   codeSnippetsFromFirestore,
@@ -1462,42 +1451,6 @@ export function AdminConsole({
   const effectiveThemeSettings = activeThemeSettings ?? settings;
   const isReframeSpatial = effectiveThemeSettings.layoutArchitecture === 'reframe-spatial';
 
-  const renderAdminPresetSwitcher = () => {
-    if (!onSelectPresetPreview || availablePresets.length === 0) return null;
-    return (
-      <div
-        data-testid="admin-preset-switcher"
-        role="group"
-        aria-label="Backend theme and layout preset switcher"
-        className="surface-inset p-1.5 rounded-[12px] flex flex-wrap items-center gap-1.5"
-      >
-        <span className="px-2 font-mono text-[10px] font-medium tracking-[0.08em] text-ink-muted whitespace-nowrap">
-          Theme Preset
-        </span>
-        {availablePresets.map((preset, idx) => {
-          const isSelected =
-            activePresetId === preset.id ||
-            (!activePresetId && effectiveThemeSettings.activeDesignPresetId === preset.id);
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => onSelectPresetPreview(preset)}
-              className={`min-h-[32px] px-3 py-1 rounded-[8px] text-xs font-medium whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                isSelected
-                  ? 'os-cta-glow font-semibold'
-                  : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              {formatAdminPresetButtonLabel(preset, idx)}
-            </button>
-          );
-        })}
-      </div>
-    );
-  };
-
   // Auth loading state
   if (!authReady) {
     return (
@@ -1564,8 +1517,6 @@ export function AdminConsole({
                 and pricing.
               </p>
             </div>
-
-            {renderAdminPresetSwitcher()}
 
             {user && !isAdmin && (
               <div
@@ -1639,7 +1590,6 @@ export function AdminConsole({
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              {renderAdminPresetSwitcher()}
               <button
                 type="button"
                 onClick={handleSignOut}

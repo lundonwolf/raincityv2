@@ -156,7 +156,7 @@ export function PolicyPages({
 
             <article className="cockpit-panel rounded-[20px] p-6 sm:p-7 space-y-3">
               <h2 className="text-lg font-semibold text-ink">
-                2. Transparent Pricing &amp; Zero Travel Fees
+                2. Transparent Pricing
               </h2>
               <p className="text-sm text-ink-secondary leading-relaxed">
                 General repair labor is billed at <strong className="text-ink">${settings.hourlyRate}/hour</strong>{' '}

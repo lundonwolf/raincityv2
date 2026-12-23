@@ -166,7 +166,7 @@ export function PolestarShowroomHome({
           <div className="grid grid-cols-2 lg:grid-cols-4 border-y border-line py-6 gap-y-6 gap-x-8">
             <div className="space-y-1">
               <div className="font-mono text-[11px] text-ink-muted">01 · Mobile Dispatch</div>
-              <div className="text-xl sm:text-2xl font-semibold text-ink tabular-nums">$0 Travel</div>
+              <div className="text-xl sm:text-2xl font-semibold text-ink tabular-nums">At Your Curb</div>
               <div className="text-xs text-ink-secondary">Greater Seattle curb-side van</div>
             </div>
             <div className="space-y-1">

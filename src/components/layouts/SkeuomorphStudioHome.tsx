@@ -144,7 +144,7 @@ export function SkeuomorphStudioHome({
               <div className="lg:col-span-7 flex flex-col justify-between space-y-6">
                 <div className="space-y-3">
                   <div className="text-xs font-semibold text-[#6E4A26]">
-                    {settings.heroEyebrow} · Greater Seattle · $0 Travel Fee
+                    {settings.heroEyebrow} · Greater Seattle
                   </div>
                   <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#231A12] leading-[1.1] [text-wrap:balance]">
                     {settings.heroHeadline}
@@ -157,8 +157,8 @@ export function SkeuomorphStudioHome({
                 {/* Engraved Brushed-Brass Specification Plate */}
                 <div className="rounded-xl bg-gradient-to-b from-[#EFE0BA] via-[#DEC68E] to-[#C8AA6B] border border-[#8E6D31] p-4 shadow-[inset_0_1px_0_rgba(255,250,235,0.85),0_3px_8px_rgba(44,28,12,0.16)] grid grid-cols-3 gap-4">
                   <div>
-                    <div className="text-[11px] font-medium text-[#5A4219]">Doorstep Travel</div>
-                    <div className="text-lg font-bold text-[#231908] tabular-nums">$0 Fee</div>
+                    <div className="text-[11px] font-medium text-[#5A4219]">Upfront Deposit</div>
+                    <div className="text-lg font-bold text-[#231908] tabular-nums">$0 Due</div>
                   </div>
                   <div className="border-x border-[#9E7D3F]/45 px-3">
                     <div className="text-[11px] font-medium text-[#5A4219]">Bench Rate</div>
@@ -417,7 +417,7 @@ export function SkeuomorphStudioHome({
 
               <div className="border-t border-[#C9B57C] pt-3 space-y-1.5 text-xs text-[#57472E]">
                 <div className="flex items-center justify-between">
-                  <span>Seattle Mobile Van Travel</span>
+                  <span>Upfront Booking Fee</span>
                   <span className="font-mono font-semibold text-[#231A12] tabular-nums">
                     $0.00
                   </span>

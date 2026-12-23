@@ -130,7 +130,7 @@ export function NintendoSwitchHome({
             <span aria-hidden="true">·</span>
             <span>Greater Seattle</span>
             <span aria-hidden="true">·</span>
-            <span>$0 Mobile Travel</span>
+            <span>${settings.hourlyRate}/hr Labor</span>
           </div>
 
           <div className="flex items-center gap-2 font-mono tabular-nums">
@@ -391,7 +391,7 @@ export function NintendoSwitchHome({
               <strong className="font-mono text-ink tabular-nums">
                 {estimate.estimatedLaborLabel}
               </strong>{' '}
-              · Est. {formatDuration(estimate.estimatedMinutes)} · $0 Seattle travel
+              · Est. {formatDuration(estimate.estimatedMinutes)}
             </div>
 
             <div className="flex flex-wrap items-center gap-3">

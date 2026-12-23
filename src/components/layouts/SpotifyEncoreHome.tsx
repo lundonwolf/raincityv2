@@ -191,7 +191,7 @@ export function SpotifyEncoreHome({
                   </span>{' '}
                   P-Settings
                 </div>
-                <div>Greater Seattle · $0 Doorstep Travel</div>
+                <div>Greater Seattle · Mobile Repair</div>
               </div>
               <a
                 href="/blog"
@@ -225,7 +225,7 @@ export function SpotifyEncoreHome({
 
                 <div className="space-y-2.5 min-w-0">
                   <div className="text-xs font-semibold text-ink-secondary">
-                    {settings.heroEyebrow} · Greater Seattle · $0 Travel Fee
+                    {settings.heroEyebrow} · Greater Seattle
                   </div>
                   <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-ink leading-[1.05] [text-wrap:balance]">
                     {settings.heroHeadline}
@@ -415,7 +415,7 @@ export function SpotifyEncoreHome({
             <div className="text-right">
               <div className="text-xs text-ink-muted tabular-nums">
                 {estimate.selectedServices.length} queued · Est.{' '}
-                {formatDuration(estimate.estimatedMinutes)} · $0 travel
+                {formatDuration(estimate.estimatedMinutes)}
               </div>
               <div className="text-base font-extrabold text-ink font-mono tabular-nums">
                 {estimate.estimatedLaborLabel}

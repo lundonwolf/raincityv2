@@ -108,7 +108,7 @@ export function SwissPosterHome({
               </div>
               <div className="space-y-3 font-mono text-xs tabular-nums">
                 <div className="border-t border-line pt-2 flex justify-between">
-                  <span className="text-ink-muted">01 Dispatch</span>
+                  <span className="text-ink-muted">01 Deposit</span>
                   <span className="font-semibold text-ink">$0.00</span>
                 </div>
                 <div className="border-t border-line pt-2 flex justify-between">

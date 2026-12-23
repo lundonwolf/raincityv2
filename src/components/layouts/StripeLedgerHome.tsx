@@ -143,7 +143,7 @@ export function StripeLedgerHome({
               <div className="grid grid-cols-3 gap-4 pt-5 border-t border-line tabular-nums">
                 <div>
                   <div className="font-mono text-xl sm:text-2xl font-bold text-ink">$0</div>
-                  <div className="text-xs text-ink-muted mt-0.5">Seattle Travel &amp; Deposit</div>
+                  <div className="text-xs text-ink-muted mt-0.5">Upfront Deposit</div>
                 </div>
                 <div>
                   <div className="font-mono text-xl sm:text-2xl font-bold text-ink">
@@ -203,7 +203,7 @@ export function StripeLedgerHome({
 
               <div className="rounded-[12px] bg-surface-inset border border-line p-4 space-y-2.5 text-xs tabular-nums">
                 <div className="flex items-center justify-between">
-                  <span className="text-ink-secondary">Seattle Mobile Van Dispatch</span>
+                  <span className="text-ink-secondary">Upfront Booking Deposit</span>
                   <span className="font-mono font-semibold text-eco">$0.00</span>
                 </div>
 

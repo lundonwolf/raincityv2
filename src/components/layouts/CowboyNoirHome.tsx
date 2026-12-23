@@ -174,7 +174,7 @@ export function CowboyNoirHome({
             <div className="rounded-[12px] border border-line bg-surface-card p-4 sm:p-5">
               <div className="font-mono text-[11px] text-ink-muted">Mobile Van Dispatch</div>
               <div className="text-xl sm:text-2xl font-semibold text-accent-soft tabular-nums mt-1">
-                $0 Travel Fee
+                Doorstep Service
               </div>
               <div className="text-xs text-ink-secondary mt-0.5">Home, office, or trailhead</div>
             </div>
@@ -334,7 +334,7 @@ export function CowboyNoirHome({
 
               <div className="border-t border-line pt-4 space-y-1.5 font-mono text-xs tabular-nums">
                 <div className="flex items-center justify-between text-ink-muted">
-                  <span>Seattle Mobile Travel</span>
+                  <span>Upfront Booking Fee</span>
                   <span className="text-eco">$0</span>
                 </div>
                 <div className="flex items-center justify-between text-sm font-semibold text-ink">

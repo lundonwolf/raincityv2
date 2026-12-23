@@ -181,7 +181,7 @@ export function BraunSpecHome({
                 {/* Schematic Key Metrics Row */}
                 <div className="grid grid-cols-3 border border-line rounded-[4px] divide-x divide-line bg-surface-raised font-mono tabular-nums">
                   <div className="p-3">
-                    <div className="text-[11px] text-ink-muted">Travel Fee</div>
+                    <div className="text-[11px] text-ink-muted">Booking Deposit</div>
                     <div className="text-sm sm:text-base font-semibold text-eco mt-0.5">$0.00</div>
                   </div>
                   <div className="p-3">
@@ -344,7 +344,7 @@ export function BraunSpecHome({
             <div className="font-mono text-xs text-ink-secondary tabular-nums">
               Selected Operations:{' '}
               <strong className="text-ink">{estimate.selectedServices.length}</strong> · Estimated
-              Total: <strong className="text-ink">{estimate.estimatedLaborLabel}</strong> · Travel:{' '}
+              Total: <strong className="text-ink">{estimate.estimatedLaborLabel}</strong> · Deposit:{' '}
               <strong className="text-eco">$0</strong>
             </div>
             <div className="flex items-center gap-2.5">

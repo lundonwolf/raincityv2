@@ -843,7 +843,7 @@ export function AdminSiteEditor({
             </div>
             <div className="space-y-1">
               <label htmlFor="set-dispatch" className="text-xs font-semibold">
-                Dispatch / Travel Policy Note
+                Pricing / Policy Note
               </label>
               <input
                 id="set-dispatch"
@@ -865,7 +865,7 @@ export function AdminSiteEditor({
                 type="text"
                 value={draft.announcement}
                 onChange={(e) => setDraft({ ...draft, announcement: e.target.value })}
-                placeholder="e.g. Booking winter tune-ups — $0 travel fee."
+                placeholder="e.g. Booking winter tune-ups across Seattle."
                 className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
               />
             </div>

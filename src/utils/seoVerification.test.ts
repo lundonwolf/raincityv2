@@ -130,6 +130,15 @@ test('injectHeadHtmlIntoTemplate injects tags before </head> idempotently and de
   // Empty fragments leave clean HTML without marker comments
   const cleared = injectHeadHtmlIntoTemplate(updated, []);
   assert.equal(cleared.includes('rcs-ssr-head-start'), false);
+
+  // Duplicate adsbygoogle.js loader scripts across fragments are deduplicated
+  const dedupedAds = injectHeadHtmlIntoTemplate(base, [
+    '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9078895917597314" crossorigin="anonymous"></script>',
+    '<meta name="google-adsense-account" content="ca-pub-9078895917597314" />',
+    '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9078895917597314"     crossorigin="anonymous"></script>',
+  ]);
+  assert.equal((dedupedAds.match(/adsbygoogle\.js/g) ?? []).length, 1);
+  assert.equal((dedupedAds.match(/google-adsense-account/g) ?? []).length, 1);
 });
 
 test('isAdminRequestPath identifies /admin routes so SSR head injection is paused', () => {

@@ -5,6 +5,7 @@ import {
   clampFiniteNumber,
   mergeSiteSettingsDocs,
   partitionSiteSettingsForFirestore,
+  stripLegacyTravelFeeText,
   trimRequiredStr,
 } from './siteSettingsStorage';
 
@@ -147,3 +148,25 @@ test('trimRequiredStr and clampFiniteNumber handle edge values safely', () => {
   assert.equal(clampFiniteNumber(999, 0, 500, 45), 500);
   assert.equal(clampFiniteNumber(Number.NaN, 0, 500, 45), 45);
 });
+
+test('stripLegacyTravelFeeText removes legacy no-travel-fee copy cleanly', () => {
+  assert.equal(stripLegacyTravelFeeText('No dispatch or travel fees.'), '');
+  assert.equal(stripLegacyTravelFeeText('There are no dispatch or travel fees.'), '');
+  assert.equal(
+    stripLegacyTravelFeeText('Parts and applicable tax are extra; no dispatch or travel fees.'),
+    'Parts and applicable tax are extra.',
+  );
+  assert.equal(
+    stripLegacyTravelFeeText('Straightforward Labor Menu · Zero Travel Charges'),
+    'Straightforward Labor Menu',
+  );
+  assert.equal(
+    stripLegacyTravelFeeText('General labor is $45/hour—with zero travel or dispatch fees.'),
+    'General labor is $45/hour.',
+  );
+  assert.equal(
+    stripLegacyTravelFeeText('Booking winter tune-ups across Seattle.'),
+    'Booking winter tune-ups across Seattle.',
+  );
+});
+

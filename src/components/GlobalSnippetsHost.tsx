@@ -25,10 +25,10 @@ interface GlobalSnippetsHostProps {
   currentRoute: AppRoute;
 }
 
-function isSameScriptAlreadyLoaded(target: HTMLElement, src: string): boolean {
+function isSameScriptAlreadyLoaded(_target: HTMLElement, src: string): boolean {
   try {
     const resolved = new URL(src, window.location.origin).href;
-    const existingScripts = Array.from(target.querySelectorAll('script[src]'));
+    const existingScripts = Array.from(document.querySelectorAll('script[src]'));
     return existingScripts.some((el) => {
       const raw = el.getAttribute('src');
       if (!raw) return false;

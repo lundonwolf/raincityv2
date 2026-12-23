@@ -125,7 +125,7 @@ export function AirbnbConciergeHome({
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-2">
               <div className="text-xs font-medium text-ink-secondary">
-                {settings.heroEyebrow} · Greater Seattle · $0 Mobile Travel Fee
+                {settings.heroEyebrow} · Greater Seattle
               </div>
               <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-tight text-ink leading-[1.1] [text-wrap:balance]">
                 {settings.heroHeadline}
@@ -215,7 +215,7 @@ export function AirbnbConciergeHome({
                 <div className="flex items-start gap-3">
                   <MapPin className="w-5 h-5 text-accent shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
-                    <div className="text-sm font-semibold text-ink">$0 Travel Fee</div>
+                    <div className="text-sm font-semibold text-ink">$0 Due Upfront</div>
                     <div className="text-xs text-ink-secondary">
                       We come to your home, office, or trailhead in Seattle.
                     </div>
@@ -412,7 +412,7 @@ export function AirbnbConciergeHome({
                 </div>
               ))}
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-ink-secondary">Seattle doorstep travel fee</span>
+                <span className="text-ink-secondary">Upfront booking fee</span>
                 <span className="text-ink font-semibold tabular-nums">$0</span>
               </div>
               <div className="border-t border-line pt-3 flex items-baseline justify-between gap-3 font-bold text-base text-ink">

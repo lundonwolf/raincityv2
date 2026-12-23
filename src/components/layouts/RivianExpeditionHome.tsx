@@ -182,8 +182,8 @@ export function RivianExpeditionHome({
 
               <div className="pt-4 border-t border-line grid grid-cols-3 gap-4 font-mono text-xs tabular-nums">
                 <div>
-                  <div className="text-ink-muted">Travel Fee</div>
-                  <div className="text-sm font-semibold text-ink mt-0.5">$0 Seattle</div>
+                  <div className="text-ink-muted">Booking Deposit</div>
+                  <div className="text-sm font-semibold text-ink mt-0.5">$0 Online</div>
                 </div>
                 <div>
                   <div className="text-ink-muted">Bench Rate</div>

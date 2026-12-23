@@ -819,7 +819,7 @@ export const TYPOGRAPHY_ELEMENT_SLOTS: readonly TypographyElementSlotMeta[] = [
     selectorBadge: 'p · body',
     description: 'Body copy, descriptions & blog articles',
     sampleText:
-      'Independent mobile electric scooter repair across Seattle. Zero travel fees, $45/hr labor, and a 30-day warranty.',
+      'Independent mobile electric scooter repair across Seattle. $45/hr labor and a 30-day warranty.',
     dropdownSample: 'The quick scooter',
   },
   {

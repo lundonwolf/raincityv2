@@ -1,27 +1,16 @@
 import type { MouseEvent } from 'react';
 import type { SiteSettings } from '../data/scooterData';
 import type { AppRoute } from '../types/routes';
-import {
-  BUILT_IN_DESIGN_PRESETS,
-  formatDesignPresetShortLabel,
-  getLayoutArchitectureMeta,
-  type DesignPresetRecord,
-} from '../utils/designPresets';
+import { getLayoutArchitectureMeta } from '../utils/designPresets';
 import { formatPhoneHref } from '../utils/phoneLinks';
 
 interface FooterProps {
   settings: SiteSettings;
-  availablePresets?: readonly DesignPresetRecord[];
-  activePresetId?: string;
-  onSelectPresetPreview?: (preset: DesignPresetRecord) => void;
   onNavigate: (route: AppRoute) => void;
 }
 
 export function Footer({
   settings,
-  availablePresets = BUILT_IN_DESIGN_PRESETS,
-  activePresetId,
-  onSelectPresetPreview,
   onNavigate,
 }: FooterProps) {
   const phoneHref = formatPhoneHref(settings.phoneDisplay);
@@ -122,43 +111,6 @@ export function Footer({
           </span>
         </div>
       </div>
-
-      {onSelectPresetPreview && availablePresets.length > 0 && (
-        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 mt-8 pt-6 border-t border-line space-y-2.5">
-          <div className="flex items-center justify-between gap-3 text-[11px] font-mono text-ink-muted">
-            <span>Theme &amp; Layout Presets ({availablePresets.length})</span>
-            <span>Active: {layoutMeta.shortLabel}</span>
-          </div>
-          <div
-            role="group"
-            aria-label="Saved theme and layout presets"
-            className="surface-inset p-1.5 rounded-[10px] flex flex-wrap items-center gap-1"
-          >
-            {availablePresets.slice(0, 36).map((preset, idx) => {
-              const isSelected =
-                activePresetId === preset.id ||
-                (!activePresetId && settings.activeDesignPresetId === preset.id);
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => onSelectPresetPreview(preset)}
-                  className={`px-2.5 py-1.5 rounded-[6px] text-[11px] font-medium whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                    isSelected
-                      ? 'os-cta-glow font-semibold'
-                      : 'text-ink-muted hover:text-ink border border-transparent'
-                  }`}
-                >
-                  <span className="truncate max-w-[170px] inline-block align-bottom">
-                    {formatDesignPresetShortLabel(preset, idx)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </footer>
   );
 }

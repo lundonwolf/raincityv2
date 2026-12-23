@@ -203,7 +203,7 @@ export function ServiceMatrix({
             </p>
           </div>
           <p className="font-mono text-xs text-ink-muted tabular-nums sm:whitespace-nowrap">
-            ${basicInspectionPrice} inspection · ${settings.hourlyRate}/hr labor · $0 travel ·{' '}
+            ${basicInspectionPrice} inspection · ${settings.hourlyRate}/hr labor ·{' '}
             {settings.warrantyDays}-day warranty
           </p>
         </div>
@@ -738,7 +738,7 @@ export function ServiceMatrix({
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 min-w-0">
                 {estimate.selectedServices.length === 0 ? (
                   <span className="text-xs text-ink-muted">
-                    No services selected yet · $0 travel fee
+                    No services selected yet · {settings.warrantyDays}-day warranty
                   </span>
                 ) : (
                   <>
@@ -754,7 +754,7 @@ export function ServiceMatrix({
                     <span className="font-mono text-xs text-ink-secondary tabular-nums">
                       {estimate.selectedServices.length}{' '}
                       {estimate.selectedServices.length === 1 ? 'service' : 'services'} ·{' '}
-                      {formatDuration(estimate.estimatedMinutes)} · $0 travel
+                      {formatDuration(estimate.estimatedMinutes)}
                       {estimate.diagnosticCredit > 0
                         ? ` · -${formatCurrency(estimate.diagnosticCredit)} diag credit`
                         : ''}

@@ -112,7 +112,7 @@ export function MonocleBroadsheetHome({
             Seattle Mobility Chronicle · Greater Seattle · {settings.hoursShort}
           </div>
           <div>
-            Doorstep Travel: $0 · Labor Tariff: ${settings.hourlyRate}/hr · Warranty:{' '}
+            Labor Tariff: ${settings.hourlyRate}/hr · Warranty:{' '}
             {settings.warrantyDays} Days
           </div>
         </div>

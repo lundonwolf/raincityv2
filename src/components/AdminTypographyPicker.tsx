@@ -233,7 +233,7 @@ export function AdminTypographyPicker({
                   className="text-xs text-ink-secondary leading-relaxed"
                   style={{ fontFamily: pCss }}
                 >
-                  Paragraph copy: $0 travel fees anywhere in Seattle with a 30-day labor warranty.
+                  Paragraph copy: Mobile electric scooter repair in Seattle with a 30-day labor warranty.
                 </div>
               </div>
             </div>

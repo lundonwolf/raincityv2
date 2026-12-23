@@ -232,7 +232,7 @@ export const DEFAULT_HOME_CARD_TITLES = [
 ];
 
 export const DEFAULT_HOME_CARD_DESCRIPTIONS = [
-  '$30 basic inspection, $65 Silver tune-up, $110 Gold service, $45 electrical diagnosis, and $45/hour general labor with $0 travel fees.',
+  '$30 basic inspection, $65 Silver tune-up, $110 Gold service, $45 electrical diagnosis, and $45/hour general labor.',
   'Pick your service package or hourly labor, choose an operating day and arrival window, and confirm online with no upfront payment.',
   'Verified customer reviews streamed live from Google Maps, plus supported electric and mobility scooter makes.',
   '30-day workmanship warranty details, customer-supplied parts guidelines, transparent service terms, and data privacy policy.',
@@ -278,7 +278,7 @@ export const MOBILITY_HOURLY_ITEMS = [
 
 export const ESTIMATE_RULES = [
   'Basic inspection is $30 and electrical diagnosis is $45 for up to 40 minutes. Other labor is $45/hour.',
-  'There are no dispatch or travel fees.',
+  'All repairs are scheduled at your preferred Seattle location during open operating days.',
   'Electrical diagnosis ($45) is credited when a repair quote includes the same troubleshooting work.',
   'Package prices cover listed labor; parts (including brake pads) and applicable tax are additional.',
   'No duplicate labor is charged for work already included in a package.',
@@ -308,14 +308,14 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   email: 'info@raincityscooter.com',
   hoursShort: 'Mon, Fri–Sun · 10:00 AM – 5:00 PM',
   hourlyRate: 45,
-  dispatchPolicyNote: 'No dispatch or travel fees.',
+  dispatchPolicyNote: 'Parts and applicable tax are additional.',
   warrantyDays: 30,
   announcement: '',
   googlePlaceId: '',
   heroEyebrow: 'Mobile Electric Scooter Repair',
   heroHeadline: 'Mobile scooter repair, engineered like an instrument.',
   heroSubcopy:
-    'Independent mobile electric scooter repair. Basic inspection is $30, tune-ups start at $65, and general labor is $45/hour—with zero travel or dispatch fees.',
+    'Independent mobile electric scooter repair. Basic inspection is $30, tune-ups start at $65, and general labor is $45/hour.',
   heroPrimaryCta: 'Book Mobile Repair',
   heroSecondaryCta: 'View Pricing Menu',
   homeCardTitles: DEFAULT_HOME_CARD_TITLES,
@@ -326,10 +326,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   heroImageUrl: '',
   heroImageAlt:
     'Matte black commuter electric scooter inside a minimalist dark concrete studio overlooking rainy Seattle twilight',
-  pricingEyebrow: 'Straightforward Labor Menu · Zero Travel Charges',
+  pricingEyebrow: 'Straightforward Labor Menu · Transparent Pricing',
   pricingHeadline: 'Know the labor. Agree the scope.',
   pricingIntro:
-    'Basic inspection is $30 and electrical diagnosis is $45 for up to 40 minutes. Other labor is $45/hour. Parts and applicable tax are extra; no dispatch or travel fees.',
+    'Basic inspection is $30 and electrical diagnosis is $45 for up to 40 minutes. Other labor is $45/hour. Parts and applicable tax are extra.',
   standupHourlyItems: STANDUP_HOURLY_ITEMS,
   mobilityHourlyItems: MOBILITY_HOURLY_ITEMS,
   estimateRules: ESTIMATE_RULES,
@@ -387,7 +387,7 @@ export const DEFAULT_CODE_SNIPPETS: CodeSnippetRecord[] = [
 
 /**
  * Official pricing catalog matching https://raincityscooter.com/pricing/
- * Labor only; parts and applicable tax are additional. Zero dispatch or travel fees.
+ * Labor only; parts and applicable tax are additional.
  */
 export const SCOOTER_SERVICES: ScooterService[] = [
   {

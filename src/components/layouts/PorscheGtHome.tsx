@@ -177,7 +177,7 @@ export function PorscheGtHome({
           <div className="lg:col-span-7 border border-line bg-surface-card p-6 sm:p-8 flex flex-col justify-between gap-7">
             <div className="space-y-4">
               <div className="text-xs font-mono text-ink-muted tabular-nums">
-                {settings.heroEyebrow} · {settings.hoursShort} · $0 Seattle Travel
+                {settings.heroEyebrow} · {settings.hoursShort}
               </div>
               <h1 className="font-display text-[clamp(2.35rem,4.4vw,3.85rem)] font-semibold leading-[1.03] tracking-tight text-ink [text-wrap:balance]">
                 {settings.heroHeadline}
@@ -402,7 +402,7 @@ export function PorscheGtHome({
             <div className="font-mono text-xs text-ink-secondary tabular-nums">
               Work Order: <strong className="text-ink">{estimate.selectedServices.length}</strong>{' '}
               operations · Est. Labor:{' '}
-              <strong className="text-ink">{estimate.estimatedLaborLabel}</strong> · $0 Travel Fee
+              <strong className="text-ink">{estimate.estimatedLaborLabel}</strong> · {settings.warrantyDays}-Day Warranty
             </div>
             <a
               href="/book"

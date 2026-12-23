@@ -60,7 +60,7 @@ export function buildBookingConfirmationBundle(
 
   const smsParts = [
     `${settings.businessName}: Hi ${booking.riderName}, your mobile repair (${booking.referenceId}) for your ${booking.scooterModel} is CONFIRMED for ${dateDisplay}, ${booking.preferredWindow} at ${booking.address}.`,
-    `Est. labor: ${booking.estimatedLaborLabel} ($0 travel fee).`,
+    `Est. labor: ${booking.estimatedLaborLabel}.`,
   ];
   if (cleanNote) {
     smsParts.push(cleanNote);

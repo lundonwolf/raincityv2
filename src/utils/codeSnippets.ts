@@ -270,3 +270,28 @@ export function getSnippetCodePreview(code: string, maxLen: number = 110): strin
   if (collapsed.length <= maxLen) return collapsed;
   return `${collapsed.slice(0, maxLen - 1)}…`;
 }
+
+export function isAdSensePushScript(code: string): boolean {
+  const trimmed = code.trim();
+  if (!trimmed) return false;
+  return /\badsbygoogle\s*(?:=\s*window\.adsbygoogle\s*\|\|\s*\[\s*\])?\s*\)\s*\.push\s*\(|\badsbygoogle\.push\s*\(/i.test(
+    trimmed,
+  );
+}
+
+export function hasAdSenseSlotWidth(metrics: {
+  slotWidth: number;
+  containerWidth: number;
+  display: string;
+  isConnected: boolean;
+  hasStatus: boolean;
+}): boolean {
+  if (!metrics.isConnected || metrics.hasStatus) return false;
+  if (metrics.display.trim().toLowerCase() === 'none') return false;
+  const effectiveWidth = Math.max(
+    Number.isFinite(metrics.slotWidth) ? metrics.slotWidth : 0,
+    Number.isFinite(metrics.containerWidth) ? metrics.containerWidth : 0,
+  );
+  return effectiveWidth > 0;
+}
+

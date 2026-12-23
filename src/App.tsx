@@ -63,11 +63,7 @@ import {
 } from './types/routes';
 import { STARTER_BLOG_POSTS, type BlogPostRecord } from './utils/blogUtils';
 import {
-  applyDesignPresetToState,
   applyLayoutArchitectureToDocument,
-  detectMatchingDesignPresetId,
-  mergeDesignPresets,
-  readCachedCustomDesignPresets,
   type DesignPresetRecord,
 } from './utils/designPresets';
 import { STARTER_ERROR_CODES, type ErrorCodeRecord } from './utils/errorCodeDb';
@@ -135,32 +131,7 @@ export default function App() {
   const [customDesignPresets, setCustomDesignPresets] = useState<DesignPresetRecord[]>(
     () => initialBootstrap.customDesignPresets,
   );
-  const [visitorPresetOverride, setVisitorPresetOverride] = useState<DesignPresetRecord | null>(
-    null,
-  );
-
-  // Reset temporary visitor preset preview whenever the live admin-configured preset/layout/palette changes
-  useEffect(() => {
-    setVisitorPresetOverride(null);
-  }, [settings.colorPalette, settings.layoutArchitecture, settings.activeDesignPresetId]);
-
-  const availableDesignPresets = useMemo(
-    () => mergeDesignPresets(customDesignPresets),
-    [customDesignPresets],
-  );
-
-  const publicSettings = useMemo<SiteSettings>(
-    () =>
-      visitorPresetOverride
-        ? applyDesignPresetToState(settings, visitorPresetOverride)
-        : settings,
-    [settings, visitorPresetOverride],
-  );
-
-  const activePublicPresetId = useMemo(
-    () => detectMatchingDesignPresetId(publicSettings, availableDesignPresets),
-    [publicSettings, availableDesignPresets],
-  );
+  const publicSettings = settings;
 
   // Listen for Google Maps Platform Demo Key quota exhaustion events at top-level app state
   useEffect(() => {
@@ -457,9 +428,6 @@ export default function App() {
               blogPosts={blogPosts}
               errorCodes={errorCodes}
               selectedServiceIds={selectedServiceIds}
-              availablePresets={availableDesignPresets}
-              activePresetId={activePublicPresetId}
-              onSelectPresetPreview={setVisitorPresetOverride}
               onInspectService={handleInspectService}
               onToggleService={handleToggleService}
               onNavigate={navigate}
@@ -852,9 +820,6 @@ export default function App() {
             services={services}
             settings={settings}
             activeThemeSettings={publicSettings}
-            availablePresets={availableDesignPresets}
-            activePresetId={activePublicPresetId}
-            onSelectPresetPreview={setVisitorPresetOverride}
             seoSettings={seoSettings}
             codeSnippets={codeSnippets}
             codeSnippetsFromFirestore={codeSnippetsFromFirestore}
@@ -875,9 +840,6 @@ export default function App() {
 
       <Footer
         settings={publicSettings}
-        availablePresets={availableDesignPresets}
-        activePresetId={activePublicPresetId}
-        onSelectPresetPreview={setVisitorPresetOverride}
         onNavigate={navigate}
       />
 

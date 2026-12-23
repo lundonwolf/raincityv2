@@ -139,7 +139,7 @@ export function buildMarkdownTable(
       '| :--- | :---: | :--- | ---: |',
       '| 10×2.75" Tubeless Tire | 1 | Self-healing tread | $45 |',
       '| Mobile Tire Swap Labor | 1 | On-site Seattle | $65 |',
-      '| **Total** | — | **Zero travel fee** | **$110** |',
+      '| **Total** | — | **On-site labor** | **$110** |',
     ].join('\n');
   }
 

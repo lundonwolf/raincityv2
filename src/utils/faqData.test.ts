@@ -12,7 +12,7 @@ test('buildHomepageFaqItems covers repair times, pricing, and warranty with live
     ...DEFAULT_SITE_SETTINGS,
     hourlyRate: 55,
     warrantyDays: 45,
-    dispatchPolicyNote: 'Zero Seattle travel fees.',
+    dispatchPolicyNote: 'Parts and applicable tax are additional.',
     operatingDays: ['Monday', 'Saturday'] as typeof DEFAULT_SITE_SETTINGS.operatingDays,
     bookingTimeSlots: ['9:00 AM – 11:00 AM', '1:00 PM – 3:00 PM'],
   };

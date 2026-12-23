@@ -6,6 +6,8 @@ import {
   generateSnippetId,
   getEnabledSnippetsForPlacement,
   getSnippetCodePreview,
+  hasAdSenseSlotWidth,
+  isAdSensePushScript,
   isBlockedSnippetAttr,
   isSafeSnippetUrl,
   isValidSnippetPlacement,
@@ -173,4 +175,65 @@ test('isBlockedSnippetAttr blocks inline event handlers, srcdoc, and unsafe URL 
   assert.equal(isBlockedSnippetAttr('href', 'https://raincityscooter.com/pricing'), false);
   assert.equal(isBlockedSnippetAttr('src', 'https://cdn.trustindex.io/loader.js'), false);
 });
+
+test('isAdSensePushScript and hasAdSenseSlotWidth guard against availableWidth=0 TagErrors', () => {
+  assert.equal(
+    isAdSensePushScript('(adsbygoogle = window.adsbygoogle || []).push({});'),
+    true,
+  );
+  assert.equal(isAdSensePushScript('window.adsbygoogle.push({});'), true);
+  assert.equal(isAdSensePushScript('console.log("hello");'), false);
+
+  assert.equal(
+    hasAdSenseSlotWidth({
+      slotWidth: 0,
+      containerWidth: 0,
+      display: 'block',
+      isConnected: true,
+      hasStatus: false,
+    }),
+    false,
+  );
+  assert.equal(
+    hasAdSenseSlotWidth({
+      slotWidth: 1136,
+      containerWidth: 1136,
+      display: 'none',
+      isConnected: true,
+      hasStatus: false,
+    }),
+    false,
+  );
+  assert.equal(
+    hasAdSenseSlotWidth({
+      slotWidth: 1136,
+      containerWidth: 1136,
+      display: 'block',
+      isConnected: false,
+      hasStatus: false,
+    }),
+    false,
+  );
+  assert.equal(
+    hasAdSenseSlotWidth({
+      slotWidth: 1136,
+      containerWidth: 1136,
+      display: 'block',
+      isConnected: true,
+      hasStatus: true,
+    }),
+    false,
+  );
+  assert.equal(
+    hasAdSenseSlotWidth({
+      slotWidth: 1136,
+      containerWidth: 1136,
+      display: 'block',
+      isConnected: true,
+      hasStatus: false,
+    }),
+    true,
+  );
+});
+
 

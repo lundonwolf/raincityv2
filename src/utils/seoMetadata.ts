@@ -145,7 +145,7 @@ export function getRouteSeoMetadata(
       return {
         route,
         title: `Pricing & Repair Menu — ${brand}`,
-        description: `Transparent mobile electric scooter repair pricing: $30 inspection, $65 Silver tune-up, $110 Gold service, $45 electrical diagnosis, and $${rate}/hr labor with $0 travel fees.`,
+        description: `Transparent mobile electric scooter repair pricing: $30 inspection, $65 Silver tune-up, $110 Gold service, $45 electrical diagnosis, and $${rate}/hr labor.`,
         canonicalPath: '/pricing',
         robots: 'index, follow',
         ogType: 'website',
@@ -165,7 +165,7 @@ export function getRouteSeoMetadata(
       return {
         route,
         title: `Book Mobile Scooter Repair — ${brand}`,
-        description: `Schedule on-site mobile electric scooter or mobility scooter repair online with ${brand}. No dispatch fees and no upfront payment required.`,
+        description: `Schedule on-site mobile electric scooter or mobility scooter repair online with ${brand}. No upfront payment required.`,
         canonicalPath: '/book',
         robots: 'index, follow',
         ogType: 'website',
@@ -226,7 +226,7 @@ export function getRouteSeoMetadata(
       return {
         route: '/',
         title: `${brand} — Seattle Mobile Electric Scooter Repair`,
-        description: `Independent mobile electric scooter diagnostics, tire, brake, electrical, and mobility scooter repair in Seattle. $0 travel fees, $${rate}/hr labor, ${warrantyDays}-day warranty.`,
+        description: `Independent mobile electric scooter diagnostics, tire, brake, electrical, and mobility scooter repair in Seattle. $${rate}/hr labor, ${warrantyDays}-day warranty.`,
         canonicalPath: '/',
         robots: 'index, follow',
         ogType: 'website',

@@ -183,7 +183,7 @@ export function IosLiquidGlassHome({
           <div className="flex items-center gap-2 text-xs text-ink-secondary">
             <span className="font-semibold text-ink">Greater Seattle Mobile Repair</span>
             <span aria-hidden="true">·</span>
-            <span>$0 Doorstep Travel Fee</span>
+            <span>${settings.hourlyRate}/hr Labor</span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">{settings.warrantyDays}-Day Warranty</span>
           </div>
@@ -268,7 +268,7 @@ export function IosLiquidGlassHome({
                       {estimate.estimatedLaborLabel}
                       <span className="text-ink-muted font-normal">
                         {' '}
-                        · Est. {formatDuration(estimate.estimatedMinutes)} · $0 travel
+                        · Est. {formatDuration(estimate.estimatedMinutes)}
                       </span>
                     </div>
                   </div>

@@ -197,7 +197,7 @@ export function LinearOsHome({
               </div>
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-ink-muted tabular-nums">
-                <span className="text-eco">$0 Travel Fee</span>
+                <span className="text-eco">Mobile Repair</span>
                 <span aria-hidden="true">·</span>
                 <span>${settings.hourlyRate}/hr Labor</span>
                 <span aria-hidden="true">·</span>
