@@ -48,6 +48,7 @@ interface AdminCalendarPanelProps {
   onEditBooking: (booking: BookingRecord) => void;
   onOpenConfirm: (booking: BookingRecord) => void;
   onOpenMessages: (booking: BookingRecord) => void;
+  onAddBookingForDate?: (dateKey: string) => void;
   onDeleteBooking: (bookingId: string) => Promise<void>;
 }
 
@@ -100,6 +101,7 @@ export function AdminCalendarPanel({
   onEditBooking,
   onOpenConfirm,
   onOpenMessages,
+  onAddBookingForDate,
   onDeleteBooking,
 }: AdminCalendarPanelProps) {
   const todayKey = useMemo(() => getTodayPacificDateKey(), []);
@@ -442,10 +444,23 @@ export function AdminCalendarPanel({
                   {formatBookingDate(selectedDateKey)}
                 </h3>
               </div>
-              <span className="font-mono text-xs text-ink-muted tabular-nums">
-                {selectedDayBookings.length}{' '}
-                {selectedDayBookings.length === 1 ? 'BOOKING' : 'BOOKINGS'}
-              </span>
+              <div className="flex flex-col items-end gap-2 shrink-0">
+                <span className="font-mono text-xs text-ink-muted tabular-nums">
+                  {selectedDayBookings.length}{' '}
+                  {selectedDayBookings.length === 1 ? 'BOOKING' : 'BOOKINGS'}
+                </span>
+                {onAddBookingForDate && (
+                  <button
+                    type="button"
+                    data-testid="calendar-add-booking-button"
+                    onClick={() => onAddBookingForDate(selectedDateKey)}
+                    className="min-h-[34px] px-3 py-1 rounded-[8px] os-cta-glow text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                    Add Booking
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* 1-Click Blackout & Availability Controls */}

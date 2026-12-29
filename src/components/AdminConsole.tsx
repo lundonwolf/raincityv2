@@ -52,6 +52,7 @@ import {
 } from '../lib/googleTasksAuth';
 import {
   checkIsAdminDocument,
+  createAdminBooking,
   deleteAdminBooking,
   deleteAdminBookingsBulk,
   deleteAdminCustomer,
@@ -151,6 +152,7 @@ import { AdminBlogPanel } from './AdminBlogPanel';
 import { AdminCalendarPanel } from './AdminCalendarPanel';
 import { AdminCodeSnippetsPanel } from './AdminCodeSnippetsPanel';
 import { AdminImportPanel } from './AdminImportPanel';
+import { AdminNewBookingModal } from './AdminNewBookingModal';
 import { AdminSiteEditor, type SiteEditorSection } from './AdminSiteEditor';
 import { AdminTasksPanel } from './AdminTasksPanel';
 import { BookingConfirmationModal } from './BookingConfirmationModal';
@@ -159,6 +161,7 @@ import { ConfirmBookingEmailDialog } from './ConfirmBookingEmailDialog';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { RescheduleReminderEmailDialog } from './RescheduleReminderEmailDialog';
 import { getBookingMessageKindLabel } from '../utils/bookingMessageHelpers';
+import type { ManualBookingPayload } from '../utils/manualBooking';
 
 interface AdminConsoleProps {
   services: ScooterService[];
@@ -248,6 +251,8 @@ export function AdminConsole({
   const [confirmBulkDeleteBookings, setConfirmBulkDeleteBookings] = useState(false);
   const [bulkDeletingBookings, setBulkDeletingBookings] = useState(false);
   const [savingBooking, setSavingBooking] = useState(false);
+  const [newBookingModalOpen, setNewBookingModalOpen] = useState(false);
+  const [newBookingDefaultDate, setNewBookingDefaultDate] = useState<string | undefined>(undefined);
 
   // Customers CRM editor & deletion state
   const [customerSearch, setCustomerSearch] = useState('');
@@ -515,6 +520,59 @@ export function AdminConsole({
         c.scooterModel.toLowerCase().includes(q),
     );
   }, [bookings, customers, customerSearch]);
+
+  const allCustomersForPrefill = useMemo<AggregatedCustomer[]>(
+    () => deriveCustomersFromBookings(bookings, customers),
+    [bookings, customers],
+  );
+
+  const openNewBookingModal = (defaultDateKey?: string) => {
+    setNewBookingDefaultDate(defaultDateKey);
+    setNewBookingModalOpen(true);
+  };
+
+  const handleCreateManualBooking = async (
+    payload: ManualBookingPayload,
+    options: { promptConfirmationEmail: boolean },
+  ) => {
+    const createdId = await createAdminBooking(payload);
+    const nowIso = new Date().toISOString();
+    const createdRecord: BookingRecord = {
+      id: createdId,
+      referenceId: payload.referenceId,
+      riderName: payload.riderName,
+      contactEmail: payload.contactEmail,
+      contactPhone: payload.contactPhone,
+      scooterModel: payload.scooterModel,
+      address: payload.address,
+      preferredDay: payload.preferredDay,
+      bookingDate: payload.bookingDate,
+      preferredWindow: payload.preferredWindow,
+      serviceIds: payload.serviceIds,
+      serviceTitles: payload.serviceTitles,
+      estimatedLaborLabel: payload.estimatedLaborLabel,
+      estimatedMinutes: payload.estimatedMinutes,
+      notes: payload.notes,
+      adminNotes: payload.adminNotes,
+      status: payload.status,
+      createdAtIso: nowIso,
+      updatedAtIso: nowIso,
+    };
+
+    const targetSubTab = getBookingSubTabForStatus(payload.status);
+    setBookingsSubTab(targetSubTab);
+    setStatusFilter('all');
+    setBookingSearch('');
+    setExpandedBookingIds((prev) => (prev.includes(createdId) ? prev : [...prev, createdId]));
+    setActiveTab('bookings');
+
+    if (options.promptConfirmationEmail && payload.status === 'confirmed') {
+      setPendingConfirmEmailAction({ booking: createdRecord, source: 'quick' });
+      showToast(`Created booking ${payload.referenceId}. Review confirmation email below.`);
+    } else {
+      showToast(`Created manual booking ${payload.referenceId} (${STATUS_LABELS[payload.status]}).`);
+    }
+  };
 
   const persistBookingEdit = async (bookingDraft: BookingRecord, postedUpdateText: string, statusChanged: boolean) => {
     await updateAdminBooking(bookingDraft.id, {
@@ -1760,19 +1818,30 @@ export function AdminConsole({
                 </button>
               </div>
 
-              <div className="relative w-full lg:w-80">
-                <Search
-                  className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  aria-label="Search bookings"
-                  value={bookingSearch}
-                  onChange={(e) => setBookingSearch(e.target.value)}
-                  placeholder="Search ref, rider, scooter, address..."
-                  className="w-full min-h-[42px] pl-9 pr-3 rounded-[10px] input-inset text-xs"
-                />
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
+                <div className="relative flex-1 sm:w-72">
+                  <Search
+                    className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    aria-label="Search bookings"
+                    value={bookingSearch}
+                    onChange={(e) => setBookingSearch(e.target.value)}
+                    placeholder="Search ref, rider, scooter, address..."
+                    className="w-full min-h-[42px] pl-9 pr-3 rounded-[10px] input-inset text-xs"
+                  />
+                </div>
+                <button
+                  type="button"
+                  data-testid="admin-add-booking-button"
+                  onClick={() => openNewBookingModal()}
+                  className="min-h-[42px] px-4 py-2 rounded-[10px] os-cta-glow text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <span>Add Booking</span>
+                </button>
               </div>
             </div>
 
@@ -3336,6 +3405,7 @@ export function AdminConsole({
               setActiveTab('bookings');
               revealBookingInBookingsTab(b);
             }}
+            onAddBookingForDate={(dateKey) => openNewBookingModal(dateKey)}
             onDeleteBooking={handleDeleteBooking}
           />
         )}
@@ -4573,6 +4643,18 @@ export function AdminConsole({
           onMarkNeedsRescheduleWithoutEmail={handleMarkPendingRescheduleWithoutEmail}
         />
       )}
+
+      <AdminNewBookingModal
+        isOpen={newBookingModalOpen}
+        initialDateKey={newBookingDefaultDate}
+        services={services}
+        settings={settings}
+        existingBookings={bookings}
+        customers={allCustomersForPrefill}
+        occupiedSlots={effectiveOccupiedSlots}
+        onClose={() => setNewBookingModalOpen(false)}
+        onCreate={handleCreateManualBooking}
+      />
     </section>
   );
 }

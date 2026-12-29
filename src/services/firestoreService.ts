@@ -715,6 +715,101 @@ export async function importAdminBooking(payload: AdminImportBookingPayload): Pr
   }
 }
 
+export interface CreateAdminBookingPayload extends CreateBookingPayload {
+  status: BookingStatus;
+  adminNotes: string;
+}
+
+/**
+ * Creates a manual admin booking atomically with its `/bookingSlots/{slotId}` lock
+ * whenever status is active and a valid `bookingDate` is provided.
+ */
+export async function createAdminBooking(payload: CreateAdminBookingPayload): Promise<string> {
+  const safeRef = trimStr(
+    payload.referenceId.toUpperCase().replace(/[^A-Z0-9-]/g, '-'),
+    32,
+  );
+  const bookingId = safeRef.replace(/[^a-zA-Z0-9_-]/g, '-');
+  const path = `bookings/${bookingId}`;
+  const cleanWindow = trimStr(payload.preferredWindow, 40);
+  const normalizedStatus = normalizeBookingStatusValue(payload.status);
+  const cleanDate = payload.bookingDate?.trim() ?? '';
+
+  const docBody: Record<string, unknown> = {
+    referenceId: safeRef,
+    riderName: trimStr(payload.riderName, 100),
+    contactEmail: trimStr(normalizeBookingEmail(payload.contactEmail), 120),
+    contactPhone: trimStr(payload.contactPhone, 32),
+    scooterModel: trimStr(payload.scooterModel, 120),
+    address: trimStr(payload.address, 200),
+    preferredDay: payload.preferredDay,
+    preferredWindow: cleanWindow,
+    serviceIds: payload.serviceIds.slice(0, 12).map((s) => trimStr(s, 64)),
+    serviceTitles: payload.serviceTitles.slice(0, 12).map((s) => trimStr(s, 120)),
+    estimatedLaborLabel: trimStr(payload.estimatedLaborLabel, 80),
+    estimatedMinutes: Math.max(0, Math.min(600, Math.round(payload.estimatedMinutes))),
+    notes: trimStr(payload.notes || '', 2000),
+    adminNotes: trimStr(payload.adminNotes || '', 2000),
+    status: normalizedStatus,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (isValidDateKey(cleanDate)) {
+    docBody.bookingDate = cleanDate;
+  }
+
+  try {
+    const bookingRef = doc(db, 'bookings', bookingId);
+    if (bookingRequiresSlotLock(normalizedStatus, cleanDate, cleanWindow)) {
+      const slotId = buildBookingSlotId(cleanDate, cleanWindow);
+      await runTransaction(db, async (tx) => {
+        const slotRef = doc(db, 'bookingSlots', slotId);
+        const [slotSnap, existingBookingSnap] = await Promise.all([
+          tx.get(slotRef),
+          tx.get(bookingRef),
+        ]);
+        if (existingBookingSnap.exists()) {
+          throw new BookingValidationError(
+            `Booking reference ${safeRef} already exists. Please submit again to generate a new reference.`,
+          );
+        }
+        if (slotSnap.exists()) {
+          throw new BookingSlotConflictError(
+            cleanDate,
+            cleanWindow,
+            `${cleanWindow} on ${cleanDate} is already reserved by another active booking.`,
+          );
+        }
+        tx.set(bookingRef, docBody);
+        tx.set(slotRef, {
+          slotId,
+          bookingDate: cleanDate,
+          preferredWindow: cleanWindow,
+          bookingId,
+          createdAt: serverTimestamp(),
+        });
+      });
+    } else {
+      await runTransaction(db, async (tx) => {
+        const existingBookingSnap = await tx.get(bookingRef);
+        if (existingBookingSnap.exists()) {
+          throw new BookingValidationError(
+            `Booking reference ${safeRef} already exists. Please submit again to generate a new reference.`,
+          );
+        }
+        tx.set(bookingRef, docBody);
+      });
+    }
+    return bookingId;
+  } catch (error) {
+    if (isUserActionableBookingError(error)) {
+      throw error;
+    }
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
 function mapBookingDoc(docSnap: QueryDocumentSnapshot): BookingRecord {
   const d = docSnap.data();
   return {
