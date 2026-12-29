@@ -33,6 +33,13 @@ export const CODE_PAGE_TARGETS = {
     label: 'P-Settings Guide',
     route: '/blog/p-settings' as const,
   },
+  disassemblyGuides: {
+    pageKey: 'page-disassembly-guides',
+    kind: 'code_page' as const,
+    targetKey: 'disassembly-guides',
+    label: 'Disassembly Guides',
+    route: '/blog/disassembly-guides' as const,
+  },
   blogIndex: {
     pageKey: 'page-blog-index',
     kind: 'blog_index' as const,
@@ -299,6 +306,7 @@ export function summarizeContentTraffic(
 
   const errorCodesRec = byKey[CODE_PAGE_TARGETS.errorCodes.pageKey];
   const pSettingsRec = byKey[CODE_PAGE_TARGETS.pSettings.pageKey];
+  const disassemblyGuidesRec = byKey[CODE_PAGE_TARGETS.disassemblyGuides.pageKey];
   const blogIndexRec = byKey[CODE_PAGE_TARGETS.blogIndex.pageKey];
 
   const codePages: CodePageTrafficRow[] = [
@@ -317,6 +325,14 @@ export function summarizeContentTraffic(
       views: pSettingsRec?.views ?? 0,
       uniqueVisitors: pSettingsRec?.uniqueVisitors ?? 0,
       lastViewedAtIso: pSettingsRec?.lastViewedAtIso ?? '',
+    },
+    {
+      pageKey: CODE_PAGE_TARGETS.disassemblyGuides.pageKey,
+      targetKey: CODE_PAGE_TARGETS.disassemblyGuides.targetKey,
+      label: CODE_PAGE_TARGETS.disassemblyGuides.label,
+      views: disassemblyGuidesRec?.views ?? 0,
+      uniqueVisitors: disassemblyGuidesRec?.uniqueVisitors ?? 0,
+      lastViewedAtIso: disassemblyGuidesRec?.lastViewedAtIso ?? '',
     },
     {
       pageKey: CODE_PAGE_TARGETS.blogIndex.pageKey,
@@ -367,9 +383,14 @@ export function summarizeContentTraffic(
 
   const blogPostViews = blogRows.reduce((sum, row) => sum + row.views, 0);
   const blogPostUniqueVisitors = blogRows.reduce((sum, row) => sum + row.uniqueVisitors, 0);
-  const codePageViews = (errorCodesRec?.views ?? 0) + (pSettingsRec?.views ?? 0);
+  const codePageViews =
+    (errorCodesRec?.views ?? 0) +
+    (pSettingsRec?.views ?? 0) +
+    (disassemblyGuidesRec?.views ?? 0);
   const codePageUniqueVisitors =
-    (errorCodesRec?.uniqueVisitors ?? 0) + (pSettingsRec?.uniqueVisitors ?? 0);
+    (errorCodesRec?.uniqueVisitors ?? 0) +
+    (pSettingsRec?.uniqueVisitors ?? 0) +
+    (disassemblyGuidesRec?.uniqueVisitors ?? 0);
   const blogIndexViews = blogIndexRec?.views ?? 0;
   const blogIndexUniqueVisitors = blogIndexRec?.uniqueVisitors ?? 0;
 

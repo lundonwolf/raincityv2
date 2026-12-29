@@ -116,6 +116,17 @@ export function getRouteSeoMetadata(
         ogImagePath: DEFAULT_OG_IMAGE_PATH,
       };
     }
+    if (blogSlug === 'disassembly-guides') {
+      return {
+        route,
+        title: `Electric Scooter Disassembly Guides — ${brand}`,
+        description: `Step-by-step electric scooter teardown guides for Segway Ninebot Max G30/G2, Xiaomi M365/Pro 2, NIU KQi2/KQi3, Apollo Ghost/Phantom, Kaabo Mantis, Dualtron Victor, VSETT 10+, Gotrax GXL V2/G4, and Hiboy S2.`,
+        canonicalPath: '/blog/disassembly-guides',
+        robots: 'index, follow',
+        ogType: 'website',
+        ogImagePath: DEFAULT_OG_IMAGE_PATH,
+      };
+    }
     const matchedPost = blogEntries?.find((entry) => entry.slug === blogSlug);
     return {
       route,

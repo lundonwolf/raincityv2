@@ -67,6 +67,9 @@ export function Footer({
               <a href="/blog/p-settings" onClick={(e) => go(e, '/blog/p-settings')} className="hover:text-ink transition-colors">
                 P-Settings Guide
               </a>
+              <a href="/blog/disassembly-guides" onClick={(e) => go(e, '/blog/disassembly-guides')} className="hover:text-ink transition-colors">
+                Disassembly Guides
+              </a>
               <a href="/reviews" onClick={(e) => go(e, '/reviews')} className="hover:text-ink transition-colors">
                 Reviews
               </a>

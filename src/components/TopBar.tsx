@@ -162,6 +162,15 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
           >
             P-Settings Guide
           </a>
+          <a
+            href="/blog/disassembly-guides"
+            onClick={(e) => handleLinkClick(e, '/blog/disassembly-guides')}
+            className={`min-h-[44px] flex items-center text-sm font-medium ${
+              currentRoute === '/blog/disassembly-guides' ? 'text-accent-soft' : 'text-ink-secondary'
+            }`}
+          >
+            Disassembly Guides
+          </a>
         </nav>
       )}
     </header>

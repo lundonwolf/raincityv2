@@ -46,9 +46,11 @@ import {
   type PageViewRecord,
 } from '../utils/pageViews';
 import { STARTER_P_SETTINGS, type PSettingRecord } from '../utils/pSettingsDb';
+import { DISASSEMBLY_GUIDES_CATALOG } from '../utils/disassemblyGuides';
 import { isPdfOrDriveManualUrl, parseSafePdfEmbed } from '../utils/serverPdfCatalog';
 import { BlogArticleBody } from './BlogArticleBody';
 import { BlogPdfEmbed } from './BlogPdfEmbed';
+import { DisassemblyGuideDatabase } from './DisassemblyGuideDatabase';
 import { ErrorCodeDatabase } from './ErrorCodeDatabase';
 import { PSettingsDatabase } from './PSettingsDatabase';
 
@@ -105,9 +107,16 @@ export function BlogSection({
 }: BlogSectionProps) {
   const isErrorCodeRoute = activeSlug === 'error-codes';
   const isPSettingsRoute = activeSlug === 'p-settings';
-  const isDatabaseRoute = isErrorCodeRoute || isPSettingsRoute;
-  const [activeMode, setActiveMode] = useState<'articles' | 'codes' | 'p-settings'>(() =>
-    isErrorCodeRoute ? 'codes' : isPSettingsRoute ? 'p-settings' : 'articles',
+  const isDisassemblyRoute = activeSlug === 'disassembly-guides';
+  const isDatabaseRoute = isErrorCodeRoute || isPSettingsRoute || isDisassemblyRoute;
+  const [activeMode, setActiveMode] = useState<'articles' | 'codes' | 'p-settings' | 'disassembly'>(() =>
+    isErrorCodeRoute
+      ? 'codes'
+      : isPSettingsRoute
+        ? 'p-settings'
+        : isDisassemblyRoute
+          ? 'disassembly'
+          : 'articles',
   );
   const [initialCodeLookup, setInitialCodeLookup] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<BlogCategory | 'all'>('all');
@@ -161,6 +170,8 @@ export function BlogSection({
       setActiveMode('codes');
     } else if (activeSlug === 'p-settings') {
       setActiveMode('p-settings');
+    } else if (activeSlug === 'disassembly-guides') {
+      setActiveMode('disassembly');
     } else if (!activeSlug) {
       setActiveMode('articles');
     }
@@ -215,6 +226,12 @@ export function BlogSection({
           kind: CODE_PAGE_TARGETS.pSettings.kind,
           targetKey: CODE_PAGE_TARGETS.pSettings.targetKey,
           label: CODE_PAGE_TARGETS.pSettings.label,
+        };
+      } else if (activeMode === 'disassembly') {
+        target = {
+          kind: CODE_PAGE_TARGETS.disassemblyGuides.kind,
+          targetKey: CODE_PAGE_TARGETS.disassemblyGuides.targetKey,
+          label: CODE_PAGE_TARGETS.disassemblyGuides.label,
         };
       } else {
         target = {
@@ -644,7 +661,7 @@ export function BlogSection({
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
               <p className="font-mono text-xs text-accent-soft">
-                Workshop Log · Jobs, Error Code Database &amp; Manuals
+                Workshop Log · Jobs, Error Codes, P-Settings &amp; Teardowns
               </p>
               <h1
                 id="blog-index-heading"
@@ -654,14 +671,18 @@ export function BlogSection({
                   ? 'Electric Scooter Error Code Database.'
                   : activeMode === 'p-settings'
                     ? 'Model-Specific P-Settings & Activation Guide.'
-                    : 'Field Notes, Error Codes & Service Manuals.'}
+                    : activeMode === 'disassembly'
+                      ? 'Electric Scooter Disassembly Guides.'
+                      : 'Field Notes, Error Codes & Service Manuals.'}
               </h1>
               <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
                 {activeMode === 'codes'
                   ? 'Look up official and community-reported dashboard fault codes by number, brand, scooter model, or subsystem with step-by-step bench checks.'
                   : activeMode === 'p-settings'
                     ? 'Select your scooter or display platform to see exact P-Mode activation steps first, followed by every P-code, default value, and safe tuning range.'
-                    : 'Real Seattle mobile repair write-ups, dashboard fault code lookups, model P-settings, torque specs, and wet-weather care guides straight from our workbench.'}
+                    : activeMode === 'disassembly'
+                      ? 'Researched step-by-step teardown procedures covering deck access, controllers, battery isolation, split-rim and solid tires, hydraulic brakes, tool checklists, and reassembly tips.'
+                      : 'Real Seattle mobile repair write-ups, dashboard fault code lookups, model P-settings, disassembly guides, and wet-weather care straight from our workbench.'}
               </p>
             </div>
 
@@ -669,7 +690,7 @@ export function BlogSection({
             <div
               role="tablist"
               aria-label="Blog section views"
-              className="grid grid-cols-1 sm:inline-flex items-center gap-1.5 p-1.5 rounded-xl surface-inset w-full sm:w-auto self-start lg:self-end shrink-0"
+              className="grid grid-cols-2 sm:flex sm:flex-wrap lg:flex-nowrap items-center gap-1.5 p-1.5 rounded-xl surface-inset w-full sm:w-auto self-start lg:self-end shrink-0"
             >
               <button
                 type="button"
@@ -713,7 +734,7 @@ export function BlogSection({
                   setActiveMode('p-settings');
                   if (!isPSettingsRoute) onNavigate('/blog/p-settings');
                 }}
-                className={`justify-center min-h-[42px] px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
+                className={`justify-center min-h-[42px] px-3 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
                   activeMode === 'p-settings'
                     ? 'bg-accent text-white shadow-xs'
                     : 'text-ink-muted hover:text-ink'
@@ -721,6 +742,23 @@ export function BlogSection({
               >
                 <Sliders className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>P-Settings ({publishedPSettings.length})</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeMode === 'disassembly'}
+                onClick={() => {
+                  setActiveMode('disassembly');
+                  if (!isDisassemblyRoute) onNavigate('/blog/disassembly-guides');
+                }}
+                className={`justify-center min-h-[42px] px-3 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 tabular-nums transition-colors cursor-pointer ${
+                  activeMode === 'disassembly'
+                    ? 'bg-accent text-white shadow-xs'
+                    : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                <Wrench className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Disassembly ({DISASSEMBLY_GUIDES_CATALOG.length})</span>
               </button>
             </div>
           </div>
@@ -817,6 +855,16 @@ export function BlogSection({
             profiles={publishedPSettings}
             settings={settings}
             pageViewStats={pageViewsByKey[CODE_PAGE_TARGETS.pSettings.pageKey] ?? null}
+            onNavigate={onNavigate}
+          />
+        ) : null}
+
+        {/* Mode 3: Researched Disassembly Guides */}
+        {activeMode === 'disassembly' ? (
+          <DisassemblyGuideDatabase
+            guides={DISASSEMBLY_GUIDES_CATALOG}
+            settings={settings}
+            pageViewStats={pageViewsByKey[CODE_PAGE_TARGETS.disassemblyGuides.pageKey] ?? null}
             onNavigate={onNavigate}
           />
         ) : null}
