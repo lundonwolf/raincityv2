@@ -74,21 +74,19 @@ export function PolicyPages({
         {/* WARRANTY & RETURNS */}
         {activePolicy === '/warranty' && (
           <div className="space-y-6">
-            {/* Highlight Shadowed-Inset Warranty Coverage Readout */}
-            <div className="scooter-bezel scooter-bezel-crimson rounded-[24px] p-3">
-              <div className="lcd-screen rounded-[16px] p-6 sm:p-7 grid grid-cols-1 md:grid-cols-[auto_1fr] gap-6 items-center">
-                <div className="lcd-frame rounded-[12px] px-5 py-3.5 shrink-0">
-                  <div className="font-mono text-[11px] tracking-wider text-ink-muted">
-                    Workmanship Coverage
-                  </div>
-                  <div className="font-dot text-4xl sm:text-5xl font-bold lcd-glow tabular-nums mt-1">
-                    {settings.warrantyDays} DAYS
-                  </div>
+            {/* Single-Elevation Warranty Coverage Callout */}
+            <div className="cockpit-panel rounded-[16px] p-6 sm:p-7 grid grid-cols-1 md:grid-cols-[auto_1fr] gap-6 items-center">
+              <div className="md:pr-6 md:border-r border-line shrink-0">
+                <div className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                  Workmanship Coverage
                 </div>
-                <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
-                  {settings.warrantyHighlightNote}
-                </p>
+                <div className="font-dot text-4xl sm:text-5xl font-bold lcd-glow tabular-nums mt-1">
+                  {settings.warrantyDays} Days
+                </div>
               </div>
+              <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
+                {settings.warrantyHighlightNote}
+              </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -145,7 +143,7 @@ export function PolicyPages({
         {/* TERMS OF SERVICE */}
         {activePolicy === '/terms' && (
           <div className="space-y-5">
-            <article className="scooter-bezel scooter-bezel-crimson rounded-[22px] p-6 sm:p-7 space-y-3">
+            <article className="cockpit-panel rounded-[16px] p-6 sm:p-7 space-y-3">
               <h2 className="text-lg font-semibold text-ink">
                 1. Mobile Service Scope &amp; Safety
               </h2>
@@ -241,20 +239,20 @@ export function PolicyPages({
         {/* PRIVACY & DATA COLLECTION */}
         {activePolicy === '/privacy' && (
           <div className="space-y-5">
-            <article className="scooter-bezel scooter-bezel-crimson rounded-[22px] p-6 sm:p-7 space-y-4">
+            <article className="cockpit-panel rounded-[16px] p-6 sm:p-7 space-y-4">
               <h2 className="text-lg font-semibold text-ink">1. Information We Collect</h2>
               <p className="text-sm text-ink-secondary leading-relaxed">
                 {settings.privacyIntroNote}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 text-xs text-ink-secondary">
-                <div className="lcd-screen rounded-[12px] p-4 space-y-1.5">
+                <div className="surface-inset rounded-[12px] p-4 space-y-1.5">
                   <div className="font-mono font-semibold text-ink">Contact &amp; Appointment</div>
                   <p>
                     Name, phone number, email address, street service address, requested day/time
                     window, and booking or cancellation history.
                   </p>
                 </div>
-                <div className="lcd-screen rounded-[12px] p-4 space-y-1.5">
+                <div className="surface-inset rounded-[12px] p-4 space-y-1.5">
                   <div className="font-mono font-semibold text-ink">Equipment &amp; Diagnostics</div>
                   <p>
                     Scooter manufacturer, model, serial number, battery/charger specs, error codes,

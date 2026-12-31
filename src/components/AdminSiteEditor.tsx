@@ -29,6 +29,10 @@ import {
   type SiteSettings,
 } from '../data/scooterData';
 import type { AppRoute } from '../types/routes';
+import {
+  SITE_EDITOR_GROUPS,
+  getSiteEditorGroupForSection,
+} from '../utils/adminNavigation';
 import { uploadAdminImageFile } from '../utils/adminImageUpload';
 import {
   DEFAULT_BOOKING_LEAD_DAYS,
@@ -637,13 +641,14 @@ export function AdminSiteEditor({
       {/* Editor Header + Publish Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-line pb-5">
         <div className="space-y-1">
-          <div className="font-mono text-xs text-ink-muted">
-            FULL-SITE VISUAL CONTENT &amp; AVAILABILITY EDITOR ·{' '}
+          <div className="flex items-center gap-2 text-xs text-ink-muted">
+            <span>Website Editor</span>
+            <span aria-hidden="true">·</span>
             <span className={hasUnsavedChanges ? 'text-accent-soft font-semibold' : 'text-ink-muted'}>
-              {hasUnsavedChanges ? 'UNSAVED CHANGES' : 'LIVE & SYNCED'}
+              {hasUnsavedChanges ? 'Unsaved changes' : 'All changes live'}
             </span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-semibold text-ink">Edit Any Page, Palette &amp; Slots</h2>
+          <h2 className="text-xl font-semibold text-ink">Pages, Theme &amp; Availability</h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -676,32 +681,71 @@ export function AdminSiteEditor({
         </div>
       </div>
 
-      {/* Page-by-Page Sub-Tabs */}
-      <div
-        role="tablist"
-        aria-label="Website page sections"
-        className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-[14px] surface-inset"
-      >
-        {SECTION_TABS.map((tab) => {
-          const isActive = section === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setSection(tab.id)}
-              className={`min-h-[36px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold transition-colors cursor-pointer ${
-                isActive
-                  ? 'os-glass-control-active text-ink'
-                  : 'text-ink-secondary hover:text-ink'
-              }`}
+      {/* 4 Clean Top-Level Editor Menus */}
+      {(() => {
+        const activeGroup = getSiteEditorGroupForSection(section);
+        return (
+          <div className="space-y-3">
+            <div
+              role="tablist"
+              aria-label="Site editor categories"
+              className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-[12px] surface-inset"
             >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+              {SITE_EDITOR_GROUPS.map((group) => {
+                const isGroupActive = activeGroup.id === group.id;
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isGroupActive}
+                    onClick={() => {
+                      if (!isGroupActive) {
+                        setSection(group.defaultSection);
+                      }
+                    }}
+                    className={`min-h-[38px] px-4 py-1.5 rounded-[9px] text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      isGroupActive
+                        ? 'os-glass-control-active text-ink shadow-xs'
+                        : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    {group.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeGroup.sections.length > 1 && (
+              <div
+                role="tablist"
+                aria-label={`${activeGroup.label} sections`}
+                className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line pb-2.5"
+              >
+                {activeGroup.sections.map((item) => {
+                  const isItemActive = section === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isItemActive}
+                      onClick={() => setSection(item.id)}
+                      className={`pb-1 text-xs font-semibold whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                        isItemActive
+                          ? 'border-accent text-ink'
+                          : 'border-transparent text-ink-muted hover:text-ink'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* SECTION 1: BRAND & CONTACT */}
       {section === 'global' && (

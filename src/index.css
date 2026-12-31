@@ -711,7 +711,15 @@ html:is(
     [data-palette="spotify-obsidian"],
     [data-palette="notion-paper"],
     [data-palette="switch-neon"],
-    [data-palette="airbnb-rausch"]
+    [data-palette="airbnb-rausch"],
+    [data-palette="leica-monochrome"],
+    [data-palette="muji-linen"],
+    [data-palette="arc-daylight"],
+    [data-palette="emerald-ferry"],
+    [data-palette="matcha-ceramic"],
+    [data-palette="cobalt-blueprint"],
+    [data-palette="espresso-brass"],
+    [data-palette="fjord-midnight"]
   )
   .os-cta-glow {
   background-image: none;
@@ -743,7 +751,15 @@ html:is(
     [data-palette="spotify-obsidian"],
     [data-palette="notion-paper"],
     [data-palette="switch-neon"],
-    [data-palette="airbnb-rausch"]
+    [data-palette="airbnb-rausch"],
+    [data-palette="leica-monochrome"],
+    [data-palette="muji-linen"],
+    [data-palette="arc-daylight"],
+    [data-palette="emerald-ferry"],
+    [data-palette="matcha-ceramic"],
+    [data-palette="cobalt-blueprint"],
+    [data-palette="espresso-brass"],
+    [data-palette="fjord-midnight"]
   )
   .os-cta-glow:hover {
   background-color: var(--cockpit-accent-hover);

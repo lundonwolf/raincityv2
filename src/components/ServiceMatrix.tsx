@@ -208,21 +208,18 @@ export function ServiceMatrix({
           </p>
         </div>
 
-        {/* Architectural Bezel Framing Shadowed-Inset Controls & Service Inspector */}
+        {/* Single-Elevation Service & Pricing Container */}
         <div
           data-testid="service-os-chassis"
-          className="scooter-bezel scooter-bezel-crimson rounded-[14px] p-2.5 sm:p-3.5"
+          className="cockpit-panel rounded-[16px] overflow-hidden text-ink"
         >
-          <div
-            data-testid="services-os-window"
-            className="rounded-[10px] overflow-hidden border border-line bg-surface-card text-ink"
-          >
-            {/* Window Header Bar */}
+          <div data-testid="services-os-window">
+            {/* Top View Switcher Bar */}
             <div className="px-4 sm:px-5 py-3 surface-inset border-b border-line flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="font-mono text-xs font-medium text-ink-secondary truncate">
+                <span className="text-xs font-semibold text-ink-secondary truncate">
                   {activeWindowTab === 'services'
-                    ? focusedService?.title ?? 'Services'
+                    ? 'Service Menu & Packages'
                     : activeWindowTab === 'labor-rates'
                       ? 'Hourly Labor Rates'
                       : 'Estimate Policy'}
@@ -493,8 +490,8 @@ export function ServiceMatrix({
                               transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
                               className="space-y-6"
                             >
-                              {/* Title & Shadowed-Inset Price Readout */}
-                              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
+                              {/* Title & Clean Unboxed Price Readout */}
+                              <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-line pb-4">
                                 <div className="min-w-0">
                                   <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-ink">
                                     {focusedService.title}
@@ -507,11 +504,11 @@ export function ServiceMatrix({
                                       : 'Mobile / pickup'}
                                   </p>
                                 </div>
-                                <div className="lcd-frame rounded-[8px] px-4 py-2.5 shrink-0 text-right">
-                                  <span className="font-mono text-[10px] tracking-wider text-ink-muted block">
+                                <div className="shrink-0 text-right">
+                                  <span className="font-mono text-[10px] uppercase tracking-wider text-ink-muted block">
                                     Labor Rate
                                   </span>
-                                  <span className="font-dot text-2xl sm:text-3xl font-bold lcd-glow tabular-nums leading-none">
+                                  <span className="font-dot text-2xl sm:text-3xl font-bold lcd-glow tabular-nums leading-tight">
                                     {formatServicePrice(focusedService)}
                                   </span>
                                 </div>
@@ -606,9 +603,9 @@ export function ServiceMatrix({
                             </motion.div>
                           </AnimatePresence>
 
-                          {/* Effortless Prev / Next Service Stepper */}
+                          {/* Mobile-Only Prev / Next Service Stepper */}
                           {visibleServices.length > 1 && (
-                            <div className="pt-4 border-t border-line flex items-center justify-between gap-3">
+                            <div className="lg:hidden pt-4 border-t border-line flex items-center justify-between gap-3">
                               <motion.button
                                 type="button"
                                 data-testid="service-prev-btn"

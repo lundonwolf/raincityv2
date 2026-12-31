@@ -19,17 +19,17 @@ import {
   shiftHexBrightness,
 } from './themePalettes';
 
-test('THEME_PALETTES includes 42 unique palettes (20 White & Light + 22 Dark) matching THEME_PALETTE_IDS', () => {
+test('THEME_PALETTES includes 50 unique palettes (25 White & Light + 25 Dark) matching THEME_PALETTE_IDS', () => {
   assert.equal(DEFAULT_THEME_PALETTE_ID, 'porcelain-slate');
-  assert.equal(THEME_PALETTE_IDS.length, 42);
-  assert.equal(THEME_PALETTES.length, 42);
+  assert.equal(THEME_PALETTE_IDS.length, 50);
+  assert.equal(THEME_PALETTES.length, 50);
   const ids = new Set(THEME_PALETTES.map((p) => p.id));
-  assert.equal(ids.size, 42);
+  assert.equal(ids.size, 50);
   const lightCount = THEME_PALETTES.filter((p) => p.mode === 'light').length;
   const darkCount = THEME_PALETTES.filter((p) => p.mode === 'dark').length;
-  assert.equal(lightCount, 20);
-  assert.equal(darkCount, 22);
-  assert.equal(FLAT_ARCHITECTURAL_PALETTE_IDS.length, 21);
+  assert.equal(lightCount, 25);
+  assert.equal(darkCount, 25);
+  assert.equal(FLAT_ARCHITECTURAL_PALETTE_IDS.length, 29);
   for (const id of THEME_PALETTE_IDS) {
     assert.equal(resolveThemePaletteId(id), id);
     assert.equal(resolveThemePalette(id).id, id);
@@ -49,6 +49,11 @@ test('THEME_PALETTES includes 42 unique palettes (20 White & Light + 22 Dark) ma
   assert.equal(isLightThemePaletteId('notion-paper'), true);
   assert.equal(isLightThemePaletteId('switch-neon'), true);
   assert.equal(isLightThemePaletteId('airbnb-rausch'), true);
+  assert.equal(isLightThemePaletteId('muji-linen'), true);
+  assert.equal(isLightThemePaletteId('arc-daylight'), true);
+  assert.equal(isLightThemePaletteId('emerald-ferry'), true);
+  assert.equal(isLightThemePaletteId('matcha-ceramic'), true);
+  assert.equal(isLightThemePaletteId('cobalt-blueprint'), true);
   assert.equal(isLightThemePaletteId('crimson-carbon'), false);
   assert.equal(isLightThemePaletteId('reframe-editorial'), false);
   assert.equal(isLightThemePaletteId('linear-obsidian'), false);
@@ -58,6 +63,9 @@ test('THEME_PALETTES includes 42 unique palettes (20 White & Light + 22 Dark) ma
   assert.equal(isLightThemePaletteId('jpl-mission'), false);
   assert.equal(isLightThemePaletteId('vercel-carbon'), false);
   assert.equal(isLightThemePaletteId('spotify-obsidian'), false);
+  assert.equal(isLightThemePaletteId('leica-monochrome'), false);
+  assert.equal(isLightThemePaletteId('espresso-brass'), false);
+  assert.equal(isLightThemePaletteId('fjord-midnight'), false);
 
   const reframeVars = getThemePaletteCssVariables('reframe-editorial');
   assert.equal(reframeVars['--cockpit-canvas'], '#0F0F0E');
@@ -80,6 +88,16 @@ test('THEME_PALETTES includes 42 unique palettes (20 White & Light + 22 Dark) ma
   assert.ok(skeuomorphVars['--theme-shadow-inset'].includes('inset '));
   assert.equal(skeuomorphVars['--theme-surface-chrome'], '#C2B39B');
 
+  const leicaVars = getThemePaletteCssVariables('leica-monochrome');
+  assert.equal(leicaVars['--cockpit-accent'], '#D91E2A');
+  assert.equal(leicaVars['--theme-shadow-inset'], 'none');
+  assert.equal(isFlatArchitecturalPaletteId('leica-monochrome'), true);
+
+  const ferryVars = getThemePaletteCssVariables('emerald-ferry');
+  assert.equal(ferryVars['--cockpit-accent'], '#0B6E4F');
+  assert.equal(ferryVars['--theme-shadow-inset'], 'none');
+  assert.equal(isFlatArchitecturalPaletteId('emerald-ferry'), true);
+
   assert.equal(resolveThemePaletteId('non-existent'), DEFAULT_THEME_PALETTE_ID);
 });
 
@@ -96,6 +114,12 @@ test('getPaletteCtaTextColor and --theme-cta-ink guarantee high-contrast CTA tex
   assert.equal(getPaletteCtaTextColor('notion-paper'), '#FFFFFF');
   assert.equal(getPaletteCtaTextColor('switch-neon'), '#FFFFFF');
   assert.equal(getPaletteCtaTextColor('airbnb-rausch'), '#FFFFFF');
+  assert.equal(getPaletteCtaTextColor('leica-monochrome'), '#FFFFFF');
+  assert.equal(getPaletteCtaTextColor('muji-linen'), '#FFFFFF');
+  assert.equal(getPaletteCtaTextColor('arc-daylight'), '#FFFFFF');
+  assert.equal(getPaletteCtaTextColor('emerald-ferry'), '#FFFFFF');
+  assert.equal(getPaletteCtaTextColor('matcha-ceramic'), '#FFFFFF');
+  assert.equal(getPaletteCtaTextColor('cobalt-blueprint'), '#FFFFFF');
   assert.equal(getPaletteCtaTextColor('reframe-editorial'), '#111110');
   assert.equal(getPaletteCtaTextColor('braun-spec-paper'), '#111110');
   assert.equal(getPaletteCtaTextColor('cowboy-nocturne'), '#111110');
@@ -103,14 +127,20 @@ test('getPaletteCtaTextColor and --theme-cta-ink guarantee high-contrast CTA tex
   assert.equal(getPaletteCtaTextColor('jpl-mission'), '#111110');
   assert.equal(getPaletteCtaTextColor('vercel-carbon'), '#111110');
   assert.equal(getPaletteCtaTextColor('spotify-obsidian'), '#111110');
+  assert.equal(getPaletteCtaTextColor('espresso-brass'), '#111110');
+  assert.equal(getPaletteCtaTextColor('fjord-midnight'), '#111110');
 
   // Custom bright override on a dark-accent palette switches CTA ink to dark charcoal
   assert.equal(getPaletteCtaTextColor('linear-obsidian', '#FACC15'), '#111110');
   assert.equal(getThemePaletteCssVariables('cowboy-nocturne')['--theme-cta-ink'], '#111110');
   assert.equal(getThemePaletteCssVariables('vercel-carbon')['--theme-cta-ink'], '#111110');
   assert.equal(getThemePaletteCssVariables('spotify-obsidian')['--theme-cta-ink'], '#111110');
+  assert.equal(getThemePaletteCssVariables('espresso-brass')['--theme-cta-ink'], '#111110');
+  assert.equal(getThemePaletteCssVariables('fjord-midnight')['--theme-cta-ink'], '#111110');
   assert.equal(getThemePaletteCssVariables('cupertino-glass')['--theme-cta-ink'], '#FFFFFF');
   assert.equal(getThemePaletteCssVariables('polestar-gallery')['--theme-cta-ink'], '#FFFFFF');
+  assert.equal(getThemePaletteCssVariables('leica-monochrome')['--theme-cta-ink'], '#FFFFFF');
+  assert.equal(getThemePaletteCssVariables('emerald-ferry')['--theme-cta-ink'], '#FFFFFF');
 });
 
 test('normalizeHexColor validates 3-digit and 6-digit hex codes and rejects junk', () => {

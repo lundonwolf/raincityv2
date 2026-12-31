@@ -1,7 +1,6 @@
 import type { MouseEvent } from 'react';
 import type { SiteSettings } from '../data/scooterData';
 import type { AppRoute } from '../types/routes';
-import { getLayoutArchitectureMeta } from '../utils/designPresets';
 import { formatPhoneHref } from '../utils/phoneLinks';
 
 interface FooterProps {
@@ -17,7 +16,6 @@ export function Footer({
   const isFlatLayout =
     settings.layoutArchitecture !== 'cockpit' &&
     settings.layoutArchitecture !== 'skeuomorph-leather';
-  const layoutMeta = getLayoutArchitectureMeta(settings.layoutArchitecture);
 
   const go = (event: MouseEvent<HTMLAnchorElement>, route: AppRoute) => {
     event.preventDefault();
@@ -49,32 +47,20 @@ export function Footer({
         <div className="grid grid-cols-2 gap-6 text-xs">
           <nav aria-label="Footer site navigation" className="space-y-3">
             <div className="font-mono text-[11px] font-medium tracking-[0.08em] text-ink-muted">
-              Navigation
+              Services &amp; Account
             </div>
             <div className="flex flex-col gap-2 text-ink-secondary">
               <a href="/" onClick={(e) => go(e, '/')} className="hover:text-ink transition-colors">
-                Home · {layoutMeta.shortLabel}
+                Home
               </a>
               <a href="/pricing" onClick={(e) => go(e, '/pricing')} className="hover:text-ink transition-colors">
-                Pricing & Services
-              </a>
-              <a href="/blog" onClick={(e) => go(e, '/blog')} className="hover:text-ink transition-colors">
-                Blog & Manuals
-              </a>
-              <a href="/blog/error-codes" onClick={(e) => go(e, '/blog/error-codes')} className="hover:text-ink transition-colors">
-                Error Code Database
-              </a>
-              <a href="/blog/p-settings" onClick={(e) => go(e, '/blog/p-settings')} className="hover:text-ink transition-colors">
-                P-Settings Guide
-              </a>
-              <a href="/blog/disassembly-guides" onClick={(e) => go(e, '/blog/disassembly-guides')} className="hover:text-ink transition-colors">
-                Disassembly Guides
-              </a>
-              <a href="/reviews" onClick={(e) => go(e, '/reviews')} className="hover:text-ink transition-colors">
-                Reviews
+                Pricing &amp; Services
               </a>
               <a href="/book" onClick={(e) => go(e, '/book')} className="hover:text-ink transition-colors">
                 Book Repair
+              </a>
+              <a href="/reviews" onClick={(e) => go(e, '/reviews')} className="hover:text-ink transition-colors">
+                Reviews
               </a>
               <a href="/account" onClick={(e) => go(e, '/account')} className="hover:text-ink transition-colors">
                 My Account
@@ -82,13 +68,25 @@ export function Footer({
             </div>
           </nav>
 
-          <nav aria-label="Policy links" className="space-y-3">
+          <nav aria-label="Guides and policy links" className="space-y-3">
             <div className="font-mono text-[11px] font-medium tracking-[0.08em] text-ink-muted">
-              Policies
+              Guides &amp; Policies
             </div>
             <div className="flex flex-col gap-2 text-ink-secondary">
+              <a href="/blog" onClick={(e) => go(e, '/blog')} className="hover:text-ink transition-colors">
+                Blog &amp; Manuals
+              </a>
+              <a href="/blog/error-codes" onClick={(e) => go(e, '/blog/error-codes')} className="hover:text-ink transition-colors">
+                Error Code Lookup
+              </a>
+              <a href="/blog/p-settings" onClick={(e) => go(e, '/blog/p-settings')} className="hover:text-ink transition-colors">
+                P-Settings Guide
+              </a>
+              <a href="/blog/disassembly-guides" onClick={(e) => go(e, '/blog/disassembly-guides')} className="hover:text-ink transition-colors">
+                Disassembly Guides
+              </a>
               <a href="/warranty" onClick={(e) => go(e, '/warranty')} className="hover:text-ink transition-colors">
-                Warranty & Returns
+                Warranty &amp; Returns
               </a>
               <a href="/terms" onClick={(e) => go(e, '/terms')} className="hover:text-ink transition-colors">
                 Terms of Service

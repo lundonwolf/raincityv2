@@ -60,7 +60,15 @@
             "spotify-obsidian",
             "notion-paper",
             "switch-neon",
-            "airbnb-rausch"
+            "airbnb-rausch",
+            "leica-monochrome",
+            "muji-linen",
+            "arc-daylight",
+            "emerald-ferry",
+            "matcha-ceramic",
+            "cobalt-blueprint",
+            "espresso-brass",
+            "fjord-midnight"
           ]
         },
         "layoutArchitecture": {
@@ -88,7 +96,11 @@
             "spotify-encore",
             "notion-wiki",
             "switch-console",
-            "airbnb-concierge"
+            "airbnb-concierge",
+            "leica-studio",
+            "muji-calm",
+            "arc-studio",
+            "seattle-civic"
           ]
         },
         "activeDesignPresetId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -649,7 +661,11 @@
             "spotify-encore",
             "notion-wiki",
             "switch-console",
-            "airbnb-concierge"
+            "airbnb-concierge",
+            "leica-studio",
+            "muji-calm",
+            "arc-studio",
+            "seattle-civic"
           ]
         },
         "colorPalette": {
@@ -696,7 +712,15 @@
             "spotify-obsidian",
             "notion-paper",
             "switch-neon",
-            "airbnb-rausch"
+            "airbnb-rausch",
+            "leica-monochrome",
+            "muji-linen",
+            "arc-daylight",
+            "emerald-ferry",
+            "matcha-ceramic",
+            "cobalt-blueprint",
+            "espresso-brass",
+            "fjord-midnight"
           ]
         },
         "themeAccentOverride": { "type": "string", "pattern": "^(#[0-9A-F]{6})?$" },

@@ -177,7 +177,7 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.match(rules, /match \/pageViews\/\{pageKey\}[\s\S]*allow update: if isValidId\(pageKey\)[\s\S]*isValidPageView\(incoming\(\)\)[\s\S]*incoming\(\)\.views == existing\(\)\.views \+ 1[\s\S]*\|\| isAdmin\(\)/);
   assert.match(rules, /match \/pageViews\/\{pageKey\}[\s\S]*allow delete: if isVerifiedUser\(\) && isValidId\(pageKey\) && isAdmin\(\);/);
 
-  // 21. Theme & Layout Preset Framework enforces all 42 palettes, all 23 layoutArchitecture values, 23 built-in ID reservations, and admin-only writes
+  // 21. Theme & Layout Preset Framework enforces all 50 palettes, all 27 layoutArchitecture values, 27 built-in ID reservations, and admin-only writes
   for (const paletteId of [
     'reframe-editorial',
     'braun-spec-paper',
@@ -201,6 +201,14 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
     'notion-paper',
     'switch-neon',
     'airbnb-rausch',
+    'leica-monochrome',
+    'muji-linen',
+    'arc-daylight',
+    'emerald-ferry',
+    'matcha-ceramic',
+    'cobalt-blueprint',
+    'espresso-brass',
+    'fjord-midnight',
   ]) {
     assert.ok(rules.includes(`'${paletteId}'`), `Expected palette ${paletteId} in rules`);
   }
@@ -229,6 +237,10 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
     'notion-wiki',
     'switch-console',
     'airbnb-concierge',
+    'leica-studio',
+    'muji-calm',
+    'arc-studio',
+    'seattle-civic',
   ]) {
     assert.ok(rules.includes(`'${layoutId}'`), `Expected layoutArchitecture ${layoutId} in rules`);
   }
@@ -259,6 +271,10 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
     'notion-workspace',
     'nintendo-switch',
     'airbnb-belong',
+    'leica-atelier',
+    'muji-zen',
+    'arc-workspace',
+    'seattle-ferry',
   ]) {
     assert.ok(rules.includes(`'${builtInId}'`), `Expected reserved preset ID ${builtInId} in rules`);
   }

@@ -36,6 +36,10 @@ export const LAYOUT_ARCHITECTURES = [
   'notion-wiki',
   'switch-console',
   'airbnb-concierge',
+  'leica-studio',
+  'muji-calm',
+  'arc-studio',
+  'seattle-civic',
 ] as const;
 export type LayoutArchitectureId = (typeof LAYOUT_ARCHITECTURES)[number];
 
@@ -233,6 +237,38 @@ export const LAYOUT_ARCHITECTURE_META: readonly {
     surfaceModeLabel: 'Gallery & Reserve Card',
     description:
       'Hospitality-grade service listing showcase paired with an interactive sticky Doorstep Reservation calculator card for picking operating days, arrival windows, and mobile repairs.',
+  },
+  {
+    id: 'leica-studio',
+    name: 'Leica Optical Atelier & Bench Inspector',
+    shortLabel: 'Leica Atelier',
+    surfaceModeLabel: 'Matte Optical Dark',
+    description:
+      'Precision optical dark studio featuring an interactive two-pane Repair Bench Inspector where clicking any service reveals its full checklist alongside a live estimate strip.',
+  },
+  {
+    id: 'muji-calm',
+    name: 'Muji Calm Craft Directory',
+    shortLabel: 'Muji Calm',
+    surfaceModeLabel: 'Unbleached Paper',
+    description:
+      'Quiet Japanese utilitarian catalog on warm unbleached linen paper with generous whitespace, clear step-by-step mobile service notes, and an effortless two-column repair index.',
+  },
+  {
+    id: 'arc-studio',
+    name: 'Arc Split-Canvas Workspace',
+    shortLabel: 'Arc Studio',
+    surfaceModeLabel: 'Framed Split Canvas',
+    description:
+      'Modern split-canvas workspace pairing a persistent left service rail & live estimate dock with an airy white right-hand stage for browsing repairs and diagnostics.',
+  },
+  {
+    id: 'seattle-civic',
+    name: 'Seattle Transit & Mobility Schedule',
+    shortLabel: 'Seattle Civic',
+    surfaceModeLabel: 'PNW Timetable Sheet',
+    description:
+      'Pacific Northwest civic mobility layout with Seattle neighborhood coverage strip, crisp flat-rate repair schedule table, and a sticky mobile dispatch itinerary card.',
   },
 ] as const;
 
@@ -527,6 +563,54 @@ export const AIRBNB_CONCIERGE_TYPOGRAPHY_SETTINGS: TypographySettings = {
   brandFont: 'manrope',
   monoFont: 'jetbrains-mono',
   buttonFont: 'manrope',
+};
+
+export const LEICA_ATELIER_TYPOGRAPHY_SETTINGS: TypographySettings = {
+  h1Font: 'outfit',
+  h2Font: 'outfit',
+  h3Font: 'outfit',
+  h4Font: 'outfit',
+  paragraphFont: 'dm-sans',
+  timeFont: 'ibm-plex-mono',
+  brandFont: 'outfit',
+  monoFont: 'ibm-plex-mono',
+  buttonFont: 'outfit',
+};
+
+export const MUJI_CALM_TYPOGRAPHY_SETTINGS: TypographySettings = {
+  h1Font: 'manrope',
+  h2Font: 'manrope',
+  h3Font: 'manrope',
+  h4Font: 'manrope',
+  paragraphFont: 'dm-sans',
+  timeFont: 'ibm-plex-mono',
+  brandFont: 'manrope',
+  monoFont: 'ibm-plex-mono',
+  buttonFont: 'manrope',
+};
+
+export const ARC_STUDIO_TYPOGRAPHY_SETTINGS: TypographySettings = {
+  h1Font: 'plus-jakarta-sans',
+  h2Font: 'plus-jakarta-sans',
+  h3Font: 'plus-jakarta-sans',
+  h4Font: 'plus-jakarta-sans',
+  paragraphFont: 'dm-sans',
+  timeFont: 'jetbrains-mono',
+  brandFont: 'plus-jakarta-sans',
+  monoFont: 'jetbrains-mono',
+  buttonFont: 'plus-jakarta-sans',
+};
+
+export const SEATTLE_CIVIC_TYPOGRAPHY_SETTINGS: TypographySettings = {
+  h1Font: 'archivo',
+  h2Font: 'archivo',
+  h3Font: 'archivo',
+  h4Font: 'archivo',
+  paragraphFont: 'dm-sans',
+  timeFont: 'jetbrains-mono',
+  brandFont: 'archivo',
+  monoFont: 'jetbrains-mono',
+  buttonFont: 'archivo',
 };
 
 export const BUILT_IN_DESIGN_PRESETS: readonly DesignPresetRecord[] = [
@@ -984,6 +1068,86 @@ export const BUILT_IN_DESIGN_PRESETS: readonly DesignPresetRecord[] = [
     typography: { ...AIRBNB_CONCIERGE_TYPOGRAPHY_SETTINGS },
     sortOrder: 23,
   },
+  {
+    id: 'leica-atelier',
+    name: 'Leica Optical Atelier',
+    shortLabel: 'Leica Atelier',
+    subtitle:
+      'Matte #0C0D0F obsidian precision stage with an interactive two-pane Repair Bench Inspector, brushed silver hairlines, and signature #D91E2A optical crimson.',
+    badge: '24 · Leica',
+    builtIn: true,
+    layoutArchitecture: 'leica-studio',
+    colorPalette: 'leica-monochrome',
+    themeCustomization: {
+      accentOverride: '',
+      ecoOverride: '',
+      surfaceContrast: 'crisp',
+      cornerRadius: 'sharp',
+      glowIntensity: 'off',
+    },
+    typography: { ...LEICA_ATELIER_TYPOGRAPHY_SETTINGS },
+    sortOrder: 24,
+  },
+  {
+    id: 'muji-zen',
+    name: 'Muji Calm Craft Catalog',
+    shortLabel: 'Muji Calm',
+    subtitle:
+      'Serene #F4F1EA unbleached linen paper directory with quiet whitespace, straightforward two-column repair menu, and understated #264166 indigo-slate actions.',
+    badge: '25 · Muji',
+    builtIn: true,
+    layoutArchitecture: 'muji-calm',
+    colorPalette: 'muji-linen',
+    themeCustomization: {
+      accentOverride: '',
+      ecoOverride: '',
+      surfaceContrast: 'balanced',
+      cornerRadius: 'sharp',
+      glowIntensity: 'off',
+    },
+    typography: { ...MUJI_CALM_TYPOGRAPHY_SETTINGS },
+    sortOrder: 25,
+  },
+  {
+    id: 'arc-workspace',
+    name: 'Arc Split-Canvas Studio',
+    shortLabel: 'Arc Studio',
+    subtitle:
+      'Daylight split-canvas workspace on #F2F4F9 with a persistent left navigation & estimate rail, crisp white framed stage, and #3451D1 studio cobalt actions.',
+    badge: '26 · Arc',
+    builtIn: true,
+    layoutArchitecture: 'arc-studio',
+    colorPalette: 'arc-daylight',
+    themeCustomization: {
+      accentOverride: '',
+      ecoOverride: '',
+      surfaceContrast: 'balanced',
+      cornerRadius: 'rounded',
+      glowIntensity: 'off',
+    },
+    typography: { ...ARC_STUDIO_TYPOGRAPHY_SETTINGS },
+    sortOrder: 26,
+  },
+  {
+    id: 'seattle-ferry',
+    name: 'Seattle Ferry Civic Transit',
+    shortLabel: 'Seattle Civic',
+    subtitle:
+      'Pacific Northwest transit timetable aesthetic on #EDF2F0 mist with neighborhood coverage, structured flat-rate repair schedule, and #0B6E4F ferry emerald.',
+    badge: '27 · Seattle',
+    builtIn: true,
+    layoutArchitecture: 'seattle-civic',
+    colorPalette: 'emerald-ferry',
+    themeCustomization: {
+      accentOverride: '',
+      ecoOverride: '',
+      surfaceContrast: 'crisp',
+      cornerRadius: 'balanced',
+      glowIntensity: 'off',
+    },
+    typography: { ...SEATTLE_CIVIC_TYPOGRAPHY_SETTINGS },
+    sortOrder: 27,
+  },
 ] as const;
 
 export const BUILT_IN_DESIGN_PRESET_IDS: readonly string[] = BUILT_IN_DESIGN_PRESETS.map(
@@ -1032,6 +1196,10 @@ const PALETTE_TO_DEFAULT_LAYOUT: Partial<Record<ThemePaletteId, LayoutArchitectu
   'notion-paper': 'notion-wiki',
   'switch-neon': 'switch-console',
   'airbnb-rausch': 'airbnb-concierge',
+  'leica-monochrome': 'leica-studio',
+  'muji-linen': 'muji-calm',
+  'arc-daylight': 'arc-studio',
+  'emerald-ferry': 'seattle-civic',
 };
 
 const PALETTE_TO_DEFAULT_PRESET_ID: Partial<Record<ThemePaletteId, string>> = {
@@ -1057,6 +1225,10 @@ const PALETTE_TO_DEFAULT_PRESET_ID: Partial<Record<ThemePaletteId, string>> = {
   'notion-paper': 'notion-workspace',
   'switch-neon': 'nintendo-switch',
   'airbnb-rausch': 'airbnb-belong',
+  'leica-monochrome': 'leica-atelier',
+  'muji-linen': 'muji-zen',
+  'arc-daylight': 'arc-workspace',
+  'emerald-ferry': 'seattle-ferry',
 };
 
 export function resolveDefaultPresetIdForPalette(paletteId: unknown): string {

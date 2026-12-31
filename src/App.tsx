@@ -25,6 +25,10 @@ import { SpotifyEncoreHome } from './components/layouts/SpotifyEncoreHome';
 import { NotionWikiHome } from './components/layouts/NotionWikiHome';
 import { NintendoSwitchHome } from './components/layouts/NintendoSwitchHome';
 import { AirbnbConciergeHome } from './components/layouts/AirbnbConciergeHome';
+import { LeicaAtelierHome } from './components/layouts/LeicaAtelierHome';
+import { MujiCalmHome } from './components/layouts/MujiCalmHome';
+import { ArcCanvasHome } from './components/layouts/ArcCanvasHome';
+import { SeattleTransitHome } from './components/layouts/SeattleTransitHome';
 import { ServiceMatrix } from './components/ServiceMatrix';
 import { RiderProof } from './components/RiderProof';
 import { BookingConsole, type ConfirmedBooking } from './components/BookingConsole';
@@ -714,6 +718,62 @@ export default function App() {
             />
           ) : publicSettings.layoutArchitecture === 'airbnb-concierge' ? (
             <AirbnbConciergeHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'leica-studio' ? (
+            <LeicaAtelierHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'muji-calm' ? (
+            <MujiCalmHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'arc-studio' ? (
+            <ArcCanvasHome
+              services={services}
+              settings={publicSettings}
+              codeSnippets={codeSnippets}
+              blogPosts={blogPosts}
+              errorCodes={errorCodes}
+              selectedServiceIds={selectedServiceIds}
+              activeCategory={activeServiceCategory}
+              onSelectCategory={setActiveServiceCategory}
+              onInspectService={handleInspectService}
+              onToggleService={handleToggleService}
+              onNavigate={navigate}
+            />
+          ) : publicSettings.layoutArchitecture === 'seattle-civic' ? (
+            <SeattleTransitHome
               services={services}
               settings={publicSettings}
               codeSnippets={codeSnippets}

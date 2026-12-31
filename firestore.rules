@@ -193,7 +193,9 @@ service cloud.firestore {
         'swiss-bauhaus', 'jpl-mission', 'aesop-parchment', 'porsche-chalk',
         'vercel-carbon', 'monocle-newsprint',
         'ios-liquid-glass', 'skeuomorph-atelier', 'spotify-obsidian',
-        'notion-paper', 'switch-neon', 'airbnb-rausch'
+        'notion-paper', 'switch-neon', 'airbnb-rausch',
+        'leica-monochrome', 'muji-linen', 'arc-daylight', 'emerald-ferry',
+        'matcha-ceramic', 'cobalt-blueprint', 'espresso-brass', 'fjord-midnight'
       ];
     }
 
@@ -205,7 +207,8 @@ service cloud.firestore {
         'swiss-poster', 'nasa-telemetry', 'aesop-atelier', 'porsche-gt',
         'vercel-mono', 'monocle-broadsheet',
         'ios-glass', 'skeuomorph-leather', 'spotify-encore',
-        'notion-wiki', 'switch-console', 'airbnb-concierge'
+        'notion-wiki', 'switch-console', 'airbnb-concierge',
+        'leica-studio', 'muji-calm', 'arc-studio', 'seattle-civic'
       ];
     }
 
@@ -217,7 +220,8 @@ service cloud.firestore {
         'swiss-international', 'nasa-jpl', 'aesop-editorial', 'porsche-motorsport',
         'vercel-geist', 'monocle-chronicle',
         'ios-liquid-glass', 'skeuomorphic-studio', 'spotify-encore',
-        'notion-workspace', 'nintendo-switch', 'airbnb-belong'
+        'notion-workspace', 'nintendo-switch', 'airbnb-belong',
+        'leica-atelier', 'muji-zen', 'arc-workspace', 'seattle-ferry'
       ];
     }
 

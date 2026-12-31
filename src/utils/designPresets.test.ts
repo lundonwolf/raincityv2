@@ -20,9 +20,9 @@ import {
   resolveLayoutArchitectureId,
 } from './designPresets';
 
-test('BUILT_IN_DESIGN_PRESETS defines all 23 curated design presets and 23 layout architectures', () => {
-  assert.equal(LAYOUT_ARCHITECTURES.length, 23);
-  assert.equal(BUILT_IN_DESIGN_PRESETS.length, 23);
+test('BUILT_IN_DESIGN_PRESETS defines all 27 curated design presets and 27 layout architectures', () => {
+  assert.equal(LAYOUT_ARCHITECTURES.length, 27);
+  assert.equal(BUILT_IN_DESIGN_PRESETS.length, 27);
   assert.deepEqual(BUILT_IN_DESIGN_PRESET_IDS, [
     'silver-cockpit',
     'reframe-hk',
@@ -47,6 +47,10 @@ test('BUILT_IN_DESIGN_PRESETS defines all 23 curated design presets and 23 layou
     'notion-workspace',
     'nintendo-switch',
     'airbnb-belong',
+    'leica-atelier',
+    'muji-zen',
+    'arc-workspace',
+    'seattle-ferry',
   ]);
   assert.equal(DEFAULT_DESIGN_PRESET_ID, 'silver-cockpit');
   assert.equal(DEFAULT_LAYOUT_ARCHITECTURE, 'cockpit');
@@ -75,6 +79,10 @@ test('BUILT_IN_DESIGN_PRESETS defines all 23 curated design presets and 23 layou
     ['notion-workspace', 'notion-wiki', 'notion-paper'],
     ['nintendo-switch', 'switch-console', 'switch-neon'],
     ['airbnb-belong', 'airbnb-concierge', 'airbnb-rausch'],
+    ['leica-atelier', 'leica-studio', 'leica-monochrome'],
+    ['muji-zen', 'muji-calm', 'muji-linen'],
+    ['arc-workspace', 'arc-studio', 'arc-daylight'],
+    ['seattle-ferry', 'seattle-civic', 'emerald-ferry'],
   ];
 
   expectedPairs.forEach(([presetId, layoutId, paletteId], index) => {
@@ -94,7 +102,7 @@ test('BUILT_IN_DESIGN_PRESETS defines all 23 curated design presets and 23 layou
   assert.equal(isBuiltInDesignPresetId('my-custom-theme'), false);
 });
 
-test('applyDesignPresetToState switches layout architecture, palette, customization, and typography atomically across all 23 presets', () => {
+test('applyDesignPresetToState switches layout architecture, palette, customization, and typography atomically across all 27 presets', () => {
   let state = DEFAULT_SITE_SETTINGS;
 
   for (const preset of BUILT_IN_DESIGN_PRESETS) {
@@ -108,7 +116,7 @@ test('applyDesignPresetToState switches layout architecture, palette, customizat
   }
 });
 
-test('buildCustomDesignPreset and mergeDesignPresets preserve all 23 built-in presets and sort custom saved presets', () => {
+test('buildCustomDesignPreset and mergeDesignPresets preserve all 27 built-in presets and sort custom saved presets', () => {
   const customA = buildCustomDesignPreset({
     id: 'seattle-night-spatial',
     name: 'Seattle Night Spatial',
@@ -123,7 +131,7 @@ test('buildCustomDesignPreset and mergeDesignPresets preserve all 23 built-in pr
       glowIntensity: 'off',
     },
     typography: DEFAULT_SITE_SETTINGS.typography,
-    sortOrder: 24,
+    sortOrder: 28,
   });
 
   for (const reservedId of BUILT_IN_DESIGN_PRESET_IDS) {
@@ -137,18 +145,19 @@ test('buildCustomDesignPreset and mergeDesignPresets preserve all 23 built-in pr
   }
 
   const merged = mergeDesignPresets([customA]);
-  assert.equal(merged.length, 24);
+  assert.equal(merged.length, 28);
   assert.equal(merged[0].id, 'silver-cockpit');
   assert.equal(merged[7].id, 'macos-cupertino');
   assert.equal(merged[17].id, 'ios-liquid-glass');
   assert.equal(merged[18].id, 'skeuomorphic-studio');
   assert.equal(merged[22].id, 'airbnb-belong');
-  assert.equal(merged[23].id, 'seattle-night-spatial');
-  assert.equal(merged[23].layoutArchitecture, 'macos-cupertino');
-  assert.equal(merged[23].colorPalette, 'arctic-teal');
-  assert.equal(merged[23].themeCustomization.accentOverride, '#38BDF8');
+  assert.equal(merged[26].id, 'seattle-ferry');
+  assert.equal(merged[27].id, 'seattle-night-spatial');
+  assert.equal(merged[27].layoutArchitecture, 'macos-cupertino');
+  assert.equal(merged[27].colorPalette, 'arctic-teal');
+  assert.equal(merged[27].themeCustomization.accentOverride, '#38BDF8');
 
-  const appliedCustom = applyDesignPresetToState(DEFAULT_SITE_SETTINGS, merged[23]);
+  const appliedCustom = applyDesignPresetToState(DEFAULT_SITE_SETTINGS, merged[27]);
   assert.equal(detectMatchingDesignPresetId(appliedCustom, merged), 'seattle-night-spatial');
 });
 
@@ -177,5 +186,9 @@ test('resolveLayoutArchitectureId infers matching architectural layout when pale
   assert.equal(resolveLayoutArchitectureId(undefined, 'notion-paper'), 'notion-wiki');
   assert.equal(resolveLayoutArchitectureId(undefined, 'switch-neon'), 'switch-console');
   assert.equal(resolveLayoutArchitectureId(undefined, 'airbnb-rausch'), 'airbnb-concierge');
+  assert.equal(resolveLayoutArchitectureId(undefined, 'leica-monochrome'), 'leica-studio');
+  assert.equal(resolveLayoutArchitectureId(undefined, 'muji-linen'), 'muji-calm');
+  assert.equal(resolveLayoutArchitectureId(undefined, 'arc-daylight'), 'arc-studio');
+  assert.equal(resolveLayoutArchitectureId(undefined, 'emerald-ferry'), 'seattle-civic');
   assert.equal(resolveLayoutArchitectureId('unknown-layout', 'porcelain-slate'), 'cockpit');
 });

@@ -614,7 +614,7 @@ export function BlogSection({
               >
                 More from the Workshop Log
               </h2>
-              <div className="surface-inset p-3.5 rounded-2xl grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {relatedPosts.map((rel) => (
                   <a
                     key={rel.id}
@@ -975,9 +975,9 @@ export function BlogSection({
                   </a>
                 )}
 
-                {/* Main Post Grid inside Recessed Shelf */}
+                {/* Main Post Grid */}
                 {gridPosts.length > 0 && (
-                  <div className="surface-inset rounded-[26px] p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {gridPosts.map((post) => (
                       <a
                         key={post.id}
@@ -1063,7 +1063,7 @@ export function BlogSection({
             </h2>
             <p className="text-sm text-ink-secondary max-w-2xl">
               Skip shipping your scooter away. Book a mobile diagnostic or repair visit at your
-              home or office — {settings.dispatchPolicyNote}
+              home or office. {settings.dispatchPolicyNote}
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">

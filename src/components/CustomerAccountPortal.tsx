@@ -463,36 +463,20 @@ export function CustomerAccountPortal({
 
   if (!user) {
     return (
-      <section aria-labelledby="account-signin-heading" className="py-12 sm:py-20">
-        <div className="max-w-xl mx-auto px-5">
-          <div className="scooter-bezel scooter-bezel-crimson rounded-[24px] text-ink p-6 sm:p-9 space-y-6">
+      <section aria-labelledby="account-signin-heading" className="py-10 sm:py-14">
+        <div className="max-w-lg mx-auto px-5">
+          <div className="cockpit-panel rounded-[18px] text-ink p-6 sm:p-8 space-y-5">
             <div className="space-y-2">
-              <div className="font-mono text-xs text-ink-muted">
-                RIDER ACCOUNT · UPDATES &amp; DIRECT MESSAGING
+              <div className="font-mono text-xs text-accent-soft">
+                Rider Account
               </div>
-              <h1 id="account-signin-heading" className="text-3xl font-semibold tracking-tight text-ink">
-                Track your scooter repairs &amp; message your mechanic.
+              <h1 id="account-signin-heading" className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink">
+                Track your repairs &amp; message your mechanic.
               </h1>
               <p className="text-sm text-ink-secondary leading-relaxed">
-                Create an account or sign in with <strong className="text-ink">any email address</strong> (iCloud,
-                Outlook, Yahoo, Gmail, or work email) matching your booking to view live repair
-                status and message {settings.businessName}.
+                Sign in or create an account with the email address on your booking to view live
+                repair status, chat with {settings.businessName}, and save your scooter details.
               </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs text-ink-secondary">
-              <div className="lcd-screen rounded-[12px] p-3 space-y-1">
-                <div className="font-mono font-semibold text-ink">01 · LIVE STATUS</div>
-                <p>Track pending, confirmed, ongoing, and completed repair stages live.</p>
-              </div>
-              <div className="lcd-screen rounded-[12px] p-3 space-y-1">
-                <div className="font-mono font-semibold text-ink">02 · DIRECT CHAT</div>
-                <p>Share gate codes, parking notes, or questions directly with the shop.</p>
-              </div>
-              <div className="lcd-screen rounded-[12px] p-3 space-y-1">
-                <div className="font-mono font-semibold text-ink">03 · SAVED SCOOTER</div>
-                <p>Save your phone, address, and scooter model for faster booking.</p>
-              </div>
             </div>
 
             {authMode !== 'reset' ? (

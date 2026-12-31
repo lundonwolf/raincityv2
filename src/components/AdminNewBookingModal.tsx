@@ -238,7 +238,7 @@ export function AdminNewBookingModal({
                 Manual Dispatch Entry
               </p>
               <h2 id="manual-booking-modal-title" className="text-lg font-semibold text-ink">
-                Add New Booking
+                New Booking
               </h2>
             </div>
           </div>
@@ -247,7 +247,7 @@ export function AdminNewBookingModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            aria-label="Close add booking modal"
+            aria-label="Close new booking dialog"
             className="min-w-[36px] min-h-[36px] rounded-[10px] os-glass-control inline-flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer disabled:opacity-50"
           >
             <X className="w-4 h-4" aria-hidden="true" />

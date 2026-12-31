@@ -14,21 +14,21 @@ export function RiderProof({ settings, codeSnippets, onNavigate }: RiderProofPro
   const brandCount = settings.supportedBrands.length;
   const reviewSnippets = getEnabledSnippetsForPlacement(codeSnippets, 'reviews_section');
   const metrics = [
-    { value: '$0 upfront', label: 'No payment collected online to reserve' },
-    { value: `${settings.warrantyDays} days`, label: 'Workmanship warranty on every repair and tune' },
-    { value: `$${settings.hourlyRate}/hr`, label: 'Transparent hourly labor outside fixed packages' },
-    { value: `${brandCount}+ brands`, label: 'Commuter, dual-motor, and mobility scooters serviced' },
+    { value: '$0 upfront', label: 'to reserve' },
+    { value: `${settings.warrantyDays}-day`, label: 'workmanship warranty' },
+    { value: `$${settings.hourlyRate}/hr`, label: 'general labor' },
+    { value: `${brandCount}+ brands`, label: 'serviced' },
   ];
 
   return (
     <section
       id="reviews"
       aria-labelledby="reviews-heading"
-      className="py-12 sm:py-16"
+      className="py-10 sm:py-14"
     >
-      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 space-y-12">
+      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 space-y-8">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-2xl space-y-3">
+          <div className="max-w-2xl space-y-2.5">
             <p className="font-mono text-xs font-medium tracking-wider text-accent-soft">
               {settings.reviewsEyebrow}
             </p>
@@ -45,24 +45,21 @@ export function RiderProof({ settings, codeSnippets, onNavigate }: RiderProofPro
           </p>
         </div>
 
-        {/* 4-column shadowed-inset service terms strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Compact Single-Line Service Terms Strip */}
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-2.5 py-4 border-y border-line">
           {metrics.map((metric) => (
-            <div
-              key={metric.label}
-              className="lcd-screen rounded-[10px] p-5 space-y-2"
-            >
-              <div className="font-dot text-3xl font-bold lcd-glow tabular-nums">
+            <div key={metric.label} className="inline-flex items-baseline gap-2">
+              <span className="font-dot text-lg font-bold text-ink tabular-nums">
                 {metric.value}
-              </div>
-              <p className="text-xs text-ink-secondary leading-relaxed">{metric.label}</p>
+              </span>
+              <span className="text-xs text-ink-muted">{metric.label}</span>
             </div>
           ))}
         </div>
 
         {/* Dynamic Live Reviews Embed Snippets (managed in Admin → Code Snippets) */}
         {reviewSnippets.length > 0 && (
-          <div className="scooter-bezel scooter-bezel-crimson rounded-[14px] p-5 sm:p-7 space-y-5">
+          <div className="cockpit-panel rounded-[16px] p-5 sm:p-7 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3.5">
               <div className="space-y-0.5">
                 <div className="font-mono text-xs text-ink-muted">
@@ -74,7 +71,7 @@ export function RiderProof({ settings, codeSnippets, onNavigate }: RiderProofPro
               </div>
             </div>
 
-            <div className="rounded-[10px] bg-surface-raised border border-line text-ink p-4 sm:p-5 space-y-5 shadow-[var(--theme-shadow-control)]">
+            <div className="space-y-5">
               {reviewSnippets.map((snippet) => (
                 <CodeSnippetMount
                   key={snippet.id}

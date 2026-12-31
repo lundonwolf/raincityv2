@@ -425,8 +425,8 @@ export function BookingConsole({
     <section id="booking" aria-labelledby="booking-heading" className="py-12 sm:py-16">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 space-y-10">
         <div className="max-w-2xl space-y-3">
-          <p className="font-mono text-xs tracking-wider text-ink-muted">
-            Mobile Dispatch Request · {settings.dispatchPolicyNote}
+          <p className="font-mono text-xs tracking-wider text-accent-soft">
+            Mobile Scooter Repair · Seattle
           </p>
           <h1
             id="booking-heading"
@@ -471,7 +471,7 @@ export function BookingConsole({
           <div
             data-testid="booking-confirmation-ticket"
             data-booking-status={currentStatus}
-            className="scooter-bezel scooter-bezel-crimson rounded-[14px] p-6 sm:p-8 text-ink space-y-6"
+            className="cockpit-panel rounded-[16px] p-6 sm:p-8 text-ink space-y-6"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-5">
               <div className="flex items-center gap-3">
@@ -521,7 +521,7 @@ export function BookingConsole({
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6">
-              <div className="lcd-screen rounded-[10px] p-5 text-ink space-y-4">
+              <div className="surface-inset rounded-[12px] p-5 text-ink space-y-4">
                 <div className="flex items-center justify-between text-xs font-mono text-ink-muted border-b border-line pb-3">
                   <span>DISPATCH MANIFEST</span>
                   <span>{confirmedBooking.modeLabel.toUpperCase()}</span>
@@ -632,9 +632,9 @@ export function BookingConsole({
                 )}
               </div>
 
-              <div className="lcd-screen rounded-[10px] p-5 flex flex-col justify-between gap-5">
+              <div className="surface-inset rounded-[12px] p-5 flex flex-col justify-between gap-5">
                 <div className="space-y-3">
-                  <div className="lcd-frame rounded-[12px] p-4 space-y-1">
+                  <div className="space-y-1">
                     <div className="font-mono text-[11px] text-ink-muted">ESTIMATED LABOR</div>
                     <div className="font-dot text-4xl font-extrabold lcd-glow tabular-nums">
                       {confirmedBooking.estimateLabel}
@@ -692,27 +692,26 @@ export function BookingConsole({
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="scooter-bezel rounded-[14px] text-ink p-6 sm:p-8 space-y-6"
+              className="cockpit-panel rounded-[16px] text-ink p-6 sm:p-8 space-y-6"
             >
-              <div className="rounded-[9px] surface-inset px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="pb-4 border-b border-line flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2 text-ink-secondary">
                   <UserCircle2 className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
                   {signedInUser?.email ? (
                     signedInUser.emailVerified ? (
                       <span>
-                        Signed in as <strong className="text-ink">{signedInUser.email}</strong> — this booking will
-                        automatically appear in My Account for live status updates &amp; messaging.
+                        Signed in as <strong className="text-ink">{signedInUser.email}</strong> —
+                        booking will sync to My Account.
                       </span>
                     ) : (
                       <span>
-                        Signed in as <strong className="text-ink">{signedInUser.email}</strong> — verify your email in
-                        My Account to unlock live repair updates &amp; direct messaging.
+                        Signed in as <strong className="text-ink">{signedInUser.email}</strong> —
+                        verify your email in My Account for live updates.
                       </span>
                     )
                   ) : (
                     <span>
-                      Sign in or create an account with any email to track live repair updates
-                      &amp; message your mechanic directly.
+                      Have an account? Sign in to track repair updates and message your mechanic.
                     </span>
                   )}
                 </div>
@@ -721,7 +720,7 @@ export function BookingConsole({
                   onClick={() => onNavigate('/account')}
                   className="font-semibold text-accent-soft hover:text-ink transition-colors whitespace-nowrap cursor-pointer"
                 >
-                  {signedInUser ? 'Open My Account' : 'Sign In / My Account'}
+                  {signedInUser ? 'Open My Account' : 'Sign In'}
                 </button>
               </div>
               <fieldset className="space-y-3">
@@ -1159,98 +1158,96 @@ export function BookingConsole({
               </p>
             </form>
 
-            {/* Right: Recessed Shadowed-Inset Live Estimate Summary */}
+            {/* Right: Single-Elevation Live Estimate Summary */}
             <aside
               aria-label="Repair estimate summary"
-              className="scooter-bezel scooter-bezel-crimson rounded-[14px] p-3"
+              className="cockpit-panel rounded-[16px] p-5 sm:p-6 space-y-6"
             >
-              <div className="lcd-screen rounded-[10px] p-5 sm:p-6 space-y-6">
-                <div className="flex items-center justify-between border-b border-line pb-4">
-                  <span className="font-mono text-xs text-ink-muted">LIVE LABOR ESTIMATE</span>
-                  <span className="font-mono text-xs lcd-glow tabular-nums">
-                    {estimate.selectedServices.length} ITEM
-                    {estimate.selectedServices.length === 1 ? '' : 'S'}
-                  </span>
-                </div>
+              <div className="flex items-center justify-between border-b border-line pb-4">
+                <span className="font-mono text-xs text-ink-muted">LIVE LABOR ESTIMATE</span>
+                <span className="font-mono text-xs lcd-glow tabular-nums">
+                  {estimate.selectedServices.length} ITEM
+                  {estimate.selectedServices.length === 1 ? '' : 'S'}
+                </span>
+              </div>
 
-                {estimate.selectedServices.length === 0 ? (
-                  <p className="text-sm text-ink-secondary py-4">
-                    Choose one or more service packages or hourly labor items on the left to inspect
-                    estimated labor and duration.
-                  </p>
-                ) : (
-                  <div className="space-y-4">
-                    <ul className="divide-y divide-line">
-                      {estimate.selectedServices.map((service) => (
-                        <li
-                          key={service.id}
-                          className="py-3 first:pt-0 flex items-start justify-between gap-4 text-sm"
-                        >
-                          <div>
-                            <div className="font-medium text-ink">{service.title}</div>
-                            <div className="font-mono text-[11px] text-ink-muted mt-0.5 tabular-nums">
-                              {formatDuration(service.durationMinutes)} ·{' '}
-                              {service.mode === 'mobile' ? 'On-Site' : 'Mobile / Pickup'}
-                            </div>
+              {estimate.selectedServices.length === 0 ? (
+                <p className="text-sm text-ink-secondary py-4">
+                  Choose one or more service packages or hourly labor items on the left to see
+                  estimated labor and duration.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  <ul className="divide-y divide-line">
+                    {estimate.selectedServices.map((service) => (
+                      <li
+                        key={service.id}
+                        className="py-3 first:pt-0 flex items-start justify-between gap-4 text-sm"
+                      >
+                        <div>
+                          <div className="font-medium text-ink">{service.title}</div>
+                          <div className="font-mono text-[11px] text-ink-muted mt-0.5 tabular-nums">
+                            {formatDuration(service.durationMinutes)} ·{' '}
+                            {service.mode === 'mobile' ? 'On-Site' : 'Mobile / Pickup'}
                           </div>
-                          <span className="font-mono text-xs text-ink tabular-nums shrink-0">
-                            {formatServicePrice(service)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    <div className="space-y-2 pt-3 border-t border-line text-xs font-mono">
-                      {estimate.diagnosticCredit > 0 && (
-                        <div className="flex items-center justify-between text-sky-700 dark:text-sky-300">
-                          <span>Electrical Diagnosis Credit</span>
-                          <span className="tabular-nums">
-                            -{formatCurrency(estimate.diagnosticCredit)}
-                          </span>
                         </div>
-                      )}
-                      <div className="flex items-center justify-between text-ink-muted">
-                        <span>Upfront Booking Fee</span>
-                        <span className="tabular-nums text-eco">$0</span>
-                      </div>
-                      <div className="flex items-center justify-between text-ink-muted">
-                        <span>Estimated Labor Time</span>
-                        <span className="tabular-nums text-ink">
-                          {formatDuration(estimate.estimatedMinutes)}
+                        <span className="font-mono text-xs text-ink tabular-nums shrink-0">
+                          {formatServicePrice(service)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="space-y-2 pt-3 border-t border-line text-xs font-mono">
+                    {estimate.diagnosticCredit > 0 && (
+                      <div className="flex items-center justify-between text-sky-700 dark:text-sky-300">
+                        <span>Electrical Diagnosis Credit</span>
+                        <span className="tabular-nums">
+                          -{formatCurrency(estimate.diagnosticCredit)}
                         </span>
                       </div>
+                    )}
+                    <div className="flex items-center justify-between text-ink-muted">
+                      <span>Upfront Booking Fee</span>
+                      <span className="tabular-nums text-eco">$0</span>
                     </div>
-
-                    <div className="lcd-frame rounded-[8px] p-4 flex items-baseline justify-between gap-4">
-                      <span className="text-sm font-medium text-ink-secondary">Estimated Labor</span>
-                      <span
-                        data-testid="booking-estimate-total"
-                        className="font-dot text-3xl font-bold lcd-glow tabular-nums"
-                      >
-                        {estimate.estimatedLaborLabel}
+                    <div className="flex items-center justify-between text-ink-muted">
+                      <span>Estimated Labor Time</span>
+                      <span className="tabular-nums text-ink">
+                        {formatDuration(estimate.estimatedMinutes)}
                       </span>
                     </div>
-                    <p className="text-[11px] text-ink-muted leading-relaxed">
-                      Labor only; parts and applicable tax are additional and confirmed before work.
-                    </p>
                   </div>
-                )}
 
-                <div className="pt-4 border-t border-line space-y-1.5 text-xs text-ink-muted">
-                  <p>Questions before booking?</p>
-                  <p className="font-mono text-ink">
-                    <a href={phoneHref} className="hover:text-accent-soft transition-colors">
-                      {settings.phoneDisplay}
-                    </a>{' '}
-                    ·{' '}
-                    <a
-                      href={`mailto:${settings.email}`}
-                      className="hover:text-accent-soft transition-colors"
+                  <div className="pt-4 border-t border-line flex items-baseline justify-between gap-4">
+                    <span className="text-sm font-medium text-ink-secondary">Estimated Labor</span>
+                    <span
+                      data-testid="booking-estimate-total"
+                      className="font-dot text-3xl font-bold lcd-glow tabular-nums"
                     >
-                      {settings.email}
-                    </a>
+                      {estimate.estimatedLaborLabel}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-ink-muted leading-relaxed">
+                    Labor only; parts and applicable tax are additional and confirmed before work.
                   </p>
                 </div>
+              )}
+
+              <div className="pt-4 border-t border-line space-y-1.5 text-xs text-ink-muted">
+                <p>Questions before booking?</p>
+                <p className="font-mono text-ink">
+                  <a href={phoneHref} className="hover:text-accent-soft transition-colors">
+                    {settings.phoneDisplay}
+                  </a>{' '}
+                  ·{' '}
+                  <a
+                    href={`mailto:${settings.email}`}
+                    className="hover:text-accent-soft transition-colors"
+                  >
+                    {settings.email}
+                  </a>
+                </p>
               </div>
             </aside>
           </div>
