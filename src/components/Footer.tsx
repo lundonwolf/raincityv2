@@ -5,11 +5,13 @@ import { formatPhoneHref } from '../utils/phoneLinks';
 
 interface FooterProps {
   settings: SiteSettings;
+  closedMode?: boolean;
   onNavigate: (route: AppRoute) => void;
 }
 
 export function Footer({
   settings,
+  closedMode = false,
   onNavigate,
 }: FooterProps) {
   const phoneHref = formatPhoneHref(settings.phoneDisplay);
@@ -44,29 +46,31 @@ export function Footer({
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-6 text-xs">
-          <nav aria-label="Footer site navigation" className="space-y-3">
-            <div className="font-mono text-[11px] font-medium tracking-[0.08em] text-ink-muted">
-              Services &amp; Account
-            </div>
-            <div className="flex flex-col gap-2 text-ink-secondary">
-              <a href="/" onClick={(e) => go(e, '/')} className="hover:text-ink transition-colors">
-                Home
-              </a>
-              <a href="/pricing" onClick={(e) => go(e, '/pricing')} className="hover:text-ink transition-colors">
-                Pricing &amp; Services
-              </a>
-              <a href="/book" onClick={(e) => go(e, '/book')} className="hover:text-ink transition-colors">
-                Book Repair
-              </a>
-              <a href="/reviews" onClick={(e) => go(e, '/reviews')} className="hover:text-ink transition-colors">
-                Reviews
-              </a>
-              <a href="/account" onClick={(e) => go(e, '/account')} className="hover:text-ink transition-colors">
-                My Account
-              </a>
-            </div>
-          </nav>
+        <div className={`grid ${closedMode ? 'grid-cols-1' : 'grid-cols-2'} gap-6 text-xs`}>
+          {!closedMode && (
+            <nav aria-label="Footer site navigation" className="space-y-3">
+              <div className="font-mono text-[11px] font-medium tracking-[0.08em] text-ink-muted">
+                Services &amp; Account
+              </div>
+              <div className="flex flex-col gap-2 text-ink-secondary">
+                <a href="/" onClick={(e) => go(e, '/')} className="hover:text-ink transition-colors">
+                  Home
+                </a>
+                <a href="/pricing" onClick={(e) => go(e, '/pricing')} className="hover:text-ink transition-colors">
+                  Pricing &amp; Services
+                </a>
+                <a href="/book" onClick={(e) => go(e, '/book')} className="hover:text-ink transition-colors">
+                  Book Repair
+                </a>
+                <a href="/reviews" onClick={(e) => go(e, '/reviews')} className="hover:text-ink transition-colors">
+                  Reviews
+                </a>
+                <a href="/account" onClick={(e) => go(e, '/account')} className="hover:text-ink transition-colors">
+                  My Account
+                </a>
+              </div>
+            </nav>
+          )}
 
           <nav aria-label="Guides and policy links" className="space-y-3">
             <div className="font-mono text-[11px] font-medium tracking-[0.08em] text-ink-muted">

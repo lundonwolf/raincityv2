@@ -108,3 +108,46 @@ test('getRouteSeoMetadata resolves /blog and /blog/:slug post titles cleanly', (
   assert.ok(postMeta.title.includes('Segway Ninebot Error 14 Diagnosis'));
   assert.equal(postMeta.description, 'Decode E14 throttle hall sensor faults.');
 });
+
+test('getRouteSeoMetadata applies noindex on closed routes during maintenanceMode while preserving blog and policies', () => {
+  const closedSettings = {
+    maintenanceMode: true,
+    maintenanceHeadline: 'Closed for winter service',
+    maintenanceMessage: 'Back online soon.',
+  };
+
+  const home = getRouteSeoMetadata('/', closedSettings);
+  assert.equal(home.robots, 'noindex, nofollow');
+  assert.ok(home.title.includes('Closed for winter service'));
+  assert.equal(home.description, 'Back online soon.');
+
+  const pricing = getRouteSeoMetadata('/pricing', closedSettings);
+  assert.equal(pricing.robots, 'noindex, nofollow');
+
+  const book = getRouteSeoMetadata('/book', closedSettings);
+  assert.equal(book.robots, 'noindex, nofollow');
+
+  // Blog and policies stay indexed with their real titles
+  const blog = getRouteSeoMetadata('/blog', closedSettings);
+  assert.equal(blog.robots, 'index, follow');
+  assert.ok(blog.title.includes('Workshop Blog'));
+
+  const disassembly = getRouteSeoMetadata('/blog/disassembly-guides', closedSettings);
+  assert.equal(disassembly.robots, 'index, follow');
+  assert.ok(disassembly.title.includes('Disassembly Guides'));
+
+  const warranty = getRouteSeoMetadata('/warranty', closedSettings);
+  assert.equal(warranty.robots, 'index, follow');
+  assert.ok(warranty.title.includes('Repair Warranty'));
+
+  const terms = getRouteSeoMetadata('/terms', closedSettings);
+  assert.equal(terms.robots, 'index, follow');
+
+  const privacy = getRouteSeoMetadata('/privacy', closedSettings);
+  assert.equal(privacy.robots, 'index, follow');
+
+  const admin = getRouteSeoMetadata('/admin', closedSettings);
+  assert.equal(admin.robots, 'noindex, nofollow');
+  assert.ok(admin.title.includes('Admin Console'));
+});
+

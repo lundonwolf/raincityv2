@@ -235,6 +235,8 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
           'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
+          'maintenanceMode', 'maintenanceHeadline', 'maintenanceMessage',
+          'maintenanceReturnNote', 'maintenanceShowContact',
           'googlePlaceId', 'footerNote', 'colorPalette',
           'layoutArchitecture', 'activeDesignPresetId',
           'themeAccentOverride', 'themeEcoOverride', 'themeSurfaceContrast',
@@ -249,6 +251,11 @@ service cloud.firestore {
         && isNonEmptyString(data.dispatchPolicyNote, 4, 240)
         && data.warrantyDays is number && data.warrantyDays >= 0 && data.warrantyDays <= 365
         && isOptionalString(data.announcement, 240)
+        && (!('maintenanceMode' in data) || data.maintenanceMode is bool)
+        && (!('maintenanceHeadline' in data) || isOptionalString(data.maintenanceHeadline, 140))
+        && (!('maintenanceMessage' in data) || isOptionalString(data.maintenanceMessage, 1000))
+        && (!('maintenanceReturnNote' in data) || isOptionalString(data.maintenanceReturnNote, 180))
+        && (!('maintenanceShowContact' in data) || data.maintenanceShowContact is bool)
         && data.googlePlaceId is string
         && data.googlePlaceId.size() <= 128
         && data.googlePlaceId.matches('^[a-zA-Z0-9_\\-]*$')
@@ -765,6 +772,8 @@ service cloud.firestore {
         && incoming().diff(existing()).changedKeys().hasOnly([
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
           'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
+          'maintenanceMode', 'maintenanceHeadline', 'maintenanceMessage',
+          'maintenanceReturnNote', 'maintenanceShowContact',
           'googlePlaceId', 'footerNote', 'colorPalette',
           'layoutArchitecture', 'activeDesignPresetId',
           'themeAccentOverride', 'themeEcoOverride', 'themeSurfaceContrast',
@@ -773,6 +782,8 @@ service cloud.firestore {
         && incoming().diff(existing()).addedKeys().hasOnly([
           'businessName', 'tagline', 'phoneDisplay', 'email', 'hoursShort',
           'hourlyRate', 'dispatchPolicyNote', 'warrantyDays', 'announcement',
+          'maintenanceMode', 'maintenanceHeadline', 'maintenanceMessage',
+          'maintenanceReturnNote', 'maintenanceShowContact',
           'googlePlaceId', 'footerNote', 'colorPalette',
           'layoutArchitecture', 'activeDesignPresetId',
           'themeAccentOverride', 'themeEcoOverride', 'themeSurfaceContrast',

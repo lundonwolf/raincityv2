@@ -39,6 +39,7 @@ import { AssistantWidget } from './components/AssistantWidget';
 import { CustomerAccountPortal } from './components/CustomerAccountPortal';
 import { Footer } from './components/Footer';
 import { GlobalSnippetsHost } from './components/GlobalSnippetsHost';
+import { MaintenanceScreen } from './components/MaintenanceScreen';
 import { SiteBannerSlots } from './components/SiteBannerSlots';
 import {
   DEFAULT_CODE_SNIPPETS,
@@ -88,6 +89,7 @@ import {
   writeClientSiteCache,
 } from './utils/bootstrapState';
 import { shouldClearConfirmedBookingOnDelete } from './utils/bookingSync';
+import { shouldShowMaintenanceScreen } from './utils/maintenanceMode';
 
 const STORAGE_KEY_BOOKING = 'rain_city_scooter_confirmed_booking_v2';
 const STORAGE_KEY_SERVICES = 'rain_city_scooter_selected_services_v2';
@@ -376,6 +378,21 @@ export default function App() {
   };
 
   const hasMapsApiKey = GOOGLE_MAPS_API_KEY.length > 0;
+  const isMaintenanceLocked = shouldShowMaintenanceScreen(publicSettings, currentRoute);
+  const isMaintenancePublicSubpage = Boolean(publicSettings.maintenanceMode) && currentRoute !== '/admin';
+
+  if (isMaintenanceLocked) {
+    return (
+      <>
+        <GlobalSnippetsHost
+          snippets={[]}
+          headVerificationTags={seoSettings.headVerificationTags}
+          currentRoute={currentRoute}
+        />
+        <MaintenanceScreen settings={publicSettings} onNavigate={navigate} />
+      </>
+    );
+  }
 
   const appShell = (
     <div id="top" className="min-h-screen flex flex-col bg-canvas text-ink transition-colors duration-200">
@@ -409,18 +426,38 @@ export default function App() {
         onNavigate={navigate}
       />
 
-      {publicSettings.announcement.trim().length > 0 && (
-        <div className="surface-inset border-b border-line py-2 px-4 text-center font-mono text-xs text-ink-secondary">
-          {publicSettings.announcement}
+      {isMaintenancePublicSubpage ? (
+        <div className="border-b border-line bg-surface px-4 py-2 text-center text-xs text-ink-secondary">
+          <span>
+            Online booking is temporarily paused.{' '}
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/');
+              }}
+              className="font-medium text-ink underline underline-offset-4 decoration-line hover:decoration-accent"
+            >
+              Read closure notice
+            </a>
+          </span>
         </div>
-      )}
+      ) : (
+        <>
+          {publicSettings.announcement.trim().length > 0 && (
+            <div className="surface-inset border-b border-line py-2 px-4 text-center font-mono text-xs text-ink-secondary">
+              {publicSettings.announcement}
+            </div>
+          )}
 
-      <SiteBannerSlots
-        placement="top_banner"
-        snippets={codeSnippets}
-        currentRoute={currentRoute}
-        colorPalette={publicSettings.colorPalette}
-      />
+          <SiteBannerSlots
+            placement="top_banner"
+            snippets={codeSnippets}
+            currentRoute={currentRoute}
+            colorPalette={publicSettings.colorPalette}
+          />
+        </>
+      )}
 
       <main className="flex-1">
         {currentRoute === '/' &&
@@ -891,24 +928,29 @@ export default function App() {
         )}
       </main>
 
-      <SiteBannerSlots
-        placement="bottom_banner"
-        snippets={codeSnippets}
-        currentRoute={currentRoute}
-        colorPalette={publicSettings.colorPalette}
-      />
+      {!isMaintenancePublicSubpage && (
+        <SiteBannerSlots
+          placement="bottom_banner"
+          snippets={codeSnippets}
+          currentRoute={currentRoute}
+          colorPalette={publicSettings.colorPalette}
+        />
+      )}
 
       <Footer
         settings={publicSettings}
+        closedMode={isMaintenancePublicSubpage}
         onNavigate={navigate}
       />
 
-      <AssistantWidget
-        services={services}
-        settings={publicSettings}
-        currentRoute={currentRoute}
-        onNavigate={navigate}
-      />
+      {!isMaintenancePublicSubpage && (
+        <AssistantWidget
+          services={services}
+          settings={publicSettings}
+          currentRoute={currentRoute}
+          onNavigate={navigate}
+        />
+      )}
     </div>
   );
 

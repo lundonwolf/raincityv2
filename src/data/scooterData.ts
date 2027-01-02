@@ -48,6 +48,11 @@ export interface SiteSettings {
   dispatchPolicyNote: string;
   warrantyDays: number;
   announcement: string;
+  maintenanceMode: boolean;
+  maintenanceHeadline: string;
+  maintenanceMessage: string;
+  maintenanceReturnNote: string;
+  maintenanceShowContact: boolean;
   googlePlaceId: string;
   // Home page copy
   heroEyebrow: string;
@@ -311,6 +316,12 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   dispatchPolicyNote: 'Parts and applicable tax are additional.',
   warrantyDays: 30,
   announcement: '',
+  maintenanceMode: false,
+  maintenanceHeadline: 'Temporarily closed for maintenance',
+  maintenanceMessage:
+    'We are taking a short break to update our schedule and service setup. Online booking is paused until we reopen, though our blog, repair guides, and policies remain available.',
+  maintenanceReturnNote: '',
+  maintenanceShowContact: true,
   googlePlaceId: '',
   heroEyebrow: 'Mobile Electric Scooter Repair',
   heroHeadline: 'Mobile scooter repair, engineered like an instrument.',

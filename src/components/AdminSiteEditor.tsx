@@ -87,8 +87,16 @@ import {
   normalizeTypographySettings,
   type TypographySettings,
 } from '../utils/typographySettings';
+import {
+  DEFAULT_MAINTENANCE_HEADLINE,
+  DEFAULT_MAINTENANCE_MESSAGE,
+  MAX_MAINTENANCE_HEADLINE_LEN,
+  MAX_MAINTENANCE_MESSAGE_LEN,
+  MAX_MAINTENANCE_RETURN_NOTE_LEN,
+} from '../utils/maintenanceMode';
 import { AdminThemeStudio } from './AdminThemeStudio';
 import { AdminTypographyPicker } from './AdminTypographyPicker';
+import { MaintenanceScreen } from './MaintenanceScreen';
 import { SafeImage } from './SafeImage';
 import { ServerAssetPicker } from './ServerAssetPicker';
 
@@ -219,6 +227,7 @@ export function AdminSiteEditor({
     tone: 'ok' | 'error';
     message: string;
   } | null>(null);
+  const [previewingMaintenance, setPreviewingMaintenance] = useState(false);
 
   const todayDateKey = getTodayPacificDateKey();
 
@@ -521,6 +530,11 @@ export function AdminSiteEditor({
         dispatchPolicyNote: DEFAULT_SITE_SETTINGS.dispatchPolicyNote,
         warrantyDays: DEFAULT_SITE_SETTINGS.warrantyDays,
         announcement: DEFAULT_SITE_SETTINGS.announcement,
+        maintenanceMode: DEFAULT_SITE_SETTINGS.maintenanceMode,
+        maintenanceHeadline: DEFAULT_SITE_SETTINGS.maintenanceHeadline,
+        maintenanceMessage: DEFAULT_SITE_SETTINGS.maintenanceMessage,
+        maintenanceReturnNote: DEFAULT_SITE_SETTINGS.maintenanceReturnNote,
+        maintenanceShowContact: DEFAULT_SITE_SETTINGS.maintenanceShowContact,
         footerNote: DEFAULT_SITE_SETTINGS.footerNote,
         colorPalette: DEFAULT_SITE_SETTINGS.colorPalette,
         themeCustomization: { ...DEFAULT_THEME_CUSTOMIZATION },
@@ -750,6 +764,137 @@ export function AdminSiteEditor({
       {/* SECTION 1: BRAND & CONTACT */}
       {section === 'global' && (
         <div className="space-y-6">
+          {/* Temporary Closure / Maintenance Mode Control */}
+          <div
+            data-testid="admin-maintenance-panel"
+            className={`rounded-[16px] border p-5 sm:p-6 space-y-5 transition-colors ${
+              draft.maintenanceMode
+                ? 'bg-amber-500/10 border-amber-500/45'
+                : 'bg-surface-raised border-line'
+            }`}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-1 max-w-xl">
+                <h3 className="text-base font-semibold text-ink">
+                  Temporary Closure (Maintenance Mode)
+                </h3>
+                <p className="text-xs text-ink-secondary leading-relaxed">
+                  When turned on, visitors see your message below on the main site and cannot book
+                  online or access pricing, reviews, or accounts. Your Blog &amp; Guides, Policies
+                  (Warranty, Terms, Privacy), and Admin Console (/admin) remain accessible.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  data-testid="admin-maintenance-preview-btn"
+                  onClick={() => setPreviewingMaintenance(true)}
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-[10px] os-glass-control text-xs font-semibold text-ink inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                  Preview Closed Page
+                </button>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(draft.maintenanceMode)}
+                  data-testid="admin-maintenance-toggle"
+                  onClick={() =>
+                    setDraft((prev) => ({ ...prev, maintenanceMode: !prev.maintenanceMode }))
+                  }
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-[10px] text-xs font-semibold inline-flex items-center gap-2.5 border transition-colors whitespace-nowrap cursor-pointer ${
+                    draft.maintenanceMode
+                      ? 'bg-amber-600 text-white border-amber-600 hover:bg-amber-700'
+                      : 'os-glass-control text-ink border-line'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`w-7 h-4 rounded-full relative transition-colors ${
+                      draft.maintenanceMode ? 'bg-white/30' : 'bg-ink/20'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-transform ${
+                        draft.maintenanceMode ? 'translate-x-3.5' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </span>
+                  <span>{draft.maintenanceMode ? 'Site Closed' : 'Site Open'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1 border-t border-line">
+              <div className="space-y-1">
+                <label htmlFor="set-maintenance-headline" className="text-xs font-semibold">
+                  Closed Page Headline
+                </label>
+                <input
+                  id="set-maintenance-headline"
+                  type="text"
+                  maxLength={MAX_MAINTENANCE_HEADLINE_LEN}
+                  value={draft.maintenanceHeadline}
+                  onChange={(e) => setDraft({ ...draft, maintenanceHeadline: e.target.value })}
+                  placeholder={DEFAULT_MAINTENANCE_HEADLINE}
+                  className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
+                />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="set-maintenance-return" className="text-xs font-semibold">
+                  Expected Return Note (Optional)
+                </label>
+                <input
+                  id="set-maintenance-return"
+                  type="text"
+                  maxLength={MAX_MAINTENANCE_RETURN_NOTE_LEN}
+                  value={draft.maintenanceReturnNote}
+                  onChange={(e) => setDraft({ ...draft, maintenanceReturnNote: e.target.value })}
+                  placeholder="e.g. Reopening Monday, Jan 12 at 10:00 AM"
+                  className="w-full min-h-[40px] px-3 rounded-[10px] input-inset text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="set-maintenance-message" className="text-xs font-semibold">
+                Message for Customers
+              </label>
+              <textarea
+                id="set-maintenance-message"
+                rows={4}
+                maxLength={MAX_MAINTENANCE_MESSAGE_LEN}
+                value={draft.maintenanceMessage}
+                onChange={(e) => setDraft({ ...draft, maintenanceMessage: e.target.value })}
+                placeholder={DEFAULT_MAINTENANCE_MESSAGE}
+                className="w-full p-3 rounded-[10px] input-inset text-sm leading-relaxed"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-ink-secondary cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={draft.maintenanceShowContact !== false}
+                    onChange={(e) =>
+                      setDraft({ ...draft, maintenanceShowContact: e.target.checked })
+                    }
+                    className="w-4 h-4 accent-[var(--cockpit-accent)]"
+                  />
+                  <span>Show phone number &amp; email on the closed page</span>
+                </label>
+                <span className="font-mono tabular-nums">
+                  {draft.maintenanceMessage.length}/{MAX_MAINTENANCE_MESSAGE_LEN}
+                </span>
+              </div>
+            </div>
+
+            {draft.maintenanceMode !== settings.maintenanceMode && (
+              <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
+                Unsaved change — click &ldquo;Publish All Site Changes&rdquo; above to{' '}
+                {draft.maintenanceMode ? 'close the site' : 'reopen the site'}.
+              </p>
+            )}
+          </div>
+
           {/* Quick Theme & Palette Status Strip */}
           <div className="rounded-[16px] bg-surface-raised border border-line p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
@@ -2290,6 +2435,14 @@ export function AdminSiteEditor({
             </div>
           </div>
         </div>
+      )}
+
+      {previewingMaintenance && (
+        <MaintenanceScreen
+          settings={draft}
+          previewMode
+          onExitPreview={() => setPreviewingMaintenance(false)}
+        />
       )}
     </form>
   );

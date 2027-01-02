@@ -584,24 +584,40 @@ export function BlogSection({
           {/* On-Site Repair CTA */}
           <div className="os-glass rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
             <div className="space-y-1.5">
-              <p className="font-mono text-xs text-accent-soft">Mobile Diagnostics & Repair</p>
+              <p className="font-mono text-xs text-accent-soft">
+                {settings.maintenanceMode ? 'Temporary Closure' : 'Mobile Diagnostics & Repair'}
+              </p>
               <h2 className="text-xl font-semibold text-ink">
-                Dealing with this issue on your scooter?
+                {settings.maintenanceMode
+                  ? 'Online booking is temporarily paused'
+                  : 'Dealing with this issue on your scooter?'}
               </h2>
               <p className="text-sm text-ink-secondary max-w-xl">
-                {settings.businessName} comes to your doorstep across Seattle with a{' '}
-                {settings.warrantyDays}-day workmanship warranty.
+                {settings.maintenanceMode
+                  ? `Read our closure notice for current updates from ${settings.businessName}.`
+                  : `${settings.businessName} comes to your doorstep across Seattle with a ${settings.warrantyDays}-day workmanship warranty.`}
               </p>
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">
-              <a
-                href="/book"
-                onClick={(e) => handleLinkNav(e, '/book')}
-                className="min-h-[44px] px-5 py-2.5 rounded-lg bg-accent hover:bg-accent-hover text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
-              >
-                Book Mobile Repair
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </a>
+              {settings.maintenanceMode ? (
+                <a
+                  href="/"
+                  onClick={(e) => handleLinkNav(e, '/')}
+                  className="os-glass-control min-h-[44px] px-5 py-2.5 rounded-lg text-ink text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+                >
+                  Closure Notice
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </a>
+              ) : (
+                <a
+                  href="/book"
+                  onClick={(e) => handleLinkNav(e, '/book')}
+                  className="min-h-[44px] px-5 py-2.5 rounded-lg bg-accent hover:bg-accent-hover text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+                >
+                  Book Mobile Repair
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </a>
+              )}
             </div>
           </div>
 
@@ -1057,31 +1073,58 @@ export function BlogSection({
         {/* Bottom Diagnostic / Booking Strip */}
         <div className="os-glass rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1.5">
-            <p className="font-mono text-xs text-accent-soft">On-Site Seattle Support</p>
+            <p className="font-mono text-xs text-accent-soft">
+              {settings.maintenanceMode ? 'Temporary Closure' : 'On-Site Seattle Support'}
+            </p>
             <h2 className="text-xl sm:text-2xl font-semibold text-ink">
-              Stuck on a stubborn error code or mechanical failure?
+              {settings.maintenanceMode
+                ? 'Online booking is temporarily paused'
+                : 'Stuck on a stubborn error code or mechanical failure?'}
             </h2>
             <p className="text-sm text-ink-secondary max-w-2xl">
-              Skip shipping your scooter away. Book a mobile diagnostic or repair visit at your
-              home or office. {settings.dispatchPolicyNote}
+              {settings.maintenanceMode
+                ? 'Our blog, error code database, P-settings, disassembly guides, and policies remain open while we are paused.'
+                : `Skip shipping your scooter away. Book a mobile diagnostic or repair visit at your home or office. ${settings.dispatchPolicyNote}`}
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
-            <a
-              href="/book"
-              onClick={(e) => handleLinkNav(e, '/book')}
-              className="min-h-[44px] px-5 py-2.5 rounded-lg bg-accent hover:bg-accent-hover text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
-            >
-              Schedule Mobile Repair
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </a>
-            <a
-              href="/pricing"
-              onClick={(e) => handleLinkNav(e, '/pricing')}
-              className="os-glass-control min-h-[44px] px-5 py-2.5 rounded-lg text-ink text-sm font-semibold inline-flex items-center justify-center transition-colors whitespace-nowrap"
-            >
-              View Pricing Menu
-            </a>
+            {settings.maintenanceMode ? (
+              <>
+                <a
+                  href="/"
+                  onClick={(e) => handleLinkNav(e, '/')}
+                  className="os-glass-control min-h-[44px] px-5 py-2.5 rounded-lg text-ink text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+                >
+                  Closure Notice
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </a>
+                <a
+                  href="/warranty"
+                  onClick={(e) => handleLinkNav(e, '/warranty')}
+                  className="os-glass-control min-h-[44px] px-5 py-2.5 rounded-lg text-ink text-sm font-semibold inline-flex items-center justify-center transition-colors whitespace-nowrap"
+                >
+                  View Policies
+                </a>
+              </>
+            ) : (
+              <>
+                <a
+                  href="/book"
+                  onClick={(e) => handleLinkNav(e, '/book')}
+                  className="min-h-[44px] px-5 py-2.5 rounded-lg bg-accent hover:bg-accent-hover text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+                >
+                  Schedule Mobile Repair
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </a>
+                <a
+                  href="/pricing"
+                  onClick={(e) => handleLinkNav(e, '/pricing')}
+                  className="os-glass-control min-h-[44px] px-5 py-2.5 rounded-lg text-ink text-sm font-semibold inline-flex items-center justify-center transition-colors whitespace-nowrap"
+                >
+                  View Pricing Menu
+                </a>
+              </>
+            )}
           </div>
         </div>
       </div>

@@ -283,6 +283,17 @@ test('Dirty Dozen security invariants are enforced in Firestore rules', () => {
   assert.match(rules, /match \/designPresets\/\{presetId\}[\s\S]*allow update: if isVerifiedUser\(\) && isValidId\(presetId\)[\s\S]*isValidDesignPreset\(incoming\(\)\)[\s\S]*incoming\(\)\.id == existing\(\)\.id[\s\S]*affectedKeys\(\)\.hasOnly\([\s\S]*isAdmin\(\);/);
   assert.match(rules, /match \/designPresets\/\{presetId\}[\s\S]*allow delete: if isVerifiedUser\(\) && isValidId\(presetId\)[\s\S]*isAdmin\(\);/);
 
+  // 22. Maintenance mode temporary closure fields are optional and validated on siteSettings/main
+  for (const field of [
+    'maintenanceMode',
+    'maintenanceHeadline',
+    'maintenanceMessage',
+    'maintenanceReturnNote',
+    'maintenanceShowContact',
+  ]) {
+    assert.ok(rules.includes(`'${field}'`), `Expected ${field} in firestore.rules`);
+  }
+
   // Ensure no validator or booking update rule approaches Firestore's 1,000-expression runtime ceiling
   for (const m of rules.matchAll(/function (isValid[A-Za-z0-9_]+)\([\s\S]*?^\s{4}\}/gm)) {
     const body = m[0];

@@ -1888,6 +1888,36 @@ export function AdminConsole({
               </div>
             )}
 
+            {/* Active Maintenance Mode Alert */}
+            {settings.maintenanceMode && (
+              <div
+                role="alert"
+                data-testid="admin-maintenance-active-banner"
+                className="rounded-[12px] bg-amber-500/12 border border-amber-500/45 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-2.5 text-xs font-medium text-ink">
+                  <AlertTriangle
+                    className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    <strong className="font-semibold">Maintenance Mode is ON.</strong> Visitors see
+                    your temporary closure message everywhere except the Blog, Policies, and /admin.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSiteEditorSection('global');
+                    setActiveTab('site');
+                  }}
+                  className="min-h-[34px] px-3 py-1 rounded-[8px] os-glass-control text-xs font-semibold text-ink whitespace-nowrap cursor-pointer"
+                >
+                  Manage / Reopen Site
+                </button>
+              </div>
+            )}
+
             {/* Feedback / Error Banners */}
             {feedback && (
               <div

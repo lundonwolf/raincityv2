@@ -18,9 +18,17 @@ const NAV_LINKS: { route: AppRoute; label: string; matchRoutes?: AppRoute[] }[] 
   { route: '/warranty', label: 'Policies', matchRoutes: ['/warranty', '/terms', '/privacy'] },
 ];
 
+const CLOSED_NAV_LINKS: { route: AppRoute; label: string; matchRoutes?: AppRoute[] }[] = [
+  { route: '/', label: 'Closure Notice' },
+  { route: '/blog', label: 'Blog' },
+  { route: '/warranty', label: 'Policies', matchRoutes: ['/warranty', '/terms', '/privacy'] },
+];
+
 export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: TopBarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const isReframeSpatial = settings.layoutArchitecture === 'reframe-spatial';
+  const isClosedMode = Boolean(settings.maintenanceMode) && currentRoute !== '/admin';
+  const visibleNavLinks = isClosedMode ? CLOSED_NAV_LINKS : NAV_LINKS;
 
   const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>, route: AppRoute) => {
     event.preventDefault();
@@ -55,7 +63,7 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
           aria-label="Primary navigation"
           className="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-medium"
         >
-          {NAV_LINKS.map((link) => {
+          {visibleNavLinks.map((link) => {
             const isActive = link.matchRoutes
               ? link.matchRoutes.includes(currentRoute)
               : link.route === '/blog'
@@ -81,18 +89,26 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
 
         {/* Zone 3: Single primary CTA + mobile menu toggle */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          <a
-            href="/book"
-            onClick={(e) => handleLinkClick(e, '/book')}
-            className="os-cta-glow min-h-[38px] px-3.5 sm:px-4 py-2 rounded-[8px] text-xs sm:text-sm font-medium inline-flex items-center justify-center whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <span className="sm:hidden">
-              {selectedCount > 0 ? `Book (${selectedCount})` : 'Book'}
+          {!isClosedMode && (
+            <a
+              href="/book"
+              onClick={(e) => handleLinkClick(e, '/book')}
+              className="os-cta-glow min-h-[38px] px-3.5 sm:px-4 py-2 rounded-[8px] text-xs sm:text-sm font-medium inline-flex items-center justify-center whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span className="sm:hidden">
+                {selectedCount > 0 ? `Book (${selectedCount})` : 'Book'}
+              </span>
+              <span className="hidden sm:inline">
+                {selectedCount > 0 ? `Book Repair (${selectedCount})` : 'Book Repair'}
+              </span>
+            </a>
+          )}
+
+          {isClosedMode && (
+            <span className="hidden md:inline-flex font-mono text-xs text-ink-muted whitespace-nowrap">
+              Temporarily closed
             </span>
-            <span className="hidden sm:inline">
-              {selectedCount > 0 ? `Book Repair (${selectedCount})` : 'Book Repair'}
-            </span>
-          </a>
+          )}
 
           <button
             type="button"
@@ -116,16 +132,18 @@ export function TopBar({ currentRoute, selectedCount, settings, onNavigate }: To
           aria-label="Mobile navigation"
           className="md:hidden pointer-events-auto max-w-[1280px] mx-auto mt-2 rounded-[12px] os-glass-bar px-5 py-2 flex flex-col divide-y divide-line"
         >
-          <a
-            href="/"
-            onClick={(e) => handleLinkClick(e, '/')}
-            className={`min-h-[44px] flex items-center text-sm font-medium ${
-              currentRoute === '/' ? 'text-accent-soft' : 'text-ink'
-            }`}
-          >
-            Home & Cockpit
-          </a>
-          {NAV_LINKS.map((link) => {
+          {!isClosedMode && (
+            <a
+              href="/"
+              onClick={(e) => handleLinkClick(e, '/')}
+              className={`min-h-[44px] flex items-center text-sm font-medium ${
+                currentRoute === '/' ? 'text-accent-soft' : 'text-ink'
+              }`}
+            >
+              Home & Cockpit
+            </a>
+          )}
+          {visibleNavLinks.map((link) => {
             const isActive = link.matchRoutes
               ? link.matchRoutes.includes(currentRoute)
               : link.route === '/blog'

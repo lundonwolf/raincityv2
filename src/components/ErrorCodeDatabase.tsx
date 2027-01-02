@@ -462,14 +462,16 @@ export function ErrorCodeDatabase({
             >
               Reset All Filters
             </button>
-            <a
-              href="/book"
-              onClick={(e) => handleNavLink(e, '/book')}
-              className="os-glass-control min-h-[42px] px-4 py-2 rounded-lg text-xs font-semibold text-ink inline-flex items-center gap-1.5"
-            >
-              Book On-Site Diagnosis
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </a>
+            {!settings.maintenanceMode && (
+              <a
+                href="/book"
+                onClick={(e) => handleNavLink(e, '/book')}
+                className="os-glass-control min-h-[42px] px-4 py-2 rounded-lg text-xs font-semibold text-ink inline-flex items-center gap-1.5"
+              >
+                Book On-Site Diagnosis
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
+            )}
           </div>
         </div>
       ) : (
@@ -749,14 +751,16 @@ export function ErrorCodeDatabase({
                           Full Article
                         </a>
                       )}
-                      <a
-                        href="/book"
-                        onClick={(e) => handleNavLink(e, '/book')}
-                        className="min-h-[40px] px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-                      >
-                        Book Mobile Diagnosis
-                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                      </a>
+                      {!settings.maintenanceMode && (
+                        <a
+                          href="/book"
+                          onClick={(e) => handleNavLink(e, '/book')}
+                          className="min-h-[40px] px-4 py-2 rounded-lg bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                        >
+                          Book Mobile Diagnosis
+                          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        </a>
+                      )}
                     </div>
                   </div>
                 </>

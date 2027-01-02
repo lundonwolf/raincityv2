@@ -51,6 +51,11 @@ export interface SiteSettingsMainPayload {
   dispatchPolicyNote: string;
   warrantyDays: number;
   announcement: string;
+  maintenanceMode: boolean;
+  maintenanceHeadline: string;
+  maintenanceMessage: string;
+  maintenanceReturnNote: string;
+  maintenanceShowContact: boolean;
   googlePlaceId: string;
   footerNote: string;
   layoutArchitecture: LayoutArchitectureId;
@@ -245,6 +250,11 @@ export function partitionSiteSettingsForFirestore(
         DEFAULT_SITE_SETTINGS.warrantyDays,
       ),
       announcement: trimStr(settings.announcement || '', 240),
+      maintenanceMode: Boolean(settings.maintenanceMode),
+      maintenanceHeadline: trimStr(settings.maintenanceHeadline || '', 140),
+      maintenanceMessage: trimStr(settings.maintenanceMessage || '', 1000),
+      maintenanceReturnNote: trimStr(settings.maintenanceReturnNote || '', 180),
+      maintenanceShowContact: settings.maintenanceShowContact !== false,
       googlePlaceId: cleanPlaceId,
       footerNote: trimStr(settings.footerNote || '', 240),
       layoutArchitecture: resolveLayoutArchitectureId(
@@ -570,6 +580,20 @@ export function mergeSiteSettingsDocs(docs: {
     warrantyDays:
       typeof m?.warrantyDays === 'number' ? m.warrantyDays : DEFAULT_SITE_SETTINGS.warrantyDays,
     announcement: readOptionalString(m?.announcement, ''),
+    maintenanceMode: Boolean(m?.maintenanceMode),
+    maintenanceHeadline: readOptionalString(
+      m?.maintenanceHeadline,
+      DEFAULT_SITE_SETTINGS.maintenanceHeadline,
+    ),
+    maintenanceMessage: readOptionalString(
+      m?.maintenanceMessage,
+      DEFAULT_SITE_SETTINGS.maintenanceMessage,
+    ),
+    maintenanceReturnNote: readOptionalString(m?.maintenanceReturnNote, ''),
+    maintenanceShowContact:
+      typeof m?.maintenanceShowContact === 'boolean'
+        ? m.maintenanceShowContact
+        : DEFAULT_SITE_SETTINGS.maintenanceShowContact,
     googlePlaceId: readOptionalString(m?.googlePlaceId, ''),
     footerNote: readOptionalString(m?.footerNote, ''),
     layoutArchitecture:

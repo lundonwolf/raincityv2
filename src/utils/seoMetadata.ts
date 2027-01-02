@@ -6,6 +6,7 @@ import {
 } from '../data/scooterData';
 import { normalizeRoute, parseBlogSlugFromPath, type AppRoute } from '../types/routes';
 import { sanitizeHeroImageUrl } from './heroImage';
+import { isMaintenanceExemptRoute } from './maintenanceMode';
 
 export interface SitemapBlogEntry {
   slug: string;
@@ -91,6 +92,22 @@ export function getRouteSeoMetadata(
   const brand = settings.businessName.trim() || 'Rain City Scooter';
   const rate = settings.hourlyRate;
   const warrantyDays = settings.warrantyDays;
+
+  if (settings.maintenanceMode && !isMaintenanceExemptRoute(route)) {
+    const headline = (settings.maintenanceHeadline || '').trim() || 'Temporarily closed';
+    const message =
+      (settings.maintenanceMessage || '').trim() ||
+      `${brand} is temporarily closed. Please check back soon.`;
+    return {
+      route,
+      title: `${headline} — ${brand}`,
+      description: message.slice(0, 160),
+      canonicalPath: '/',
+      robots: 'noindex, nofollow',
+      ogType: 'website',
+      ogImagePath: DEFAULT_OG_IMAGE_PATH,
+    };
+  }
 
   const blogSlug = parseBlogSlugFromPath(route);
   if (blogSlug) {
